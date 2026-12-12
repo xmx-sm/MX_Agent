@@ -45,30 +45,46 @@ class ResetPwdIn(BaseModel):
 # ==================== 公司默认配置（公司管理员） ====================
 
 
-def _tenant_id(user) -> str:
+def _tenant_id(user: User, tenant_id: str | None = None) -> str:
+    """解析公司上下文。
+
+    平台超管无归属公司，需通过 tenant_id 显式选择；公司管理员固定本公司并拒绝跨公司。
+    """
+    if user.is_platform_admin:
+        if not tenant_id:
+            raise ApiError("平台超管请先选择公司", code=400)
+        return tenant_id
     if not user.tenant_id:
-        raise ApiError("平台超管请使用全局默认配置", code=400)
+        raise ApiError("当前账号未归属公司", code=400)
+    if tenant_id and tenant_id != user.tenant_id:
+        raise ApiError("无权访问其他公司", code=403)
     return user.tenant_id
 
 
 @router.get("/tenant/configs")
 async def list_tenant_configs(
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.settings")),
     db: AsyncSession = Depends(get_db),
 ):
-    return ok(await tc_service.async_list_tenant_configs({"session": db, "tenant_id": _tenant_id(user)}))
+    return ok(
+        await tc_service.async_list_tenant_configs(
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id)}
+        )
+    )
 
 
 @router.put("/tenant/configs/{key}")
 async def update_tenant_config(
     key: str,
     body: TenantConfigIn,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.settings")),
     db: AsyncSession = Depends(get_db),
 ):
     return ok(
         await tc_service.async_update_tenant_config(
-            {"session": db, "tenant_id": _tenant_id(user), "key": key,
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id), "key": key,
              "value": body.value, "operator_id": user.id}
         ),
         "公司默认已保存",
@@ -78,12 +94,13 @@ async def update_tenant_config(
 @router.post("/tenant/configs/{key}/reset")
 async def reset_tenant_config(
     key: str,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.settings")),
     db: AsyncSession = Depends(get_db),
 ):
     return ok(
         await tc_service.async_reset_tenant_config(
-            {"session": db, "tenant_id": _tenant_id(user), "key": key}
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id), "key": key}
         ),
         "已回退全局默认",
     )
@@ -176,29 +193,40 @@ class AssignDeptIn(BaseModel):
 
 @router.get("/tenant/departments")
 async def list_departments(
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
-    return ok(await dept_service.async_list_departments({"session": db, "tenant_id": _tenant_id(user)}))
+    return ok(
+        await dept_service.async_list_departments(
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id)}
+        )
+    )
 
 
 @router.get("/tenant/members")
 async def list_tenant_members(
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
-    return ok(await tenant_service.async_tenant_members({"session": db, "tenant_id": _tenant_id(user)}))
+    return ok(
+        await tenant_service.async_tenant_members(
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id)}
+        )
+    )
 
 
 @router.post("/tenant/departments")
 async def create_department(
     body: DepartmentIn,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
     return ok(
         await dept_service.async_create_department(
-            {"session": db, "tenant_id": _tenant_id(user), "data": body.model_dump()}
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id), "data": body.model_dump()}
         ),
         "部门已创建",
     )
@@ -208,12 +236,13 @@ async def create_department(
 async def update_department(
     department_id: str,
     body: DepartmentIn,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
     return ok(
         await dept_service.async_update_department(
-            {"session": db, "tenant_id": _tenant_id(user), "department_id": department_id,
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id), "department_id": department_id,
              "data": body.model_dump(exclude_unset=True)}
         ),
         "部门已更新",
@@ -223,11 +252,12 @@ async def update_department(
 @router.delete("/tenant/departments/{department_id}")
 async def delete_department(
     department_id: str,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
     await dept_service.async_delete_department(
-        {"session": db, "tenant_id": _tenant_id(user), "department_id": department_id}
+        {"session": db, "tenant_id": _tenant_id(user, tenant_id), "department_id": department_id}
     )
     return ok(None, "部门已删除")
 
@@ -236,12 +266,13 @@ async def delete_department(
 async def assign_member_department(
     user_id: str,
     body: AssignDeptIn,
+    tenant_id: str | None = None,
     user: User = Depends(require_permission("tenant.org")),
     db: AsyncSession = Depends(get_db),
 ):
     return ok(
         await dept_service.async_assign_department(
-            {"session": db, "tenant_id": _tenant_id(user), "user_id": user_id,
+            {"session": db, "tenant_id": _tenant_id(user, tenant_id), "user_id": user_id,
              "department_id": body.department_id}
         ),
         "已调整成员部门",

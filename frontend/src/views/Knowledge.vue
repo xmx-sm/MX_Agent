@@ -690,6 +690,8 @@ async function openShare(row) {
 }
 
 async function loadShareDepts() {
+  // 平台超管无归属公司，不提供部门共享范围
+  if (auth.isSuperAdmin) { shareDepts.value = []; return }
   try { shareDepts.value = await api.get('/tenant/departments') } catch { shareDepts.value = [] }
 }
 

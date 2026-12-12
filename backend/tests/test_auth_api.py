@@ -293,6 +293,49 @@ def test_scoped_bot_create_requires_tenant_for_platform_admin(client):
         )
 
 
+def test_tenant_endpoints_accept_selected_tenant_for_platform_admin(client):
+    admin = login(client, settings.seed_admin_username, settings.seed_admin_password)
+    headers = auth_headers(admin)
+    tenant_name = f"tenant-scope-{uuid.uuid4().hex[:8]}"
+    tenant = client.post(
+        "/api/admin/tenants", json={"name": tenant_name}, headers=headers
+    ).json()["data"]
+    try:
+        configs = client.get(
+            f"/api/tenant/configs?tenant_id={tenant['id']}", headers=headers
+        )
+        assert configs.status_code == 200
+        assert isinstance(configs.json()["data"], list)
+
+        departments = client.get(
+            f"/api/tenant/departments?tenant_id={tenant['id']}", headers=headers
+        )
+        assert departments.status_code == 200
+        assert departments.json()["data"] == []
+
+        created = client.post(
+            f"/api/tenant/departments?tenant_id={tenant['id']}",
+            json={"name": "研发部"},
+            headers=headers,
+        )
+        assert created.status_code == 200
+        dept = created.json()["data"]
+        assert dept["name"] == "研发部"
+
+        members = client.get(
+            f"/api/tenant/members?tenant_id={tenant['id']}", headers=headers
+        )
+        assert members.status_code == 200
+        assert members.json()["data"] == []
+    finally:
+        client.request(
+            "DELETE",
+            f"/api/admin/tenants/{tenant['id']}",
+            json={"confirm_name": tenant_name},
+            headers=headers,
+        )
+
+
 def test_bot_webhook_signature_dedupe_and_session_isolation(client, monkeypatch):
     from app.services.integrations.bots import webhook
 

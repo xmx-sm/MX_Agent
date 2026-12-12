@@ -3,6 +3,13 @@
     <h2 class="page-title">公司默认配置</h2>
     <p class="page-desc">为本公司设置专属默认（模型 / Agent / 工具 / 邮箱 / RAG）。未覆盖的项自动跟随全局默认；成员个人配置仍优先。</p>
 
+    <div v-if="auth.isSuperAdmin" class="company-picker">
+      <span class="muted">选择公司</span>
+      <el-select v-model="tenantId" placeholder="请选择要配置的公司" style="width: 240px" @change="load">
+        <el-option v-for="t in tenants" :key="t.id" :label="t.name" :value="t.id" />
+      </el-select>
+    </div>
+
     <el-alert class="runtime-note" type="info" :closable="false"
       title="优先级：成员个人配置 > 公司默认 > 全局默认"
       description="覆盖仅对本公司内“跟随系统默认”的成员生效；平台安全 / 注册 / 限流等项由平台超管统一管理，不在此列。" />
@@ -56,7 +63,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '../../utils/api'
+import { useAuthStore } from '../../stores/auth'
 
+const auth = useAuthStore()
+const tenants = ref([])
+const tenantId = ref('')
 const configs = ref([])
 const loading = ref(false)
 const savingKey = ref('')
@@ -74,10 +85,26 @@ const groups = computed(() => {
 })
 const overriddenCount = computed(() => configs.value.filter((i) => i.overridden).length)
 
+async function init() {
+  if (auth.isSuperAdmin) {
+    try { tenants.value = await api.get('/admin/tenants') } catch { tenants.value = [] }
+    if (!tenantId.value) return
+  }
+  await load()
+}
+
+function tenantParams() {
+  return auth.isSuperAdmin && tenantId.value ? { tenant_id: tenantId.value } : {}
+}
+
 async function load() {
+  if (auth.isSuperAdmin && !tenantId.value) {
+    configs.value = []
+    return
+  }
   loading.value = true
   try {
-    configs.value = await api.get('/tenant/configs')
+    configs.value = await api.get('/tenant/configs', { params: tenantParams() })
     if (!openGroups.value.length) openGroups.value = groups.value.slice(0, 2).map((g) => g.name)
   } catch { /* ignore */ } finally { loading.value = false }
 }
@@ -87,7 +114,7 @@ function collapseAll() { openGroups.value = [] }
 async function save(item) {
   savingKey.value = item.key
   try {
-    await api.put(`/tenant/configs/${item.key}`, { value: item.value })
+    await api.put(`/tenant/configs/${item.key}`, { value: item.value }, { params: tenantParams() })
     item.overridden = true
     ElMessage.success(`${item.label || item.key} 已设为公司默认`)
   } catch { /* ignore */ } finally { savingKey.value = '' }
@@ -95,16 +122,17 @@ async function save(item) {
 async function reset(item) {
   resettingKey.value = item.key
   try {
-    await api.post(`/tenant/configs/${item.key}/reset`)
+    await api.post(`/tenant/configs/${item.key}/reset`, null, { params: tenantParams() })
     item.overridden = false
     item.value = item.global_value
     ElMessage.success(`${item.label || item.key} 已回退全局默认`)
   } catch { /* ignore */ } finally { resettingKey.value = '' }
 }
-onMounted(load)
+onMounted(init)
 </script>
 
 <style scoped>
+.company-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .runtime-note { margin-bottom: 12px; }
 .config-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .grow { flex: 1; }

@@ -3,6 +3,13 @@
     <h2 class="page-title">公司组织架构</h2>
     <p class="page-desc">管理部门（支持嵌套），并把成员归入部门。部门用于文件共享与知识库共享的范围。</p>
 
+    <div v-if="auth.isSuperAdmin" class="company-picker">
+      <span class="muted">选择公司</span>
+      <el-select v-model="tenantId" placeholder="请选择要管理的公司" style="width: 240px" @change="reload">
+        <el-option v-for="t in tenants" :key="t.id" :label="t.name" :value="t.id" />
+      </el-select>
+    </div>
+
     <el-row :gutter="16">
       <el-col :span="10">
         <div class="panel">
@@ -66,7 +73,11 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../utils/api'
+import { useAuthStore } from '../../stores/auth'
 
+const auth = useAuthStore()
+const tenants = ref([])
+const tenantId = ref('')
 const departments = ref([])
 const members = ref([])
 const deptLoading = ref(false)
@@ -75,13 +86,36 @@ const deptVisible = ref(false)
 const saving = ref(false)
 const deptForm = reactive({ id: '', name: '', parent_id: '' })
 
+function tenantParams() {
+  return auth.isSuperAdmin && tenantId.value ? { tenant_id: tenantId.value } : {}
+}
+
 async function loadDepts() {
+  if (auth.isSuperAdmin && !tenantId.value) {
+    departments.value = []
+    return
+  }
   deptLoading.value = true
-  try { departments.value = await api.get('/tenant/departments') } catch { /* ignore */ } finally { deptLoading.value = false }
+  try { departments.value = await api.get('/tenant/departments', { params: tenantParams() }) } catch { /* ignore */ } finally { deptLoading.value = false }
 }
 async function loadMembers() {
+  if (auth.isSuperAdmin && !tenantId.value) {
+    members.value = []
+    return
+  }
   memberLoading.value = true
-  try { members.value = await api.get('/tenant/members') } catch { /* ignore */ } finally { memberLoading.value = false }
+  try { members.value = await api.get('/tenant/members', { params: tenantParams() }) } catch { /* ignore */ } finally { memberLoading.value = false }
+}
+function reload() {
+  loadDepts()
+  loadMembers()
+}
+async function init() {
+  if (auth.isSuperAdmin) {
+    try { tenants.value = await api.get('/admin/tenants') } catch { tenants.value = [] }
+    if (!tenantId.value) return
+  }
+  reload()
 }
 function openDept(row) {
   Object.assign(deptForm, row ? { id: row.id, name: row.name, parent_id: row.parent_id || '' } : { id: '', name: '', parent_id: '' })
@@ -92,8 +126,9 @@ async function saveDept() {
   saving.value = true
   try {
     const payload = { name: deptForm.name, parent_id: deptForm.parent_id || null }
-    if (deptForm.id) await api.put(`/tenant/departments/${deptForm.id}`, payload)
-    else await api.post('/tenant/departments', payload)
+    const config = { params: tenantParams() }
+    if (deptForm.id) await api.put(`/tenant/departments/${deptForm.id}`, payload, config)
+    else await api.post('/tenant/departments', payload, config)
     deptVisible.value = false
     ElMessage.success('已保存')
     await loadDepts()
@@ -102,23 +137,24 @@ async function saveDept() {
 async function removeDept(row) {
   try { await ElMessageBox.confirm(`删除部门「${row.name}」？成员将变为未分配。`, '提示', { type: 'warning' }) } catch { return }
   try {
-    await api.delete(`/tenant/departments/${row.id}`)
+    await api.delete(`/tenant/departments/${row.id}`, { params: tenantParams() })
     ElMessage.success('部门已删除')
     await loadDepts(); await loadMembers()
   } catch { /* ignore */ }
 }
 async function assign(row, deptId) {
   try {
-    await api.put(`/tenant/members/${row.id}/department`, { department_id: deptId || null })
+    await api.put(`/tenant/members/${row.id}/department`, { department_id: deptId || null }, { params: tenantParams() })
     row.department_id = deptId || null
     ElMessage.success('已调整部门')
     await loadDepts()
   } catch { /* ignore */ }
 }
-onMounted(() => { loadDepts(); loadMembers() })
+onMounted(init)
 </script>
 
 <style scoped>
+.company-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .panel { border: 1px solid var(--app-border); border-radius: 12px; padding: 12px; background: #fff; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; }
 </style>
