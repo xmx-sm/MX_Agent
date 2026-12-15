@@ -82,7 +82,7 @@ def main() -> None:
                 lines.append(f"| `{label}` | {param} | {desc} |")
             lines.append("")
 
-    OUTPUT.write_text("\n".join(lines) + "\n")
+    OUTPUT.write_text("\n".join(lines).rstrip() + "\n")
     print(f"generated {OUTPUT} ({total} functions, {top_public} public entries)")
 
 

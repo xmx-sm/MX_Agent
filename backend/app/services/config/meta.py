@@ -144,6 +144,16 @@ CONFIG_DEFINITIONS: list[dict[str, Any]] = [
      "type": "bool", "group": "AI 安全", "description": "默认关闭；文件路径应由服务端工作区策略注入"},
     {"key": "security.allow_agent_shell", "value": False, "label": "允许 AI 执行 Shell",
      "type": "bool", "group": "AI 安全", "description": "默认关闭；关闭时 sys 工具组不会挂载到 Agent"},
+    # ── 出站 URL 访问控制（工具 / AI / MCP 共用）─────────────────
+    {"key": "security.outbound_url_mode", "value": "off", "label": "出站 URL 访问策略",
+     "type": "string", "group": "出站访问",
+     "description": "off=不限制 / blacklist=黑名单拦截 / whitelist=仅允许白名单；黑名单始终优先"},
+    {"key": "security.outbound_url_whitelist", "value": "", "label": "出站 URL 白名单",
+     "type": "string", "group": "出站访问",
+     "description": "每行一个域名、通配符域名或 URL 前缀，如 api.example.com、*.example.com、https://api.example.com/v1"},
+    {"key": "security.outbound_url_blacklist", "value": "", "label": "出站 URL 黑名单",
+     "type": "string", "group": "出站访问",
+     "description": "每行一个域名、通配符域名或 URL 前缀；命中即拦截，优先级高于白名单"},
     # ── 数据库安全默认值 ────────────────────────────────────────
     {"key": "db.allow_all_tables", "value": True, "label": "允许读取全部表",
      "type": "bool", "group": "数据库安全", "description": "关闭时只允许下方可读表白名单中的表"},

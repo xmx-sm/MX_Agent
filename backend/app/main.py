@@ -36,6 +36,9 @@ async def lifespan(app: FastAPI):
     set_context(None, True)  # 种子写入跨租户（平台初始化）
     async with AsyncSessionLocal() as session:
         await async_seed({"session": session})
+        from app.services.access.security.url_policy import async_refresh_url_policy
+
+        await async_refresh_url_policy({"session": session, "force": True})
     # 存量用户文件目录迁入公司层级（一次性）
     from sqlalchemy import select as _select
     from app.models import User as _User

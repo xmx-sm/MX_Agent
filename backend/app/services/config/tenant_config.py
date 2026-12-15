@@ -38,6 +38,11 @@ def _validate(key: str, value: Any) -> Any:
             raise ApiError(f"配置 {key} 不能小于 {meta['min']}")
         if "max" in meta and value > meta["max"]:
             raise ApiError(f"配置 {key} 不能大于 {meta['max']}")
+    if key == "security.outbound_url_mode":
+        normalized_mode = str(value or "off").strip().lower()
+        if normalized_mode not in ("off", "blacklist", "whitelist"):
+            raise ApiError("出站 URL 访问策略只支持 off / blacklist / whitelist")
+        value = normalized_mode
     return value
 
 
@@ -126,6 +131,10 @@ async def async_update_tenant_config(params: dict) -> dict:
     row.value_type = meta["type"]
     row.updated_by = params.get("operator_id")
     await session.commit()
+    if key.startswith("security.outbound_url_"):
+        from app.services.access.security.url_policy import _invalidate_url_policy
+
+        _invalidate_url_policy(tenant_id)
     return {"key": key, "overridden": True}
 
 
@@ -143,4 +152,8 @@ async def async_reset_tenant_config(params: dict) -> dict:
     if row is not None:
         await session.delete(row)
         await session.commit()
+    if str(params["key"]).startswith("security.outbound_url_"):
+        from app.services.access.security.url_policy import _invalidate_url_policy
+
+        _invalidate_url_policy(params["tenant_id"])
     return {"key": params["key"], "overridden": False}

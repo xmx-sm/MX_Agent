@@ -17,6 +17,7 @@ class McpSaveIn(BaseModel):
     command: str = ""
     args: list[Any] = Field(default_factory=list)
     env: dict[str, Any] = Field(default_factory=dict)
+    headers: dict[str, Any] = Field(default_factory=dict)
     is_active: bool = True
 
 

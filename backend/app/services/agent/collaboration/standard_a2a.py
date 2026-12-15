@@ -45,7 +45,10 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.models import A2APeer, AgentConversation
-from app.services.agent.collaboration.a2a import resolve_inbound_peer
+from app.services.agent.collaboration.a2a import (
+    _load_allowed_tools,
+    resolve_inbound_peer,
+)
 
 logger = logging.getLogger("a2a-standard")
 
@@ -265,6 +268,10 @@ class ScopeA2AExecutor(AgentExecutor):
                     "content": text,
                     "super_depth": 1,
                     "tools_enabled": bool(peer.allow_tools),
+                    "toolkit_tool_filter": (
+                        (_load_allowed_tools(getattr(peer, "allowed_tools", None)) or None)
+                        if peer.allow_tools else None
+                    ),
                     "source": "a2a",
                 }
             )

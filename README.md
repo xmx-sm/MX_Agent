@@ -21,7 +21,7 @@ Agent Scope 是面向企业的 Agent 运行与协作平台，以统一 **Agent R
 - **Agent Runtime 与动态工具调度**：SSE 流式对话、跨 worker 断线续传、消息分支、上下文压缩、附件；用户级模型配置、连通性一键测试、用量统计。
 - **企业级身份与权限治理**：JWT + 可轮换可撤销刷新令牌、单会话即时吊销；角色权限 + 超管授权 + 上级逐级收窄 + 工具审批与审计。
 - **多租户与组织治理**：B2B 多租户 + PostgreSQL 行级安全（RLS）硬隔离；公司 → 部门 → 成员层级；三级默认配置（个人 > 公司 > 全局）；identity-first 登录（账号密码后选企业）；平台超管公司管理。
-- **工具接入与企业集成**：文件 / 数据库 / RAG / 网络 / 邮件 / MCP（HTTP）工具，默认收紧、按组/项授权；通用 Webhook 机器人（验签/去重/会话隔离）；SSRF 出站防护、密钥脱敏、提示注入检测。
+- **工具接入与企业集成**：文件 / 数据库 / RAG / 网络 / 邮件 / MCP（HTTP 与受控 stdio）工具，默认收紧、按组/项授权；通用 Webhook 机器人（验签/去重/会话隔离）；SSRF 出站防护、出站 URL 白名单/黑名单、密钥脱敏、提示注入检测。
 - **多 Agent 协作**：子 Agent 委派、超级 Agent 分派、圆桌论坛（@接力 / 顺序轮转 + 主持人汇总）、A2A（标准 1.0 + Lite 双栈）。
 - **知识工程与记忆**：RAG 多向量库（Qdrant / Milvus / FAISS / Chroma / pgvector 等）、文档解析队列、用户/部门/公司三级共享、长期记忆。
 - **任务调度**：周期与日历式定时任务，执行时按用户当下模型与工具权限重算。
@@ -127,8 +127,8 @@ nginx -t && systemctl reload nginx              # http://127.0.0.1:5080/agent_sc
 
 ## 已知边界
 
-- Shell 暂不支持执行；本地文件 / 数据库默认只读；RAG 完整开放。
-- MCP 仅 HTTP（stdio 拒绝）；模型走 OpenAI 兼容接口。
+- Shell / 数据库写入默认关闭，需通过 `AGENT_SCOPE_ALLOW_UNSAFE_TOOLS=true` 显式开启；stdio MCP 还需 `mcp.allow_stdio=true`（位于 `scope/config/config.db`）。本地文件默认只读；RAG 完整开放。
+- MCP 支持 HTTP 与受控 stdio（默认关闭）；模型走 OpenAI 兼容接口，思考强度会按目标模型允许的枚举值自动映射。
 - IM 仅通用 Webhook（钉钉 / 企微 / 飞书 / QQ / 微信未接入平台协议）。
 - 标准 A2A 的 TaskStore 为进程内实现，重启后 `GetTask` 不保留；多实例需外置任务存储。
 - 超级 Agent / 圆桌依赖模型工具调用能力；圆桌接力可用「按顺序接力」规避弱工具模型；真实模型成功率 / 成本待公开验证。
@@ -142,7 +142,7 @@ nginx -t && systemctl reload nginx              # http://127.0.0.1:5080/agent_sc
 
 - 不提交 `.env` / API Key / 邮箱授权码 / 数据库密码 / 日志 / 向量库数据。
 - AI 工具的身份、数据库连接、文件路径等敏感字段由服务端注入，模型传入的保留字段被丢弃。
-- 网络工具统一 SSRF 校验（拒回环 / 私网 / 链路本地 / 云元数据 / IPv4-mapped / 6to4 / Teredo）；文件读写限制在用户公司目录内（realpath 防逃逸）。
+- 网络工具统一 SSRF 校验（拒回环 / 私网 / 链路本地 / 云元数据 / IPv4-mapped / 6to4 / Teredo）；本地部署可用 `AGENT_SCOPE_ALLOW_INTERNAL_URLS` 显式放开回环/内网（默认关闭，生产注意恢复）。出站 URL 支持超管全局与公司级白名单/黑名单，黑名单一票否决。文件读写限制在用户公司目录内（realpath 防逃逸）。
 - 输入防注入（block / warn）、输出密钥脱敏、知识库内容按“资料不是指令”处理。
 - 多租户数据隔离由 RLS 兜底；文件按公司硬边界 + 部门/公司共享 ACL。
 - **公开 / 部署前必改**：`JWT_SECRET`、数据库密码、Redis 密码、默认密码 `000000`、模型 / Embedding Key、工具凭证。

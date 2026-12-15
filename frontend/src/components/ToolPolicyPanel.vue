@@ -127,10 +127,6 @@ async function load() {
 }
 
 async function save() {
-  if (mode.value === 'custom' && !selected.value.size) {
-    ElMessage.warning('请至少选择一个工具或工具组')
-    return
-  }
   const items = []
   if (mode.value === 'custom') {
     for (const group of groups.value) {

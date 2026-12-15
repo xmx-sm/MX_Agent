@@ -18,3 +18,6 @@ os.environ["SEED_DEMO_USERS"] = "false"
 # 测试强制 Redis 不可达：stream_manager / 限流走进程内回退，保证确定性与隔离。
 os.environ["REDIS_HOST"] = "127.0.0.1"
 os.environ["REDIS_PORT"] = "1"
+# 安全默认值：不继承 backend/.env 的本地放开开关，单测按需 monkeypatch 开启。
+os.environ["AGENT_SCOPE_ALLOW_INTERNAL_URLS"] = "false"
+os.environ["AGENT_SCOPE_ALLOW_UNSAFE_TOOLS"] = "false"

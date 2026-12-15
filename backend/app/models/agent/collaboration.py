@@ -68,6 +68,7 @@ class A2APeer(Base):
     protocol: Mapped[str] = mapped_column(String(20), nullable=False, default="lite")
     protocol_config: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     allow_tools: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    allowed_tools: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     max_calls_per_day: Mapped[int] = mapped_column(Integer, nullable=False, default=50)
     timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

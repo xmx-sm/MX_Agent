@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 from typing import Any
 
 from agentscope.tool import FunctionTool, ToolGroup
@@ -113,6 +114,7 @@ def build_mcp_config_group(params: dict) -> list[ToolGroup]:
         mcp_id: str = None,
         name: str = None,
         url: str = None,
+        headers: dict = None,
         is_active: bool = None,
     ) -> dict:
         """创建或更新 HTTP MCP 服务。
@@ -120,6 +122,7 @@ def build_mcp_config_group(params: dict) -> list[ToolGroup]:
         :param mcp_id: 更新时可直接传 ID
         :param name: 服务名称
         :param url: HTTP MCP 地址
+        :param headers: 请求头/鉴权头字典，如 {"Authorization": "Bearer ..."}
         :param is_active: 是否启用
         """
         async with AsyncSessionLocal() as session:
@@ -141,11 +144,21 @@ def build_mcp_config_group(params: dict) -> list[ToolGroup]:
                 await _check_public_url(service_url)
             except ValueError as exc:
                 return _err(str(exc))
+            if headers is None:
+                try:
+                    service_headers = json.loads(
+                        getattr(existing, "headers", None) or "{}"
+                    ) if existing is not None else {}
+                except (TypeError, ValueError):
+                    service_headers = {}
+            else:
+                service_headers = dict(headers or {})
             data = {
                 "id": existing.id if existing is not None else None,
                 "name": service_name,
                 "mcp_type": "http",
                 "url": service_url,
+                "headers": service_headers,
                 "is_active": (
                     bool(is_active)
                     if is_active is not None
@@ -189,13 +202,18 @@ def build_mcp_config_group(params: dict) -> list[ToolGroup]:
         tools.append(FunctionTool(
             _save,
             name="mcp_save",
-            description="创建或更新 HTTP MCP 服务；只允许公网 HTTP(S) 地址。",
+            description="创建或更新 HTTP MCP 服务；支持通过 headers 配置鉴权头（如 Authorization: Bearer）。",
             input_schema={
                 "type": "object",
                 "properties": {
                     "mcp_id": {"type": "string"},
                     "name": {"type": "string"},
                     "url": {"type": "string"},
+                    "headers": {
+                        "type": "object",
+                        "description": "HTTP 请求头/鉴权头，例如 {\"Authorization\": \"Bearer <token>\"}",
+                        "additionalProperties": {"type": "string"},
+                    },
                     "is_active": {"type": "boolean"},
                 },
                 "additionalProperties": False,

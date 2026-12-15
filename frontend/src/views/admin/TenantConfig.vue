@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <h2 class="page-title">公司默认配置</h2>
-    <p class="page-desc">为本公司设置专属默认（模型 / Agent / 工具 / 邮箱 / RAG）。未覆盖的项自动跟随全局默认；成员个人配置仍优先。</p>
+    <p class="page-desc">为本公司设置专属默认（模型 / Agent / 工具 / 邮箱 / RAG / 出站访问策略）。未覆盖的项自动跟随全局默认；成员个人配置仍优先。</p>
 
     <div v-if="auth.isSuperAdmin" class="company-picker">
       <span class="muted">选择公司</span>
@@ -45,6 +45,23 @@
                 :precision="item.value_type === 'float' ? 2 : 0"
                 controls-position="right" style="width: 150px"
               />
+              <el-select
+                v-else-if="item.key === 'security.outbound_url_mode'"
+                v-model="item.value"
+                style="width: 190px"
+              >
+                <el-option label="不限制（关闭）" value="off" />
+                <el-option label="黑名单拦截" value="blacklist" />
+                <el-option label="仅允许白名单" value="whitelist" />
+              </el-select>
+              <el-input
+                v-else-if="isMultiline(item)"
+                v-model="item.value"
+                type="textarea"
+                :rows="3"
+                placeholder="每行一个域名或 URL 前缀"
+                style="width: 320px"
+              />
               <el-input v-else-if="item.secret" v-model="item.value" type="password" show-password style="width: 220px" />
               <el-input v-else v-model="item.value" style="width: 220px" />
               <el-button type="primary" :loading="savingKey === item.key" @click="save(item)">保存</el-button>
@@ -85,6 +102,17 @@ const groups = computed(() => {
 })
 const overriddenCount = computed(() => configs.value.filter((i) => i.overridden).length)
 
+function isMultiline(item) {
+  return (
+    item.key === 'security.outbound_url_whitelist' ||
+    item.key === 'security.outbound_url_blacklist' ||
+    item.key.endsWith('.allowed_tables') ||
+    item.key.endsWith('.allowed_databases') ||
+    item.key.endsWith('.denied_tables') ||
+    item.key.endsWith('.denied_databases')
+  )
+}
+
 async function init() {
   if (auth.isSuperAdmin) {
     try { tenants.value = await api.get('/admin/tenants') } catch { tenants.value = [] }
@@ -105,7 +133,13 @@ async function load() {
   loading.value = true
   try {
     configs.value = await api.get('/tenant/configs', { params: tenantParams() })
-    if (!openGroups.value.length) openGroups.value = groups.value.slice(0, 2).map((g) => g.name)
+    if (!openGroups.value.length) {
+      const names = groups.value.slice(0, 2).map((g) => g.name)
+      if (groups.value.some((g) => g.name === '出站访问') && !names.includes('出站访问')) {
+        names.push('出站访问')
+      }
+      openGroups.value = names
+    }
   } catch { /* ignore */ } finally { loading.value = false }
 }
 function expandAll() { openGroups.value = groups.value.map((g) => g.name) }

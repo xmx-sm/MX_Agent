@@ -62,3 +62,28 @@ async def admin_agent_stats(
     return ok(
         await stats_service.async_stats({"session": db, "user_id": None, "days": days})
     )
+
+
+@router.get("/providers")
+async def admin_agent_providers(_: SuperAdmin, db: AsyncSession = Depends(get_db)):
+    """管理员视角：列出模型厂商预设。"""
+    return ok(await agent_config_service.async_list_providers({}))
+
+
+@router.post("/models")
+async def admin_agent_models(
+    body: ModelFetchIn, _: SuperAdmin, db: AsyncSession = Depends(get_db)
+):
+    """管理员视角：拉取厂商模型列表，密钥为空时按 key_config 从系统配置兜底。"""
+    return ok(
+        await agent_config_service.async_fetch_models(
+            {
+                "provider": body.provider,
+                "base_url": body.base_url,
+                "api_key": body.api_key,
+                "key_config": body.key_config,
+                "session": db,
+            }
+        ),
+        "模型列表已获取",
+    )

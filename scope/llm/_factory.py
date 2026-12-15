@@ -16,7 +16,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, get_args
 
 from .formatters import DashScopeVideoChatFormatter, OpenAIVideoChatFormatter
 
@@ -246,11 +246,49 @@ def _build_credential(provider: str, cfg: dict) -> Any:
         raise ValueError(f"凭证构造失败（provider={provider}）：{e}") from e
 
 
+def _literal_values(annotation: Any) -> list[str]:
+    """递归提取 Literal 允许的字符串枚举值。"""
+    values: list[str] = []
+    for arg in get_args(annotation):
+        if isinstance(arg, str):
+            values.append(arg)
+        else:
+            values.extend(_literal_values(arg))
+    return values
+
+
+def _normalize_reasoning_effort(value: Any, annotation: Any) -> Any:
+    """把系统统一档位映射到目标模型允许的枚举值。
+
+    例如 DeepSeek 只接受 high/max，统一配置里的 medium/low 映射为 high，
+    xhigh 映射为 max；其它模型保持原值。
+    """
+    allowed = _literal_values(annotation)
+    if not allowed:
+        return value
+    text = str(value or "").strip().lower()
+    if text in allowed:
+        return text
+    if text in ("none", "off", "minimal", "low"):
+        candidates = ["low", "high", "medium", "max"]
+    elif text in ("medium", "mid"):
+        candidates = ["medium", "high", "low", "max"]
+    elif text in ("xhigh", "extra-high", "extra_high"):
+        candidates = ["xhigh", "max", "high"]
+    else:
+        candidates = ["high", "max", "medium", "low"]
+    for item in candidates:
+        if item in allowed:
+            return item
+    return allowed[0]
+
+
 def _build_parameters(model_cls: Any, provider: str, cfg: dict) -> Any:
     params_cls = getattr(model_cls, "Parameters", None)
     if params_cls is None:
         return None
-    fields = set(getattr(params_cls, "model_fields", {}) or {})
+    model_fields = getattr(params_cls, "model_fields", {}) or {}
+    fields = set(model_fields)
     if not fields:
         return None
 
@@ -262,8 +300,16 @@ def _build_parameters(model_cls: Any, provider: str, cfg: dict) -> Any:
     if think and "thinking_budget" in fields and cfg.get("thinking_budget") is not None:
         values["thinking_budget"] = cfg["thinking_budget"]
     for key in ("reasoning_effort", "max_tokens", "temperature", "top_p", "top_k", "voice"):
-        if cfg.get(key) is not None and key in fields:
-            values[key] = cfg[key]
+        value = cfg.get(key)
+        if key == "reasoning_effort" and value in (None, ""):
+            continue
+        if value is not None and key in fields:
+            if key == "reasoning_effort":
+                field = model_fields.get(key)
+                value = _normalize_reasoning_effort(
+                    value, getattr(field, "annotation", None)
+                )
+            values[key] = value
     if cfg.get("tool", True) and "parallel_tool_calls" in fields:
         values["parallel_tool_calls"] = True
 

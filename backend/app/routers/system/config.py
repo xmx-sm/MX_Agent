@@ -5,8 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import SuperAdmin, ok
-from app.schemas import ConfigUpdateIn, DbAccessCheckIn, ModelFetchIn
-from app.services.llm import providers as agent_service
+from app.schemas import ConfigUpdateIn, DbAccessCheckIn
 from app.services.config import service as config_service
 from app.services.access.security import db_policy as db_policy_service
 
@@ -51,27 +50,6 @@ async def check_db_access(
     policy = await db_policy_service.async_get_db_policy({"session": db})
     allowed = db_policy_service.is_table_allowed({"policy": policy, "db_name": body.database, "table": body.table})
     return ok({"database": body.database, "table": body.table, "allowed": allowed})
-
-
-@router.get("/admin/agent/providers")
-async def list_providers(_: SuperAdmin, db: AsyncSession = Depends(get_db)):
-    return ok(await agent_service.async_list_providers({}))
-
-
-@router.post("/admin/agent/models")
-async def fetch_models(body: ModelFetchIn, _: SuperAdmin, db: AsyncSession = Depends(get_db)):
-    return ok(
-        await agent_service.async_fetch_models(
-            {
-                "provider": body.provider,
-                "base_url": body.base_url,
-                "api_key": body.api_key,
-                "key_config": body.key_config,
-                "session": db,
-            }
-        ),
-        "模型列表已获取",
-    )
 
 
 @router.put("/admin/configs/{key}")

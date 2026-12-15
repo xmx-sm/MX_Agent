@@ -50,6 +50,15 @@
                 <el-option label="普通用户" value="user" />
                 <el-option label="管理员" value="admin" />
               </el-select>
+              <el-select
+                v-else-if="item.key === 'security.outbound_url_mode'"
+                v-model="item.value"
+                style="width: 190px"
+              >
+                <el-option label="不限制（关闭）" value="off" />
+                <el-option label="黑名单拦截" value="blacklist" />
+                <el-option label="仅允许白名单" value="whitelist" />
+              </el-select>
               <el-input
                 v-else-if="item.secret"
                 v-model="item.value"
@@ -108,6 +117,8 @@ const groups = computed(() => {
 function isMultiline(item) {
   return (
     item.key === 'security.prompt_guard_text' ||
+    item.key === 'security.outbound_url_whitelist' ||
+    item.key === 'security.outbound_url_blacklist' ||
     item.key.endsWith('.allowed_tables') ||
     item.key.endsWith('.allowed_databases') ||
     item.key.endsWith('.denied_tables') ||
@@ -119,7 +130,7 @@ async function load() {
   loading.value = true
   try {
     configs.value = await api.get('/admin/configs', { params: { domain: 'system' } })
-    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '运行资源']
+    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '运行资源', '出站访问']
   } catch {
     /* ignore */
   } finally {

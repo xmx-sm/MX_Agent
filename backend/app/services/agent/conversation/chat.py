@@ -173,6 +173,11 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         if params.get("require_roundtable") and conv.origin != "roundtable":
             yield _sse("error", {"error": "会话不是圆桌会话"})
             return
+        from app.services.access.security.url_policy import async_refresh_url_policy
+
+        await async_refresh_url_policy(
+            {"session": session, "tenant_id": user.tenant_id}
+        )
         super_ctx = None
         if member_override is None and conv.super_agent_member_id and conv.super_agent_id:
             from app.services.agent.collaboration.super_agent import async_resolve_member
@@ -408,9 +413,10 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 await async_active_dirs({"session": session, "user": user})
                 if tools_enabled else []
             )
+            # MCP 服务真正暴露的工具会直接挂载到 Agent；必须受用户工具权限控制。
             mcp_servers = (
                 await async_active_servers({"session": session, "user": user})
-                if tools_enabled else []
+                if tools_enabled and "async_mcp_tools" in enabled_tools else {}
             )
         except Exception as exc:  # noqa: BLE001
             yield _sse("error", {"error": str(exc)})
@@ -632,6 +638,8 @@ async def async_run_turn(params: dict) -> dict:
         "source": str(params.get("source") or "web"),
         "include_final_content": True,
     }
+    if params.get("toolkit_tool_filter") is not None:
+        payload["toolkit_tool_filter"] = params.get("toolkit_tool_filter")
     async for frame in async_stream_chat(payload):
         if "event: done" in frame:
             payload = frame.split("data: ", 1)[1]

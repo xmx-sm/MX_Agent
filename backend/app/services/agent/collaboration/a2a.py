@@ -37,6 +37,17 @@ def _load_protocol_config(raw: Any) -> dict:
         return {}
 
 
+def _load_allowed_tools(raw: Any) -> list[str]:
+    """解析伙伴允许的工具清单；非法内容回退为空列表。"""
+    try:
+        value = json.loads(raw or "[]") if not isinstance(raw, list) else raw
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(value, list):
+        return []
+    return [str(item) for item in value if isinstance(item, (str, int, float))][:64]
+
+
 def _public(row: A2APeer) -> dict:
     """内部辅助函数：_public。
     参数：row。
@@ -51,6 +62,7 @@ def _public(row: A2APeer) -> dict:
         "protocol": row.protocol,
         "protocol_config": _load_protocol_config(row.protocol_config),
         "allow_tools": row.allow_tools,
+        "allowed_tools": _load_allowed_tools(getattr(row, "allowed_tools", None)),
         "max_calls_per_day": row.max_calls_per_day,
         "timeout_seconds": row.timeout_seconds,
         "is_active": row.is_active,
@@ -138,12 +150,20 @@ async def async_save_peer(params: dict) -> dict:
         raise ApiError("protocol_config 必须是 JSON 对象")
     row.protocol_config = json.dumps(protocol_config, ensure_ascii=False)
     row.allow_tools = bool(data.get("allow_tools"))
-    row.max_calls_per_day = max(1, min(int(data.get("max_calls_per_day") or 50), 10000))
+    allowed = data.get("allowed_tools")
+    if isinstance(allowed, list):
+        row.allowed_tools = json.dumps(_load_allowed_tools(allowed), ensure_ascii=False)
+    raw_max = data.get("max_calls_per_day")
+    if raw_max in (None, ""):
+        raw_max = 50 if not data.get("id") else row.max_calls_per_day
+    try:
+        max_calls = int(raw_max)
+    except (TypeError, ValueError):
+        raise ApiError("max_calls_per_day 必须是整数")
+    # 0 表示不限制每日调用次数
+    row.max_calls_per_day = min(max(max_calls, 0), 10000)
     row.timeout_seconds = max(5, min(int(data.get("timeout_seconds") or 120), 300))
     row.is_active = bool(data.get("is_active", True))
-    supplied = str(data.get("api_key") or "")
-    if supplied and supplied != SENTINEL:
-        row.api_key = supplied
     await session.commit()
     await session.refresh(row)
     item = _public(row)
@@ -502,7 +522,9 @@ async def _async_invoke_peer(params: dict) -> dict:
         raise ApiError("该伙伴没有配置 endpoint")
     if not row.api_key:
         raise ApiError("该伙伴没有配置 API Key")
-    if await _count_today(session, row.id, "out") >= row.max_calls_per_day:
+    if row.max_calls_per_day and (
+        await _count_today(session, row.id, "out") >= row.max_calls_per_day
+    ):
         raise ApiError("该伙伴今日调用额度已用完", code=429)
 
     if str(row.protocol or "lite").lower() in ("standard", "a2a"):
@@ -742,6 +764,7 @@ async def inbound_catalog(params: dict) -> dict:
         "name": peer.name,
         "description": peer.description or "Agent Scope A2A 智能体",
         "tools_enabled": peer.allow_tools,
+        "allowed_tools": _load_allowed_tools(getattr(peer, "allowed_tools", None)),
         "protocols": ["a2a-lite"],
         "max_calls_per_day": peer.max_calls_per_day,
     }
@@ -793,7 +816,9 @@ async def async_inbound_invoke(params: dict) -> dict:
     from app.core.tenancy import set_context
 
     set_context(peer.tenant_id, False)  # 入站调用归入伙伴所属租户
-    if await _count_today(session, peer.id, "in") >= peer.max_calls_per_day:
+    if peer.max_calls_per_day and (
+        await _count_today(session, peer.id, "in") >= peer.max_calls_per_day
+    ):
         session.add(
             A2AInvocation(
                 peer_id=peer.id, direction="in", status="quota", prompt=body.message,
@@ -814,6 +839,11 @@ async def async_inbound_invoke(params: dict) -> dict:
                 "content": body.message,
                 "super_depth": 1,
                 "tools_enabled": peer.allow_tools,
+                "toolkit_tool_filter": (
+                    (_load_allowed_tools(getattr(peer, "allowed_tools", None)) or None)
+                    if peer.allow_tools else None
+                ),
+                "source": "a2a",
             }
         )
     except Exception as exc:  # noqa: BLE001

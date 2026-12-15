@@ -46,7 +46,7 @@
         <el-table-column label="操作" width="290" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="row.role !== 'super_admin'" link type="success" @click="openPermission(row)">AI 工具</el-button>
+            <el-button link type="success" @click="openPermission(row)">AI 工具</el-button>
             <el-button link type="warning" @click="openReset(row)">重置密码</el-button>
             <el-button link type="danger" @click="removeUser(row)">删除</el-button>
           </template>
@@ -74,7 +74,7 @@
           </div>
           <div class="uc-actions">
             <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="row.role !== 'super_admin'" size="small" type="success" plain @click="openPermission(row)">AI 工具</el-button>
+            <el-button size="small" type="success" plain @click="openPermission(row)">AI 工具</el-button>
             <el-button size="small" type="warning" plain @click="openReset(row)">重置密码</el-button>
             <el-button size="small" type="danger" plain @click="removeUser(row)">删除</el-button>
           </div>
@@ -473,10 +473,6 @@ async function setToolApproval(group, tool, checked) {
 }
 
 async function savePermissions() {
-  if (toolMode.value === 'custom' && !selectedTools.value.size) {
-    ElMessage.warning('请至少选择一个工具或工具组')
-    return
-  }
   const items = []
   if (toolMode.value === 'custom') {
     for (const group of toolDetail.value.groups) {

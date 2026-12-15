@@ -67,8 +67,6 @@ async def async_set_tools(params: dict) -> dict:
                     granted_by=None,
                 )
             )
-        if not seen:
-            raise ApiError("按清单授权时至少选择一个工具或工具组")
     await session.commit()
     return await async_tool_view({"session": session, "user": target})
 
@@ -137,8 +135,6 @@ async def async_narrow_tool(params: dict) -> dict:
         if existing is not None and existing.granted_by == actor.id:
             await session.delete(existing)
     else:
-        if target_id == actor.id and actor.role == "super_admin":
-            raise ApiError("超级管理员无需收缩自己")
         if existing is None:
             session.add(
                 UserToolPermission(

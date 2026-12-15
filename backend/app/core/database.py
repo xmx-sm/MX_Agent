@@ -253,6 +253,18 @@ async def init_db() -> None:
                 )
             await conn.execute(
                 text(
+                    "ALTER TABLE user_mcps ADD COLUMN IF NOT EXISTS "
+                    "headers TEXT NOT NULL DEFAULT '{}'"
+                )
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE a2a_peers ADD COLUMN IF NOT EXISTS "
+                    "allowed_tools TEXT NOT NULL DEFAULT '[]'"
+                )
+            )
+            await conn.execute(
+                text(
                     "ALTER TABLE a2a_peers ADD COLUMN IF NOT EXISTS "
                     "protocol_config TEXT NOT NULL DEFAULT '{}'"
                 )

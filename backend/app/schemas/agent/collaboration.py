@@ -30,6 +30,7 @@ class A2APeerIn(BaseModel):
     protocol: str = "lite"
     protocol_config: dict = Field(default_factory=dict)
     allow_tools: bool = False
+    allowed_tools: list[str] = Field(default_factory=list)
     max_calls_per_day: int = 50
     timeout_seconds: int = 120
     is_active: bool = True

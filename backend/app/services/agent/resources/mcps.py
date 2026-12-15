@@ -1,12 +1,20 @@
 """用户 MCP 配置管理。"""
 
 import json
+import os
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
 from app.models import User, UserMcp
+
+
+def _allow_unsafe_tools() -> bool:
+    """是否放行执行类高危工具（AGENT_SCOPE_ALLOW_UNSAFE_TOOLS，默认关闭）。"""
+    return str(os.getenv("AGENT_SCOPE_ALLOW_UNSAFE_TOOLS") or "").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
 
 
 def _public(row: UserMcp) -> dict:
@@ -21,6 +29,7 @@ def _public(row: UserMcp) -> dict:
         "command": row.command,
         "args": json.loads(row.args or "[]"),
         "env": json.loads(row.env or "{}"),
+        "headers": json.loads(getattr(row, "headers", None) or "{}"),
         "is_active": row.is_active,
         "source": row.source or "user",
     }
@@ -55,17 +64,21 @@ async def async_save(params: dict) -> dict:
     mcp_type = str(data.get("mcp_type") or "http")
     if mcp_type not in ("http", "stdio"):
         raise ApiError("MCP 类型只支持 http / stdio")
-    # ---- 公网部署安全策略：禁止 stdio MCP（等价于任意命令执行）----
-    if mcp_type == "stdio":
+    # ---- 安全策略：stdio MCP 等价于任意命令执行，默认禁用，由统一开关放开 ----
+    if mcp_type == "stdio" and not _allow_unsafe_tools():
         raise ApiError("公网部署已禁用 stdio MCP，请使用 HTTP MCP")
     if mcp_type == "http" and not str(data.get("url") or "").strip():
         raise ApiError("HTTP MCP 需要填写 URL")
     if mcp_type == "stdio" and not str(data.get("command") or "").strip():
         raise ApiError("stdio MCP 需要填写 command")
     if mcp_type == "http":
+        from app.services.access.security.url_policy import async_refresh_url_policy
         from app.services.agent.runtime.scope_bridge import ROOT  # noqa: F401
         from scope.common.net_guard import check_url
 
+        await async_refresh_url_policy(
+            {"session": session, "tenant_id": user.tenant_id}
+        )
         allowed, reason = await check_url(str(data.get("url") or "").strip())
         if not allowed:
             raise ApiError(f"HTTP MCP URL 未通过出站安全校验：{reason}")
@@ -91,6 +104,7 @@ async def async_save(params: dict) -> dict:
     row.command = str(data.get("command") or "")
     row.args = json.dumps(data.get("args") or [], ensure_ascii=False)
     row.env = json.dumps(data.get("env") or {}, ensure_ascii=False)
+    row.headers = json.dumps(data.get("headers") or {}, ensure_ascii=False)
     row.is_active = bool(data.get("is_active", True))
     await session.commit()
     await session.refresh(row)
@@ -124,9 +138,22 @@ async def async_active_servers(params: dict) -> dict:
         )
     ).scalars().all()
     servers = {}
+    allow_stdio = _allow_unsafe_tools()
     for row in rows:
-        # 公网部署安全策略：stdio MCP 等价于本地任意命令执行，历史配置也一律跳过。
-        if row.mcp_type != "http":
-            continue
-        servers[row.name] = {"type": "http", "url": row.url}
+        # 安全策略：stdio MCP 等价于本地任意命令执行，未开启统一开关时历史配置也一律跳过。
+        if row.mcp_type == "http":
+            cfg = {"type": "http", "url": row.url}
+            headers = json.loads(getattr(row, "headers", None) or "{}")
+            if headers:
+                cfg["headers"] = headers
+            servers[row.name] = cfg
+        elif row.mcp_type == "stdio":
+            if not allow_stdio:
+                continue
+            servers[row.name] = {
+                "type": "stdio",
+                "command": row.command,
+                "args": json.loads(row.args or "[]"),
+                "env": json.loads(row.env or "{}"),
+            }
     return servers

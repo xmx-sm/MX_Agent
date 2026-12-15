@@ -137,12 +137,21 @@ async def async_update_config(params: dict) -> dict:
             raise ApiError(f"配置 {key} 不能小于 {meta['min']}")
         if "max" in meta and value > meta["max"]:
             raise ApiError(f"配置 {key} 不能大于 {meta['max']}")
+    if key == "security.outbound_url_mode":
+        normalized_mode = str(value or "off").strip().lower()
+        if normalized_mode not in ("off", "blacklist", "whitelist"):
+            raise ApiError("出站 URL 访问策略只支持 off / blacklist / whitelist")
+        value = normalized_mode
 
     row.value = json.dumps(value, ensure_ascii=False)
     row.updated_by = operator_id
     await session.commit()
     await session.refresh(row)
     invalidate_runtime_config()
+    if key.startswith("security.outbound_url_"):
+        from app.services.access.security.url_policy import async_refresh_url_policy
+
+        await async_refresh_url_policy({"session": session, "force": True})
     display_value = mask_secret(value) if meta.get("secret") else value
     return {
         "key": row.key,

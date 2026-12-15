@@ -43,6 +43,13 @@ from app.services.access.tools.evaluate import async_tool_view
 from app.services.access.tools.tool_config import async_effective as async_tool_config
 
 
+def _allow_unsafe_tools() -> bool:
+    """是否放行执行类高危工具（AGENT_SCOPE_ALLOW_UNSAFE_TOOLS，默认关闭）。"""
+    return str(os.getenv("AGENT_SCOPE_ALLOW_UNSAFE_TOOLS") or "").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
+
+
 def _within(root: str, path: str) -> bool:
     """判断 path 是否位于 root 目录内（按真实路径，防符号链接逃逸）。"""
     try:
@@ -127,7 +134,7 @@ _TOOL_META: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("db", "async_db_write_tools"): {
         "functions": ["insert_row", "update_rows", "delete_rows", "run_write"],
-        "param_hint": "当前统一返回「暂不支持」",
+        "param_hint": "常用参数：function / database / table / filters / data / sql；需开启 AGENT_SCOPE_ALLOW_UNSAFE_TOOLS",
     },
     ("rag", "async_rag_tools"): {
         "functions": [
@@ -138,7 +145,7 @@ _TOOL_META: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("sys", "async_sys_tools"): {
         "functions": ["cmd_run"],
-        "param_hint": "当前统一返回「暂不支持」",
+        "param_hint": "常用参数：command / timeout / shell；需开启 AGENT_SCOPE_ALLOW_UNSAFE_TOOLS",
     },
     ("a2a", "async_a2a_tools"): {
         "functions": ["list", "contexts", "invoke"],
@@ -382,12 +389,13 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         groups.append(ToolGroup(name="plan", description="结构化任务清单", tools=plan_tools))
 
     # 业务工具包装
-    from scope.tools.db.main_db import async_db_tools
+    from scope.tools.db.main_db import async_db_tools, async_db_write_tools
     from scope.tools.mail.main_mail import async_email_tools
     from scope.tools.mcp.main_mcp import async_mcp_tools
     from scope.tools.net.main_crawl import async_crawl_tools
     from scope.tools.net.main_net import async_req_tools
     from scope.tools.rag.main_rag import async_rag_tools
+    from scope.tools.system.main_sys import async_sys_tools
     from app.services.agent.collaboration.a2a import (
         async_a2a_tools,
         async_invoke_peer_by_name,
@@ -429,8 +437,10 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         return await async_db_tools(build_db_data(kwargs))
 
     async def db_write(**kwargs):
-        """数据库写入工具：当前暂不开放。"""
-        return {"code": 400, "data": None, "message": "暂不支持：数据库写入功能尚未开放"}
+        """数据库写入工具：受统一开关控制，开启后转发至真实写工具。"""
+        if not _allow_unsafe_tools():
+            return {"code": 400, "data": None, "message": "暂不支持：数据库写入功能尚未开放"}
+        return await async_db_write_tools(build_db_data(kwargs))
 
     async def rag_run(**kwargs):
         """知识库工具入口：写入、检索、删除、集合管理。"""
@@ -446,8 +456,10 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         return await async_rag_tools(data)
 
     async def sys_run(**kwargs):
-        """Shell 工具：当前暂不开放。"""
-        return {"code": 400, "data": None, "message": "暂不支持：Shell 执行功能尚未开放"}
+        """Shell 工具：受统一开关控制，开启后转发至真实系统工具。"""
+        if not _allow_unsafe_tools():
+            return {"code": 400, "data": None, "message": "暂不支持：Shell 执行功能尚未开放"}
+        return await async_sys_tools(kwargs)
 
     async def email_run(**kwargs):
         """邮件工具入口。"""
@@ -455,10 +467,21 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         data["email_config"] = email_runtime
         return await async_email_tools(data)
 
+    async def mcp_run(**kwargs):
+        """MCP 工具入口：注入当前用户启用的服务端配置后再列/调用工具。"""
+        from app.services.agent.resources.mcps import async_active_servers
+
+        servers = await async_active_servers({"session": session, "user": user})
+        if not servers:
+            return {"code": 400, "data": None, "message": "未配置启用的 MCP 服务"}
+        data = dict(kwargs)
+        data["mcpServers"] = servers
+        return await async_mcp_tools(data)
+
     registry = {
         "db": {
             "async_db_tools": (db_read, "数据库查询"),
-            "async_db_write_tools": (db_write, "数据库写入（暂不支持）"),
+            "async_db_write_tools": (db_write, "数据库写入"),
         },
         "net": {
             "async_req_tools": (_sandbox_tool_files(async_req_tools, write_roots, read_roots), "HTTP 请求/下载"),
@@ -470,8 +493,8 @@ async def async_build_toolkit(params: dict) -> Toolkit:
                 "邮件收发",
             )
         },
-        "mcp": {"async_mcp_tools": (async_mcp_tools, "MCP 客户端")},
-        "sys": {"async_sys_tools": (sys_run, "Shell 命令（暂不支持）")},
+        "mcp": {"async_mcp_tools": (mcp_run, "MCP 客户端")},
+        "sys": {"async_sys_tools": (sys_run, "Shell 命令")},
         "rag": {"async_rag_tools": (rag_run, "知识库写入/检索/删除")},
         "a2a": {"async_a2a_tools": (async_a2a_tools, "A2A 伙伴调用")},
     }

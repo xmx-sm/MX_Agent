@@ -76,9 +76,6 @@ async def async_set_policy(params: dict) -> dict[str, Any]:
                 continue
             seen.add((group, tool))
             items.append({"group": group, "tool": tool})
-        if not items:
-            raise ApiError("按清单授权时至少选择一个工具或工具组")
-
     row = await _async_get_row(session)
     if row is None:
         row = ToolPolicy(id=1, new_user_mode=mode, default_grants="[]")

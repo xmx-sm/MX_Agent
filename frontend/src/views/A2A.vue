@@ -22,8 +22,17 @@
         </el-table-column>
         <el-table-column prop="direction" label="方向" width="90" />
         <el-table-column prop="endpoint" label="Endpoint" min-width="200" show-overflow-tooltip />
-        <el-table-column label="工具" width="80">
-          <template #default="{ row }">{{ row.allow_tools ? '允许' : '纯对话' }}</template>
+        <el-table-column label="工具" min-width="120">
+          <template #default="{ row }">
+            <template v-if="!row.allow_tools">纯对话</template>
+            <template v-else-if="row.allowed_tools && row.allowed_tools.length">
+              已收窄（{{ row.allowed_tools.length }} 项）
+            </template>
+            <template v-else>允许全部已授权工具</template>
+          </template>
+        </el-table-column>
+        <el-table-column label="每日上限" width="90">
+          <template #default="{ row }">{{ row.max_calls_per_day ? row.max_calls_per_day : '不限' }}</template>
         </el-table-column>
         <el-table-column label="状态" width="80">
           <template #default="{ row }">
@@ -32,12 +41,10 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="primary" :loading="testingId === row.id" @click="testPeer(row)">测试</el-button>
-            <el-button link type="primary" @click="reveal(row)">密钥</el-button>
-            <el-button link type="warning" @click="rotate(row)">重置</el-button>
             <el-button link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -80,7 +87,7 @@
       <el-empty v-if="!invocations.length" description="暂无调用" :image-size="60" />
     </div>
 
-    <el-dialog v-model="dialog" :title="form.id ? '编辑伙伴' : '添加伙伴'" :width="isMobile ? '94%' : '640px'">
+    <el-dialog v-model="dialog" :title="form.id ? '编辑伙伴' : '添加伙伴'" :width="isMobile ? '94%' : '720px'">
       <el-form :model="form" label-position="top">
         <div class="grid">
           <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
@@ -115,12 +122,9 @@
             placeholder='留空使用默认：{"method":"POST","path":"/a2a/invoke","headers":{},"body":{"agent_name":"{remote_name}","message":"{message}","session_hint":"{session_hint}"},"response_content_path":"data.content","response_conversation_path":"data.conversation_id"}'
           />
         </el-form-item>
-        <el-form-item label="API Key（编辑时留空表示不修改）">
-          <el-input v-model="form.api_key" type="password" show-password />
-        </el-form-item>
         <div class="grid">
-          <el-form-item label="每日调用上限">
-            <el-input-number v-model="form.max_calls_per_day" :min="1" :max="10000" />
+          <el-form-item label="每日调用上限（0 = 不限制）">
+            <el-input-number v-model="form.max_calls_per_day" :min="0" :max="10000" />
           </el-form-item>
           <el-form-item label="超时（秒）">
             <el-input-number v-model="form.timeout_seconds" :min="5" :max="300" />
@@ -132,6 +136,59 @@
             <el-switch v-model="form.is_active" />
           </el-form-item>
         </div>
+
+        <el-form-item v-if="form.allow_tools" label="可用工具（可收窄；不勾选表示允许该用户全部已启用工具）">
+          <div class="tool-picker">
+            <div class="tool-picker-head">
+              <span class="muted">
+                当前：{{ form.allowed_tools.length ? `仅允许所选 ${form.allowed_tools.length} 项` : '全部已授权工具' }}
+              </span>
+              <el-button link type="primary" @click="form.allowed_tools = []">恢复全部</el-button>
+            </div>
+            <div v-for="group in availableToolGroups" :key="group.name" class="tool-group-box">
+              <el-checkbox
+                :model-value="groupChecked(group)"
+                :indeterminate="groupIndeterminate(group)"
+                @change="(checked) => toggleGroup(group, checked)"
+              >
+                <b>{{ group.label }}</b>
+              </el-checkbox>
+              <div class="tool-items">
+                <el-checkbox
+                  v-for="tool in enabledTools(group)"
+                  :key="tool.name"
+                  :model-value="form.allowed_tools.includes(toolKey(group, tool))"
+                  @change="(checked) => toggleTool(toolKey(group, tool), checked)"
+                >
+                  {{ tool.label }}
+                </el-checkbox>
+              </div>
+            </div>
+            <el-empty v-if="!availableToolGroups.length" description="当前没有已启用的工具" :image-size="50" />
+          </div>
+        </el-form-item>
+
+        <template v-if="form.id">
+          <el-divider content-position="left">入站 API Key（自动生成，可多次查看）</el-divider>
+          <el-form-item label="X-Api-Key">
+            <div class="key-row">
+              <el-input v-model="peerKey" readonly placeholder="加载中…" />
+              <el-button type="primary" plain :disabled="!peerKey" @click="copyText(peerKey, 'API Key 已复制')">复制 Key</el-button>
+              <el-button type="warning" plain @click="rotateKey">重置密钥</el-button>
+            </div>
+          </el-form-item>
+
+          <el-form-item label="发给其他 AI 的接入说明">
+            <div class="guide-box">
+              <el-input v-model="accessGuide" type="textarea" :rows="12" readonly />
+              <div class="guide-actions">
+                <el-button type="primary" :disabled="!accessGuide" @click="copyText(accessGuide, '接入说明已复制，可直接发给其他 AI')">
+                  一键复制接入说明
+                </el-button>
+              </div>
+            </div>
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer>
         <el-button @click="dialog = false">取消</el-button>
@@ -142,7 +199,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
@@ -155,28 +212,155 @@ const testingId = ref('')
 const peers = ref([])
 const invocations = ref([])
 const sessions = ref([])
+const toolView = ref({ groups: [] })
+const peerKey = ref('')
 const router = useRouter()
 const dialog = ref(false)
 const form = reactive({
   id: '', name: '', description: '', endpoint: '', api_key: '', remote_name: '',
   direction: 'outbound', protocol: 'lite', protocol_config_text: '', allow_tools: false,
-  max_calls_per_day: 50, timeout_seconds: 120, is_active: true
+  allowed_tools: [], max_calls_per_day: 50, timeout_seconds: 120, is_active: true
 })
+
+const availableToolGroups = computed(() =>
+  (toolView.value.groups || []).filter((g) => (g.tools || []).some((t) => t.enabled))
+)
+
+function enabledTools(group) {
+  return (group.tools || []).filter((t) => t.enabled)
+}
+
+function toolKey(group, tool) {
+  return `${group.name}:${tool.name}`
+}
+
+function groupChecked(group) {
+  const tools = enabledTools(group)
+  return tools.length > 0 && tools.every((t) => form.allowed_tools.includes(toolKey(group, t)))
+}
+
+function groupIndeterminate(group) {
+  const tools = enabledTools(group)
+  const count = tools.filter((t) => form.allowed_tools.includes(toolKey(group, t))).length
+  return count > 0 && count < tools.length
+}
+
+function toggleGroup(group, checked) {
+  const names = enabledTools(group).map((t) => toolKey(group, t))
+  const set = new Set(form.allowed_tools)
+  names.forEach((name) => (checked ? set.add(name) : set.delete(name)))
+  form.allowed_tools = [...set]
+}
+
+function toggleTool(key, checked) {
+  const set = new Set(form.allowed_tools)
+  if (checked) set.add(key)
+  else set.delete(key)
+  form.allowed_tools = [...set]
+}
 
 function resetForm() {
   Object.assign(form, {
     id: '', name: '', description: '', endpoint: '', api_key: '', remote_name: '',
     direction: 'outbound', protocol: 'lite', protocol_config_text: '', allow_tools: false,
-    max_calls_per_day: 50, timeout_seconds: 120, is_active: true
+    allowed_tools: [], max_calls_per_day: 50, timeout_seconds: 120, is_active: true
   })
+  peerKey.value = ''
+}
+
+function apiBaseUrl() {
+  const raw = import.meta.env.VITE_API_BASE || `${import.meta.env.BASE_URL || '/'}api`
+  if (/^https?:\/\//i.test(raw)) return raw.replace(/\/$/, '')
+  const path = raw.startsWith('/') ? raw : `/${raw}`
+  return `${window.location.origin}${path}`.replace(/\/$/, '')
+}
+
+const accessGuide = computed(() => {
+  if (!form.id || !peerKey.value) return ''
+  const root = apiBaseUrl()
+  const agentsUrl = `${root}/a2a/agents`
+  const invokeUrl = `${root}/a2a/invoke`
+  const name = form.name || '<伙伴名称>'
+  const quota = form.max_calls_per_day ? `${form.max_calls_per_day} 次/天` : '不限制'
+  const toolMode = !form.allow_tools
+    ? '纯对话（不启用工具）'
+    : form.allowed_tools.length
+      ? `仅允许指定工具（${form.allowed_tools.join(', ')}）`
+      : '允许全部已授权工具'
+  return `你是外部 AI，请通过 A2A 调用智能体「${name}」。
+
+【接入参数】
+API 基址：${root}
+Agent 名称：${name}
+鉴权请求头：X-Api-Key: ${peerKey.value}
+每日调用上限：${quota}
+工具权限：${toolMode}
+
+【1. 查看可用智能体】
+curl -H "X-Api-Key: ${peerKey.value}" \\
+  "${agentsUrl}"
+
+【2. 发起调用（A2A Lite）】
+curl -X POST "${invokeUrl}" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Api-Key: ${peerKey.value}" \\
+  -d '{"agent_name":"${name}","message":"你好，请介绍一下你能做什么","session_hint":"my-ai-session-001"}'
+返回的 data.content 为回复内容，data.conversation_id 为平台会话 ID。
+
+【3. 多轮对话说明】
+保持同一个 session_hint 再次调用 /a2a/invoke，即可延续同一段上下文；更换 session_hint 会开启新的会话。建议为每个独立任务使用不同的 session_hint，并在同一任务的多轮请求中复用。
+
+【4. 标准 A2A（如已开启）】
+Agent Card：${root}/.well-known/agent-card.json
+JSON-RPC：${root}/a2a
+同样在请求头携带 X-Api-Key。`
+})
+
+async function copyText(text, successMessage = '已复制') {
+  const value = String(text || '')
+  if (!value) return
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value)
+    } else {
+      const el = document.createElement('textarea')
+      el.value = value
+      el.style.position = 'fixed'
+      el.style.opacity = '0'
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+    }
+    ElMessage.success(successMessage)
+  } catch {
+    ElMessage.error('复制失败，请手动选择复制')
+  }
+}
+
+async function loadKey(peerId) {
+  peerKey.value = ''
+  try {
+    const data = await api.get(`/agent/a2a/peers/${peerId}/key`)
+    peerKey.value = data.api_key || ''
+  } catch {
+    /* ignore */
+  }
 }
 
 async function load() {
   loading.value = true
   try {
-    peers.value = await api.get('/agent/a2a/peers')
-    invocations.value = await api.get('/agent/a2a/invocations')
-    sessions.value = await api.get('/agent/a2a/sessions')
+    const [peerList, invocationList, sessionList, tools] = await Promise.all([
+      api.get('/agent/a2a/peers'),
+      api.get('/agent/a2a/invocations'),
+      api.get('/agent/a2a/sessions'),
+      api.get('/tools/mine').catch(() => ({ groups: [] }))
+    ])
+    peers.value = peerList
+    invocations.value = invocationList
+    sessions.value = sessionList
+    toolView.value = tools || { groups: [] }
   } catch {
     /* ignore */
   } finally {
@@ -188,6 +372,7 @@ function openCreate() {
   resetForm()
   dialog.value = true
 }
+
 function openEdit(row) {
   Object.assign(form, {
     ...row,
@@ -195,10 +380,13 @@ function openEdit(row) {
     protocol_config_text: row.protocol_config && Object.keys(row.protocol_config).length
       ? JSON.stringify(row.protocol_config, null, 2)
       : '',
-    max_calls_per_day: row.max_calls_per_day || 50,
+    allowed_tools: Array.isArray(row.allowed_tools) ? [...row.allowed_tools] : [],
+    max_calls_per_day: row.max_calls_per_day ?? 50,
     timeout_seconds: row.timeout_seconds || 120
   })
+  peerKey.value = ''
   dialog.value = true
+  if (row.id) loadKey(row.id)
 }
 
 async function save() {
@@ -216,14 +404,18 @@ async function save() {
   }
   saving.value = true
   try {
-    const { protocol_config_text, ...payload } = form
-    const data = await api.post('/agent/a2a/peers', { ...payload, protocol_config: protocolConfig })
+    const isCreate = !form.id
+    const { protocol_config_text, api_key, ...payload } = form
+    const data = await api.post('/agent/a2a/peers', {
+      ...payload,
+      protocol_config: protocolConfig
+    })
     dialog.value = false
     await load()
-    if (data.api_key_plaintext) {
-      await ElMessageBox.alert(data.api_key_plaintext, 'API Key（只显示一次，请复制给对方）', {
-        confirmButtonText: '我已保存'
-      })
+    if (isCreate && data?.id) {
+      const row = peers.value.find((item) => item.id === data.id)
+      if (row) openEdit(row)
+      ElMessage.success('已创建，密钥已自动生成')
     } else {
       ElMessage.success('已保存')
     }
@@ -249,28 +441,17 @@ async function remove(row) {
   }
 }
 
-async function reveal(row) {
-  try {
-    const data = await api.get(`/agent/a2a/peers/${row.id}/key`)
-    await ElMessageBox.alert(data.api_key, `「${row.name}」的 API Key`, {
-      confirmButtonText: '关闭'
-    })
-  } catch {
-    /* ignore */
-  }
-}
-
-async function rotate(row) {
+async function rotateKey() {
+  if (!form.id) return
   try {
     await ElMessageBox.confirm('重置后旧 Key 立即失效，确定？', '重置密钥', { type: 'warning' })
   } catch {
     return
   }
   try {
-    const data = await api.post(`/agent/a2a/peers/${row.id}/rotate`)
-    await ElMessageBox.alert(data.api_key, '新 API Key（只显示一次）', {
-      confirmButtonText: '我已保存'
-    })
+    const data = await api.post(`/agent/a2a/peers/${form.id}/rotate`)
+    peerKey.value = data.api_key || ''
+    ElMessage.success('密钥已重置')
     await load()
   } catch {
     /* ignore */
@@ -321,4 +502,12 @@ onMounted(load)
 .section-title { margin: 0 0 12px; font-size: 15px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .section-head .section-title { margin: 0; }
+.tool-picker { width: 100%; border: 1px solid var(--app-border); border-radius: 10px; padding: 12px; }
+.tool-picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tool-group-box { padding: 8px 0; border-top: 1px dashed var(--app-border); }
+.tool-items { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 6px 0 0 22px; }
+.key-row, .guide-actions { display: flex; gap: 8px; align-items: center; width: 100%; }
+.guide-box { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.guide-actions { justify-content: flex-end; }
+.muted { color: var(--el-text-color-secondary); font-size: 12px; }
 </style>
