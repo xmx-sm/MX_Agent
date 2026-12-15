@@ -90,7 +90,10 @@ async def async_delete_tenant(params: dict) -> dict:
 
 
 async def async_tenant_members(params: dict) -> list[dict]:
+    """列出公司成员（平台超管）。参数：session / tenant_id。"""
     session: AsyncSession = params["session"]
+    if await session.get(Tenant, params["tenant_id"]) is None:
+        raise ApiError("公司不存在", code=404)
     rows = (
         await session.execute(
             select(User).where(User.tenant_id == params["tenant_id"]).order_by(User.created_at)

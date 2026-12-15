@@ -22,6 +22,7 @@
 | [数据库说明.md](./数据库说明.md) | 改表 / 排查数据问题前 | 表结构、种子数据、迁移约定 |
 | [安全与权限.md](./安全与权限.md) | 改权限 / 安全策略前 | IAM 分级、有效权限、Agent 防注入、输出脱敏、安全边界 |
 | [安全测试报告.md](./安全测试报告.md) | 安全回归 / 上线前 | 参数错误、跨用户隔离、越狱拦截、SSRF、路径穿越、SQL 注入测试结果 |
+| [全接口深度测试报告.md](./全接口深度测试报告.md) | 发布前全量回归 | 204 路由正/负向遍历（未登录、无效 Token、缺必填、类型错误、非法 JSON、不存在路径）+ 跨接口权限联动场景 |
 | [踩坑记录.md](./踩坑记录.md) | 报错时 / 重构前 | 本项目实际踩过的坑、误诊与修复依据 |
 | [开发记录.md](./开发记录.md) | 了解进度 | 版本进度、设计决策、已知限制 |
 
@@ -67,6 +68,13 @@ cd backend
 cd backend
 ../.venv/bin/python scripts/api_smoke.py      # 生成 doc/api_smoke_report.json
 ../.venv/bin/python scripts/gen_api_docs.py   # 生成 doc/接口参考.md
+```
+
+全接口深度测试（正/负向参数 + 跨接口权限联动，生成 Markdown/JSON 报告）：
+
+```bash
+cd backend
+../.venv/bin/python scripts/api_deep_test.py  # 生成 doc/全接口深度测试报告.md + api_deep_test_report.json
 ```
 
 接口压力测试（隔离 SQLite + 本地 uvicorn）：

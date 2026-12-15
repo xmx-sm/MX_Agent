@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
-from app.models import Department, User
+from app.models import Department, Tenant, User
 
 
 def _public(d: Department) -> dict:
@@ -19,7 +19,10 @@ def _public(d: Department) -> dict:
 
 
 async def async_list_departments(params: dict) -> list[dict]:
+    """列出公司部门。参数：session / tenant_id。"""
     session: AsyncSession = params["session"]
+    if await session.get(Tenant, params["tenant_id"]) is None:
+        raise ApiError("公司不存在", code=404)
     rows = (
         await session.execute(
             select(Department).where(Department.tenant_id == params["tenant_id"]).order_by(Department.name)

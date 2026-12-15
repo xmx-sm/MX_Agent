@@ -1,0 +1,6299 @@
+{
+  "summary": {
+    "generated_at": "2026-12-15T22:08:35",
+    "total_routes": 204,
+    "skipped_valid": 17,
+    "anomaly_count": 0,
+    "scenario_count": 7,
+    "scenario_failed": 0,
+    "pytest_ok": true,
+    "pytest_summary": "42 passed in 4.36s",
+    "check_stats": {
+      "valid": {
+        "total": 187,
+        "5xx": 0,
+        "ok": 187
+      },
+      "no_auth": {
+        "total": 204,
+        "5xx": 0,
+        "ok": 204
+      },
+      "invalid_token": {
+        "total": 204,
+        "5xx": 0,
+        "ok": 204
+      },
+      "missing_required": {
+        "total": 45,
+        "5xx": 0,
+        "ok": 45
+      },
+      "wrong_type": {
+        "total": 56,
+        "5xx": 0,
+        "ok": 56
+      },
+      "invalid_json": {
+        "total": 77,
+        "5xx": 0,
+        "ok": 77
+      },
+      "missing_path": {
+        "total": 87,
+        "5xx": 0,
+        "ok": 87
+      }
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "url": "/api/health",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "invalid_token": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/site",
+      "url": "/api/public/site",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "invalid_token": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/status",
+      "url": "/api/system/status",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/email/test",
+      "url": "/api/admin/email/test",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "to：Field required"
+        },
+        "wrong_type:to": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "to：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/configs",
+      "url": "/api/admin/configs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/security/policy",
+      "url": "/api/admin/security/policy",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/security/db/check",
+      "url": "/api/admin/security/db/check",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/configs/{key}",
+      "url": "/api/admin/configs/ai.model",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "配置 ai.model 的值类型应为 string"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "value：Field required"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "配置项不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/configs/{key}/reset",
+      "url": "/api/admin/configs/ai.model/reset",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已恢复默认值"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "该配置项没有默认值可恢复"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/menus/mine",
+      "url": "/api/menus/mine",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/menus/catalog",
+      "url": "/api/menus/catalog",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/menus/prefs",
+      "url": "/api/menus/prefs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/menus/prefs",
+      "url": "/api/menus/prefs",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "个性化配置为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/menus/prefs",
+      "url": "/api/menus/prefs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已恢复默认菜单"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/menus",
+      "url": "/api/admin/menus",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/menus",
+      "url": "/api/admin/menus",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "菜单已创建"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "key：Field required"
+        },
+        "wrong_type:key": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "key：Input should be a valid string"
+        },
+        "wrong_type:title": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "title：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/menus/{menu_id}",
+      "url": "/api/admin/menus/missing-menu",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "菜单不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "菜单不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/menus/{menu_id}",
+      "url": "/api/admin/menus/missing-menu",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "菜单不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "菜单不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/menus/reorder",
+      "url": "/api/admin/menus/reorder",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "排序列表不能为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "ids：Field required"
+        },
+        "wrong_type:ids": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "ids：Input should be a valid list"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tenant/configs",
+      "url": "/api/tenant/configs",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/tenant/configs/{key}",
+      "url": "/api/tenant/configs/ai.model",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "value：Field required"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tenant/configs/{key}/reset",
+      "url": "/api/tenant/configs/ai.model/reset",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tenants",
+      "url": "/api/admin/tenants",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/tenants",
+      "url": "/api/admin/tenants",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "公司名称不能为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/tenants/{tenant_id}",
+      "url": "/api/admin/tenants/missing-tenant",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/tenants/{tenant_id}",
+      "url": "/api/admin/tenants/missing-tenant",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "confirm_name：Field required"
+        },
+        "wrong_type:confirm_name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "confirm_name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tenants/{tenant_id}/members",
+      "url": "/api/admin/tenants/missing-tenant/members",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/tenants/{tenant_id}/members",
+      "url": "/api/admin/tenants/missing-tenant/members",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "成员已创建"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Field required"
+        },
+        "wrong_type:username": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Input should be a valid string"
+        },
+        "wrong_type:password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "password：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "该用户名已被使用"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/tenants/{tenant_id}/members/{user_id}",
+      "url": "/api/admin/tenants/missing-tenant/members/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "成员不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "成员不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/tenants/{tenant_id}/members/{user_id}/reset-password",
+      "url": "/api/admin/tenants/missing-tenant/members/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/reset-password",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "密码已重置"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "new_password：Field required"
+        },
+        "wrong_type:new_password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "new_password：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tenant/departments",
+      "url": "/api/tenant/departments",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tenant/departments",
+      "url": "/api/tenant/departments",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tenant/members",
+      "url": "/api/tenant/members",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/tenant/departments/{department_id}",
+      "url": "/api/tenant/departments/missing-department",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tenant/departments/{department_id}",
+      "url": "/api/tenant/departments/missing-department",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/tenant/members/{user_id}/department",
+      "url": "/api/tenant/members/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/department",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "平台超管请先选择公司"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tenants/{tenant_id}/departments",
+      "url": "/api/admin/tenants/missing-tenant/departments",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "公司不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/tenants/{tenant_id}/departments",
+      "url": "/api/admin/tenants/missing-tenant/departments",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "部门名称不能为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "部门名称不能为空"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/tenants/{tenant_id}/members/{user_id}/department",
+      "url": "/api/admin/tenants/missing-tenant/members/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/department",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "成员不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "成员不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "url": "/api/auth/register",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "no_auth": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "invalid_token": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Field required"
+        },
+        "wrong_type:username": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Input should be a valid string"
+        },
+        "wrong_type:password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "url": "/api/auth/login",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "登录成功"
+        },
+        "no_auth": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "登录成功"
+        },
+        "invalid_token": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "登录成功"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "account：Field required"
+        },
+        "wrong_type:account": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "account：Input should be a valid string"
+        },
+        "wrong_type:password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "password：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login/select",
+      "url": "/api/auth/login/select",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "选择凭证无效或已过期，请重新登录"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "选择凭证无效或已过期，请重新登录"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "选择凭证无效或已过期，请重新登录"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "selection_token：Field required"
+        },
+        "wrong_type:selection_token": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "selection_token：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/refresh",
+      "url": "/api/auth/refresh",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "刷新令牌无效或已过期"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "刷新令牌无效或已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "刷新令牌无效或已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "refresh_token：Field required"
+        },
+        "wrong_type:refresh_token": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "refresh_token：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "url": "/api/auth/logout",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已退出登录"
+        },
+        "no_auth": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已退出登录"
+        },
+        "invalid_token": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已退出登录"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "refresh_token：Field required"
+        },
+        "wrong_type:refresh_token": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "refresh_token：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "url": "/api/auth/me",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/change-password",
+      "url": "/api/auth/change-password",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "原密码错误"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "old_password：Field required"
+        },
+        "wrong_type:old_password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "old_password：Input should be a valid string"
+        },
+        "wrong_type:new_password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "new_password：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/profile",
+      "url": "/api/profile",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "资料已更新"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "url": "/api/admin/stats",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "url": "/api/admin/users",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users",
+      "url": "/api/admin/users",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Field required"
+        },
+        "wrong_type:username": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：Input should be a valid string"
+        },
+        "wrong_type:password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "username：String should have at least 2 characters"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/{user_id}",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "用户已更新"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/users/{user_id}",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "用户已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/{user_id}/reset-password",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/reset-password",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "new_password：Field required"
+        },
+        "wrong_type:new_password": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "new_password：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/permissions/mine",
+      "url": "/api/permissions/mine",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/permissions/mine/shrink",
+      "url": "/api/permissions/mine/shrink",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "超级管理员权限固定，无需收缩"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Field required"
+        },
+        "wrong_type:permissions": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Input should be a valid list"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/permissions/team",
+      "url": "/api/permissions/team",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/permissions/team/{user_id}/shrink",
+      "url": "/api/permissions/team/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/shrink",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "超级管理员请在用户管理中直接调整权限"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Field required"
+        },
+        "wrong_type:permissions": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Input should be a valid list"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "超级管理员请在用户管理中直接调整权限"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users/{user_id}/permissions",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/permissions",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/{user_id}/permissions",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/permissions",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/permissions",
+      "url": "/api/admin/permissions",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/permissions/{role}",
+      "url": "/api/admin/permissions/user",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "权限已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Field required"
+        },
+        "wrong_type:permissions": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "permissions：Input should be a valid list"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "无效的角色"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tools/catalog",
+      "url": "/api/tools/catalog",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tools/mine",
+      "url": "/api/tools/mine",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/mine/narrow",
+      "url": "/api/tools/mine/narrow",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具或工具组"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Field required"
+        },
+        "wrong_type:group": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/mine/request",
+      "url": "/api/tools/mine/request",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具或工具组"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Field required"
+        },
+        "wrong_type:group": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tools/approvals",
+      "url": "/api/tools/approvals",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/approvals/{request_id}/decide",
+      "url": "/api/tools/approvals/missing-request/decide",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "审批请求不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "approve：Field required"
+        },
+        "wrong_type:approve": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "approve：Input should be a valid boolean, unable to interpret input"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "审批请求不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/{user_id}/tools/approval-required",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/tools/approval-required",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Field required"
+        },
+        "wrong_type:group": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/tools/team",
+      "url": "/api/tools/team",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/team/{user_id}/narrow",
+      "url": "/api/tools/team/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/narrow",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具或工具组"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Field required"
+        },
+        "wrong_type:group": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "group：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具或工具组"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users/{user_id}/tools",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/tools",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/{user_id}/tools",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/tools",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/team/{user_id}/tighten",
+      "url": "/api/tools/team/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/tighten",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tool-policy",
+      "url": "/api/admin/tool-policy",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/tool-policy",
+      "url": "/api/admin/tool-policy",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "默认工具策略已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tool-policy/defaults",
+      "url": "/api/admin/tool-policy/defaults",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/tool-audits",
+      "url": "/api/admin/tool-audits",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/{user_id}/tools/reset",
+      "url": "/api/admin/users/4aaa603f-63e3-4c3c-b3a3-7493ecfa45e8/tools/reset",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "用户不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots",
+      "url": "/api/bots",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots",
+      "url": "/api/bots",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/scoped",
+      "url": "/api/bots/scoped",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/scoped",
+      "url": "/api/bots/scoped",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "请选择机器人所属公司"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/{bot_id}",
+      "url": "/api/bots/997e974b-81af-47d9-ba61-bca56c4a616a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/bots/{bot_id}",
+      "url": "/api/bots/997e974b-81af-47d9-ba61-bca56c4a616a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bots/{bot_id}",
+      "url": "/api/bots/997e974b-81af-47d9-ba61-bca56c4a616a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "机器人已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/{bot_id}/rotate-secret",
+      "url": "/api/bots/997e974b-81af-47d9-ba61-bca56c4a616a/rotate-secret",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/bots/{bot_id}/webhook",
+      "url": "/api/public/bots/997e974b-81af-47d9-ba61-bca56c4a616a/webhook",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "invalid_token": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/bots/scoped/{bot_id}",
+      "url": "/api/bots/scoped/997e974b-81af-47d9-ba61-bca56c4a616a",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bots/scoped/{bot_id}",
+      "url": "/api/bots/scoped/997e974b-81af-47d9-ba61-bca56c4a616a",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/bots/scoped/{bot_id}/identities",
+      "url": "/api/bots/scoped/997e974b-81af-47d9-ba61-bca56c4a616a/identities",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/bots/scoped/{bot_id}/identities",
+      "url": "/api/bots/scoped/997e974b-81af-47d9-ba61-bca56c4a616a/identities",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "im_sender_id：Field required"
+        },
+        "wrong_type:im_sender_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "im_sender_id：Input should be a valid string"
+        },
+        "wrong_type:user_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "user_id：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bots/scoped/{bot_id}/identities/{identity_id}",
+      "url": "/api/bots/scoped/997e974b-81af-47d9-ba61-bca56c4a616a/identities/missing-identity",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/bot-workers",
+      "url": "/api/admin/bot-workers",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/bot-workers/{bot_id}/start",
+      "url": "/api/admin/bot-workers/997e974b-81af-47d9-ba61-bca56c4a616a/start",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/bot-workers/{bot_id}/stop",
+      "url": "/api/admin/bot-workers/997e974b-81af-47d9-ba61-bca56c4a616a/stop",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/bot-workers/{bot_id}/restart",
+      "url": "/api/admin/bot-workers/997e974b-81af-47d9-ba61-bca56c4a616a/restart",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "机器人不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/bot-workers/shutdown-all",
+      "url": "/api/admin/bot-workers/shutdown-all",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已停止全部进程"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tool-config/{category}",
+      "url": "/api/agent/tool-config/email",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具配置类别"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/tool-config/{category}",
+      "url": "/api/agent/tool-config/email",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "工具配置已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具配置类别"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/tool-config/{category}",
+      "url": "/api/agent/tool-config/email",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已恢复系统默认"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具配置类别"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tool-config/{category}/test",
+      "url": "/api/agent/tool-config/email/test",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "请先配置 SMTP 服务器"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "未知工具配置类别"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/workspace",
+      "url": "/api/agent/workspace",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/providers",
+      "url": "/api/agent/providers",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/config",
+      "url": "/api/agent/config",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/config",
+      "url": "/api/agent/config",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "自定义模式必须填写模型"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/config",
+      "url": "/api/agent/config",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已恢复跟随系统默认"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/models",
+      "url": "/api/agent/models",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/models/test",
+      "url": "/api/agent/models/test",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/stats",
+      "url": "/api/agent/stats",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/conversations",
+      "url": "/api/agent/conversations",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/conversations",
+      "url": "/api/agent/conversations",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "会话已创建"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/agent/conversations/{conversation_id}",
+      "url": "/api/agent/conversations/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "会话已重命名"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "title：Field required"
+        },
+        "wrong_type:title": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "title：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/conversations/{conversation_id}",
+      "url": "/api/agent/conversations/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "会话已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/conversations/{conversation_id}/branch",
+      "url": "/api/agent/conversations/6c975f34-75be-4fcc-8d8f-409227ebfb73/branch",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "message_id：Field required"
+        },
+        "wrong_type:message_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "message_id：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/conversations/{conversation_id}/messages",
+      "url": "/api/agent/conversations/6c975f34-75be-4fcc-8d8f-409227ebfb73/messages",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/chat/resume/{conversation_id}",
+      "url": "/api/agent/chat/resume/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 200,
+          "code": null,
+          "msg": ""
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/chat/stream",
+      "url": "/api/agent/chat/stream",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "conversation_id：Field required"
+        },
+        "wrong_type:conversation_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "conversation_id：Input should be a valid string"
+        },
+        "wrong_type:content": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "content：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/libraries",
+      "url": "/api/agent/knowledge/libraries",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/libraries",
+      "url": "/api/agent/knowledge/libraries",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "向量库已创建"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/knowledge/libraries/{library_id}",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "向量库已更新"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/knowledge/libraries/{library_id}",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "向量库已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/libraries/{library_id}/rebuild",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/rebuild",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/libraries/{library_id}/test",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/test",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/documents",
+      "url": "/api/agent/knowledge/documents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/documents/upload",
+      "url": "/api/agent/knowledge/documents/upload",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "file：Field required"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/documents/{document_id}/parse",
+      "url": "/api/agent/knowledge/documents/missing-document/parse",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/knowledge/documents/{document_id}",
+      "url": "/api/agent/knowledge/documents/missing-document",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/search",
+      "url": "/api/agent/knowledge/search",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "query：Field required"
+        },
+        "wrong_type:query": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "query：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/logs",
+      "url": "/api/agent/knowledge/logs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/rag/libraries",
+      "url": "/api/agent/rag/libraries",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/rag/documents",
+      "url": "/api/agent/rag/documents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/rag/documents",
+      "url": "/api/agent/rag/documents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "文档已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/rag/upload",
+      "url": "/api/agent/rag/upload",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/rag/search",
+      "url": "/api/agent/rag/search",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "query：Field required"
+        },
+        "wrong_type:query": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "query：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/rag/libraries/{collection}",
+      "url": "/api/agent/rag/libraries/demo",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "知识库已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "知识库已删除"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/share-candidates",
+      "url": "/api/agent/knowledge/share-candidates",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/libraries/{library_id}/shares",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/shares",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/libraries/{library_id}/shares",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/shares",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/knowledge/libraries/{library_id}/shares/{target_user_id}",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/shares/missing-id",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/knowledge/libraries/{library_id}/shares/id/{share_id}",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/shares/id/missing-id",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/knowledge/libraries/{library_id}/parse-pending",
+      "url": "/api/agent/knowledge/libraries/50c47d7a-e37c-4116-91a9-9f3d7466a573/parse-pending",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "向量库不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/documents/{document_id}/chunks",
+      "url": "/api/agent/knowledge/documents/missing-document/chunks",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/documents/{document_id}/download",
+      "url": "/api/agent/knowledge/documents/missing-document/download",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "文档不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/knowledge/parse-config",
+      "url": "/api/agent/knowledge/parse-config",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/knowledge/parse-config",
+      "url": "/api/agent/knowledge/parse-config",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "解析配置已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/attachments",
+      "url": "/api/agent/attachments",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "file：Field required"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/skills",
+      "url": "/api/agent/skills",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/skills/upload",
+      "url": "/api/agent/skills/upload",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "file：Field required"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/agent/skills/{skill_id}",
+      "url": "/api/agent/skills/eb6ebcb1-9de2-47f7-8b7d-9d9bf558a23a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "技能不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/skills/{skill_id}",
+      "url": "/api/agent/skills/eb6ebcb1-9de2-47f7-8b7d-9d9bf558a23a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "技能已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "技能不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/subagents",
+      "url": "/api/agent/subagents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/subagents",
+      "url": "/api/agent/subagents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "子智能体已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "wrong_type:system_prompt": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "system_prompt：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/subagents/{subagent_id}",
+      "url": "/api/agent/subagents/4170203a-cbd6-49b6-99fd-b2589736677a",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "子智能体已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "子智能体不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/mcps",
+      "url": "/api/agent/mcps",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mcps",
+      "url": "/api/agent/mcps",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "HTTP MCP 需要填写 URL"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/mcps/{mcp_id}",
+      "url": "/api/agent/mcps/5d2accff-c736-4a96-8ee6-e24c23399c32",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "MCP 已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "MCP 不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/super-agent",
+      "url": "/api/agent/super-agent",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/super-agent",
+      "url": "/api/agent/super-agent",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "主智能体名称不能为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/super-agent",
+      "url": "/api/agent/super-agent",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "超级智能体不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/super-agents",
+      "url": "/api/agent/super-agents",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/super-agent/main-conversation",
+      "url": "/api/agent/super-agent/main-conversation",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "超级智能体未启用"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/super-agent/conversation",
+      "url": "/api/agent/super-agent/conversation",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "超级智能体未启用"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/a2a/peers",
+      "url": "/api/agent/a2a/peers",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/a2a/peers",
+      "url": "/api/agent/a2a/peers",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "出站/双向伙伴必须填写 endpoint"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/a2a/peers/{peer_id}",
+      "url": "/api/agent/a2a/peers/4e07003b-975c-4c80-958f-8f735a759bc2",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/a2a/peers/{peer_id}/rotate",
+      "url": "/api/agent/a2a/peers/4e07003b-975c-4c80-958f-8f735a759bc2/rotate",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/a2a/peers/{peer_id}/key",
+      "url": "/api/agent/a2a/peers/4e07003b-975c-4c80-958f-8f735a759bc2/key",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/a2a/peers/{peer_id}/test",
+      "url": "/api/agent/a2a/peers/4e07003b-975c-4c80-958f-8f735a759bc2/test",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "伙伴不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/a2a/invoke",
+      "url": "/api/agent/a2a/invoke",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "peer：Field required"
+        },
+        "wrong_type:peer": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "peer：Input should be a valid string"
+        },
+        "wrong_type:message": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "message：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/a2a/invocations",
+      "url": "/api/agent/a2a/invocations",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/a2a/sessions",
+      "url": "/api/agent/a2a/sessions",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/a2a/sessions/{session_id}",
+      "url": "/api/agent/a2a/sessions/missing-session",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "协作记忆不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "协作记忆不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/roundtables",
+      "url": "/api/agent/roundtables",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/roundtable",
+      "url": "/api/agent/roundtable",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable",
+      "url": "/api/agent/roundtable",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "至少需要配置一个成员"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/roundtable",
+      "url": "/api/agent/roundtable",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable/conversation",
+      "url": "/api/agent/roundtable/conversation",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "圆桌论坛未启用或没有可用成员"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "roundtable_id：Field required"
+        },
+        "wrong_type:roundtable_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "roundtable_id：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable/stream",
+      "url": "/api/agent/roundtable/stream",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "conversation_id：Field required"
+        },
+        "wrong_type:conversation_id": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "conversation_id：Input should be a valid string"
+        },
+        "wrong_type:content": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "content：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable/continue/{conversation_id}",
+      "url": "/api/agent/roundtable/continue/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/roundtable/resume/{conversation_id}",
+      "url": "/api/agent/roundtable/resume/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 200,
+          "code": null,
+          "msg": ""
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable/finish/{conversation_id}",
+      "url": "/api/agent/roundtable/finish/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/model-presets",
+      "url": "/api/agent/model-presets",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/model-preset",
+      "url": "/api/agent/model-preset",
+      "checks": {
+        "valid": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "预设模型不能为空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/model-preset",
+      "url": "/api/agent/model-preset",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "模型预设不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/roundtable/sessions",
+      "url": "/api/agent/roundtable/sessions",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/roundtable/start/{conversation_id}",
+      "url": "/api/agent/roundtable/start/6c975f34-75be-4fcc-8d8f-409227ebfb73",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "圆桌会话不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/scheduled-jobs",
+      "url": "/api/agent/scheduled-jobs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/scheduled-jobs",
+      "url": "/api/agent/scheduled-jobs",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "定时任务已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Field required"
+        },
+        "wrong_type:name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "name：Input should be a valid string"
+        },
+        "wrong_type:instruction": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "instruction：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/scheduled-jobs/{job_id}/toggle",
+      "url": "/api/agent/scheduled-jobs/cd75a22d-f5d4-4ceb-a7eb-a458300344f7/toggle",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "enabled：Field required"
+        },
+        "wrong_type:enabled": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "enabled：Input should be a valid boolean, unable to interpret input"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "定时任务不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/scheduled-jobs/{job_id}/run-now",
+      "url": "/api/agent/scheduled-jobs/cd75a22d-f5d4-4ceb-a7eb-a458300344f7/run-now",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已提交执行"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "定时任务不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/scheduled-jobs/{job_id}",
+      "url": "/api/agent/scheduled-jobs/cd75a22d-f5d4-4ceb-a7eb-a458300344f7",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "定时任务不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tts",
+      "url": "/api/agent/tts",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "text：Field required"
+        },
+        "wrong_type:text": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "text：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/memory",
+      "url": "/api/agent/memory",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/memory",
+      "url": "/api/agent/memory",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "长期记忆设置已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "enabled：Field required"
+        },
+        "wrong_type:enabled": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "enabled：Input should be a valid boolean, unable to interpret input"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/memory",
+      "url": "/api/agent/memory",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "长期记忆已清空"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/memory/files",
+      "url": "/api/agent/memory/files",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/memory/files/{name}",
+      "url": "/api/agent/memory/files/test.md",
+      "checks": {
+        "valid": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "记忆文件不存在"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "记忆文件不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/memory/files/{name}",
+      "url": "/api/agent/memory/files/test.md",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "记忆文件已保存"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        },
+        "missing_path": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "记忆文件只支持 .md / .txt"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/memory/files/{name}",
+      "url": "/api/agent/memory/files/test.md",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "记忆文件已删除"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "missing_path": {
+          "status_code": 404,
+          "code": 404,
+          "msg": "记忆文件不存在"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/agent/stats",
+      "url": "/api/admin/agent/stats",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/agent/providers",
+      "url": "/api/admin/agent/providers",
+      "checks": {
+        "valid": {
+          "status_code": 200,
+          "code": 200,
+          "msg": "success"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/agent/models",
+      "url": "/api/admin/agent/models",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "未登录或登录已过期"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/a2a/agents",
+      "url": "/api/a2a/agents",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "密钥无效或伙伴未启用"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "密钥无效或伙伴未启用"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "密钥无效或伙伴未启用"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/a2a/invoke",
+      "url": "/api/a2a/invoke",
+      "checks": {
+        "valid": {
+          "skipped": true,
+          "reason": "external/side-effect"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "密钥无效或伙伴未启用"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "密钥无效或伙伴未启用"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "agent_name：Field required"
+        },
+        "wrong_type:agent_name": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "agent_name：Input should be a valid string"
+        },
+        "wrong_type:message": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "message：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": true
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "收窄 ai.use 后，对话/模型测试/圆桌流接口应 403",
+      "expected": "shrink 200；其余 403",
+      "actual": "shrink=200, chat=403, models/test=403, roundtable/stream=403",
+      "passed": true
+    },
+    {
+      "name": "普通用户访问超管/公司管理接口应 403",
+      "expected": "全部 403",
+      "actual": "{\"/api/admin/users\": 403, \"/api/admin/configs\": 403, \"/api/admin/agent/providers\": 403, \"/api/tenant/configs\": 403}",
+      "passed": true
+    },
+    {
+      "name": "管理员将用户工具清单设为空后，该用户所有 AI 工具不可用",
+      "expected": "mode=custom 且 enabled_count=0",
+      "actual": "update=200, mode=custom, enabled=0/43",
+      "passed": true
+    },
+    {
+      "name": "A2A 未开启工具时对方不能调用工具；开启后按 allowed_tools 收窄",
+      "expected": "关闭时 tools_enabled=False；开启后只传收窄清单/空清单",
+      "actual": "allow_tools=false: tools_enabled=False/filter=None; allow_tools=true+白名单: filter=['db:async_db_tools']; allow_tools=true+空清单: filter=None; ok=True",
+      "passed": true
+    },
+    {
+      "name": "stdio MCP 受运行开关限制：关闭拒绝、开启允许",
+      "expected": "关闭 400；开启 200",
+      "actual": "unsafe=false -> 400; unsafe=true -> 200",
+      "passed": true
+    },
+    {
+      "name": "出站 URL 黑名单生效后，命中 URL 的 MCP 保存被拦截",
+      "expected": "命中 400；未命中 200",
+      "actual": "命中黑名单=400 HTTP MCP URL 未通过出站安全校验：目标 URL 命中出站访问黑名单（主机：127.0.0.1）; 未命中=200",
+      "passed": true
+    },
+    {
+      "name": "公司管理员只能配置本公司，不能访问其他公司；非法配置拒绝",
+      "expected": "跨公司 403；本公司 200；非法模式 400",
+      "actual": "跨公司=403, 本公司=200, 非法模式=400",
+      "passed": true
+    }
+  ]
+}

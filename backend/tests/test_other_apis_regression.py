@@ -430,6 +430,9 @@ def test_skills_roundtable_and_a2a_aux(client, admin):
     assert rt.status_code == 200, rt.text
     assert client.get("/api/agent/roundtables", headers=admin).status_code == 200
     assert client.get("/api/agent/roundtable", headers=admin).status_code == 200
+    assert client.post(
+        "/api/agent/roundtable/continue/missing-conversation", headers=admin
+    ).status_code == 404
     assert client.delete("/api/agent/roundtable", headers=admin).status_code == 200
 
     # A2A 辅助列表
@@ -460,6 +463,12 @@ def test_tenant_departments_members_and_bots(client, admin):
     assert client.delete(f"/api/admin/users/{uid}", headers=admin).status_code == 200
 
     # 公司 CRUD / 成员 / 部门
+    assert client.get(
+        "/api/admin/tenants/missing-tenant/members", headers=admin
+    ).status_code == 404
+    assert client.get(
+        "/api/admin/tenants/missing-tenant/departments", headers=admin
+    ).status_code == 404
     name = f"tenant_{uuid.uuid4().hex[:6]}"
     created = client.post("/api/admin/tenants", headers=admin, json={"name": name})
     assert created.status_code == 200, created.text

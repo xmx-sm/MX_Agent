@@ -123,9 +123,22 @@ async def roundtable_stream(
 
 @router.post("/roundtable/continue/{conversation_id}")
 async def roundtable_continue(
-    conversation_id: str, user: User = Depends(require_permission("ai.use"))
+    conversation_id: str,
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
 ):
     """分步模式下推进下一轮，或中断后继续接力。"""
+    conv = (
+        await db.execute(
+            select(AgentConversation).where(
+                AgentConversation.id == conversation_id,
+                AgentConversation.user_id == user.id,
+                AgentConversation.origin == "roundtable",
+            )
+        )
+    ).scalar_one_or_none()
+    if conv is None:
+        raise ApiError("圆桌会话不存在", code=404)
     if await has_stream({"conversation_id": conversation_id}):
         raise ApiError("该圆桌正在生成中，请使用续传", code=409)
     state, started = await start_stream(
