@@ -11,7 +11,7 @@ from app.core.database import AsyncSessionLocal
 from app.models import AgentConversation, AgentMessage, User
 from app.services.agent.conversation.attachments import async_load_for_model
 from app.services.agent.conversation.conversations import async_get_owned, async_save_message
-from app.services.agent.runtime.scope_bridge import ROOT  # noqa: F401 确保 scope 路径已注入
+from app.services.agent.runtime.scope_bridge import ROOT, user_root  # noqa: F401 确保 scope 路径已注入
 from app.services.agent.resources.mcps import async_active_servers
 from app.services.agent.resources.skills import async_active_dirs
 from app.services.agent.resources.subagents import (
@@ -474,9 +474,7 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
     if mcp_servers:
         agent_cfg["mcp"] = {"mcpServers": mcp_servers}
     if memory_enabled:
-        memory_dir = str(
-            ROOT / "backend" / "uploads" / "agents" / f"user_{user_id}" / "memory"
-        )
+        memory_dir = str(user_root(user.tenant_id, user_id) / "memory")
         agent_cfg["memory"] = {
             "enabled": True,
             "type": "file",

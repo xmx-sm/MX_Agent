@@ -14,7 +14,7 @@ from app.core.tools import all_items
 from app.models import User, UserSubagent
 from app.services.access.tools.evaluate import async_tool_view
 from app.services.agent.config.user_config import async_effective
-from app.services.agent.runtime.scope_bridge import ROOT
+from app.services.agent.runtime.scope_bridge import user_root
 from app.utils.mask import SENTINEL, mask_secret
 
 _SYSTEM_TOOLS = frozenset({
@@ -224,15 +224,7 @@ async def async_delete(params: dict) -> None:
     row = await session.get(UserSubagent, params["subagent_id"])
     if row is None or row.user_id != user.id:
         raise ApiError("子智能体不存在", code=404)
-    memory_dir = (
-        Path(ROOT)
-        / "backend"
-        / "uploads"
-        / "agents"
-        / f"user_{user.id}"
-        / "subagents"
-        / row.id
-    )
+    memory_dir = user_root(user.tenant_id, user.id) / "subagents" / row.id
     await session.delete(row)
     await session.commit()
     # 删除子智能体时一并释放其长期记忆目录，避免残留占用。
@@ -245,6 +237,7 @@ def _spec_from_row(
     enabled: set[str],
     base_llm: dict,
     memory_enabled: bool = False,
+    tenant_id: str | None = None,
 ) -> dict:
     """把数据库行转换为 scope 委派 spec；工具按当前有效权限收缩。"""
     tools = shrink_tool_names(json.loads(row.tools or "[]"), enabled)
@@ -268,11 +261,7 @@ def _spec_from_row(
     # 子智能体长期记忆：每个子智能体独立目录，跨委派与跨会话保留。
     if memory_on:
         memory_path = (
-            Path(ROOT)
-            / "backend"
-            / "uploads"
-            / "agents"
-            / f"user_{row.user_id}"
+            user_root(tenant_id, row.user_id)
             / "subagents"
             / row.id
             / "memory"
@@ -290,19 +279,16 @@ def _spec_from_row(
     return spec
 
 
-def _memory_dir(user_id: str, subagent_id: str) -> Path:
-    return (
-        Path(ROOT)
-        / "backend"
-        / "uploads"
-        / "agents"
-        / f"user_{user_id}"
-        / "subagents"
-        / subagent_id
-    )
+def _memory_dir(
+    user_id: str, subagent_id: str, tenant_id: str | None = None
+) -> Path:
+    """返回子智能体记忆目录：tenant_{tid}/user_{uid}/subagents/{id}。"""
+    return user_root(tenant_id, user_id) / "subagents" / subagent_id
 
 
-async def _cleanup_expired(session: AsyncSession, user_id: str) -> int:
+async def _cleanup_expired(
+    session: AsyncSession, user_id: str, tenant_id: str | None = None
+) -> int:
     """删除已过期的临时子智能体，返回删除数量。"""
     now = datetime.now(timezone.utc)
     rows = (
@@ -317,7 +303,7 @@ async def _cleanup_expired(session: AsyncSession, user_id: str) -> int:
     ).scalars().all()
     if not rows:
         return 0
-    dirs = [_memory_dir(user_id, row.id) for row in rows]
+    dirs = [_memory_dir(user_id, row.id, tenant_id) for row in rows]
     for row in rows:
         await session.delete(row)
     await session.commit()
@@ -342,7 +328,17 @@ async def async_cleanup_all_expired() -> int:
         ).scalars().all()
         if not rows:
             return 0
-        dirs = [_memory_dir(row.user_id, row.id) for row in rows]
+        user_ids = {row.user_id for row in rows}
+        tenant_rows = (
+            await session.execute(
+                select(User.id, User.tenant_id).where(User.id.in_(user_ids))
+            )
+        ).all()
+        tenant_map = {uid: tid for uid, tid in tenant_rows}
+        dirs = [
+            _memory_dir(row.user_id, row.id, tenant_map.get(row.user_id))
+            for row in rows
+        ]
         for row in rows:
             await session.delete(row)
         await session.commit()
@@ -378,7 +374,7 @@ async def async_specs(params: dict) -> list[dict]:
     """返回可用于 scope 委派的 spec 列表，工具按用户有效权限过滤。"""
     session: AsyncSession = params["session"]
     user: User = params["user"]
-    await _cleanup_expired(session, user.id)
+    await _cleanup_expired(session, user.id, user.tenant_id)
     rows = (
         await session.execute(
             select(UserSubagent).where(
@@ -402,7 +398,11 @@ async def async_specs(params: dict) -> list[dict]:
     }
     return [
         _spec_from_row(
-            row, enabled, base_llm, bool(base.get("memory_enabled"))
+            row,
+            enabled,
+            base_llm,
+            bool(base.get("memory_enabled")),
+            user.tenant_id,
         )
         for row in rows
     ]

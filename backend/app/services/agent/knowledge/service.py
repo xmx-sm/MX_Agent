@@ -22,21 +22,22 @@ from app.models import (
     VectorLibraryShare,
     VectorLog,
 )
-from app.services.agent.runtime.scope_bridge import ROOT
+from app.services.agent.runtime.scope_bridge import user_root
 from app.services.access.tools.tool_config import async_effective as async_tool_config
 from app.services.config.service import async_get_config
 from app.utils.mask import SENTINEL
 from app.utils.runtime_limits import runtime_slot
 
-LIBRARY_ROOT = ROOT / "backend" / "uploads" / "agents"
 _NAME_RE = re.compile(r"^[A-Za-z0-9_\-一-龥]{1,64}$")
 
 
-def _library_dir(user_id: str, name: str) -> Path:
+def _library_dir(
+    user_id: str, name: str, tenant_id: str | None = None
+) -> Path:
     """内部辅助函数：_library_dir。
-    参数：user_id / name。
+    参数：user_id / name / tenant_id（可选）。
     """
-    return LIBRARY_ROOT / f"user_{user_id}" / "libraries" / name
+    return user_root(tenant_id, user_id) / "libraries" / name
 
 
 async def _system_embedding(session: AsyncSession) -> dict:
@@ -63,11 +64,12 @@ async def _system_embedding(session: AsyncSession) -> dict:
     return cfg
 
 
-def _rag_config(library: VectorLibrary) -> dict:
+async def _rag_config(session: AsyncSession, library: VectorLibrary) -> dict:
     """内部辅助函数：_rag_config。
-    参数：library。
+    参数：session / library。
     """
-    root = _library_dir(library.user_id, library.name)
+    tenant_id, _ = await _user_scope(session, library.user_id)
+    root = _library_dir(library.user_id, library.name, tenant_id)
     root.mkdir(parents=True, exist_ok=True)
     try:
         config = json.loads(library.config or "{}")
@@ -396,7 +398,9 @@ async def async_library_delete(params: dict) -> None:
     if row is None or row.user_id != params["user_id"]:
         raise ApiError("向量库不存在", code=404)
     try:
-        await _call({"function": "delete_collection", "rag_config": _rag_config(row)})
+        await _call(
+            {"function": "delete_collection", "rag_config": await _rag_config(session, row)}
+        )
     except Exception as exc:  # noqa: BLE001
         await _log(
             session, user_id=row.user_id, library_id=row.id,
@@ -411,7 +415,8 @@ async def async_library_delete(params: dict) -> None:
         await session.execute(delete(VectorChunk).where(VectorChunk.document_id.in_(docs)))
     await session.execute(delete(VectorDocument).where(VectorDocument.library_id == row.id))
     await session.execute(delete(VectorLibraryShare).where(VectorLibraryShare.library_id == row.id))
-    shutil.rmtree(_library_dir(row.user_id, row.name), ignore_errors=True)
+    tenant_id, _ = await _user_scope(session, row.user_id)
+    shutil.rmtree(_library_dir(row.user_id, row.name, tenant_id), ignore_errors=True)
     await session.delete(row)
     await session.commit()
 
@@ -426,7 +431,9 @@ async def async_library_rebuild(params: dict) -> dict:
     if row is None or row.user_id != params["user_id"]:
         raise ApiError("向量库不存在", code=404)
     try:
-        await _call({"function": "delete_collection", "rag_config": _rag_config(row)})
+        await _call(
+            {"function": "delete_collection", "rag_config": await _rag_config(session, row)}
+        )
     except Exception:  # noqa: BLE001
         pass
     docs = (
@@ -454,7 +461,9 @@ async def async_library_test(params: dict) -> dict:
         """
     session: AsyncSession = params["session"]
     row, _ = await _accessible(session, params["user_id"], params["library_id"])
-    result = await _call({"function": "list", "rag_config": _rag_config(row)})
+    result = await _call(
+        {"function": "list", "rag_config": await _rag_config(session, row)}
+    )
     return {"library_id": row.id, "collections": result.get("data") or []}
 
 
@@ -622,7 +631,8 @@ async def async_upload_document(params: dict) -> dict:
     content: bytes = params["content"]
     if len(content) > 50 * 1024 * 1024:
         raise ApiError("文档不能超过 50MB")
-    source_dir = _library_dir(library.user_id, library.name) / "source"
+    tenant_id, _ = await _user_scope(session, library.user_id)
+    source_dir = _library_dir(library.user_id, library.name, tenant_id) / "source"
     source_dir.mkdir(parents=True, exist_ok=True)
     stored = source_dir / f"{uuid.uuid4().hex[:8]}_{filename}"
     stored.write_bytes(content)
@@ -719,7 +729,7 @@ async def _parse_document(session: AsyncSession, doc: VectorDocument) -> VectorD
         result = await _call(
             {
                 "function": "write",
-                "rag_config": _rag_config(library),
+                "rag_config": await _rag_config(session, library),
                 "file_config": file_config,
                 "file_chunker": chunker,
                 "embedding": embedding,
@@ -921,7 +931,7 @@ async def async_delete_document(params: dict) -> None:
             await _call(
                 {
                     "function": "delete",
-                    "rag_config": _rag_config(library),
+                    "rag_config": await _rag_config(session, library),
                     "doc_id": Path(doc.source_path).name,
                 }
             )
@@ -1024,7 +1034,7 @@ async def _async_search(params: dict) -> dict:
             result = await _call(
                 {
                     "function": "read",
-                    "rag_config": _rag_config(library),
+                    "rag_config": await _rag_config(session, library),
                     "search_config": {
                         "query": params["query"],
                         "top_k": int(params.get("top_k") or 5),

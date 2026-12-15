@@ -6,17 +6,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
 from app.core.database import AsyncSessionLocal
-from app.services.agent.runtime.scope_bridge import ROOT
+from app.models import User
+from app.services.agent.runtime.scope_bridge import user_root
 from app.services.access.tools.tool_config import async_effective as async_tool_config
 
-RAG_ROOT = ROOT / "backend" / "uploads" / "agents"
+
+async def _tenant_id(session: AsyncSession, user_id: str) -> str | None:
+    """返回用户所属公司 ID；无公司账号归 tenant_platform。"""
+    row = await session.get(User, user_id)
+    return row.tenant_id if row is not None else None
 
 
-def _base_dir(user_id: str) -> str:
+def _base_dir(user_id: str, tenant_id: str | None = None) -> str:
     """内部辅助函数：_base_dir。
-    参数：user_id。
+    参数：user_id / tenant_id（可选）。
     """
-    path = RAG_ROOT / f"user_{user_id}" / "rag"
+    path = user_root(tenant_id, user_id) / "rag"
     path.mkdir(parents=True, exist_ok=True)
     return str(path)
 
@@ -42,13 +47,18 @@ async def _embedding(session: AsyncSession, user_id: str) -> dict:
     return result
 
 
-def _rag_config(user_id: str, collection: str) -> dict:
+def _rag_config(
+    user_id: str, collection: str, tenant_id: str | None = None
+) -> dict:
     """内部辅助函数：_rag_config。
-    参数：user_id / collection。
+    参数：user_id / collection / tenant_id（可选）。
     """
     return {
         "type": "sqlite",
-        "sqlite_config": {"path": collection or "default", "base_dir": _base_dir(user_id)},
+        "sqlite_config": {
+            "path": collection or "default",
+            "base_dir": _base_dir(user_id, tenant_id),
+        },
         "vector_type": "dense",
     }
 
@@ -72,10 +82,11 @@ async def async_libraries(params: dict) -> list:
         """
     session: AsyncSession = params["session"]
     user_id = params["user_id"]
+    tenant_id = await _tenant_id(session, user_id)
     return await _call(
         {
             "function": "list",
-            "rag_config": _rag_config(user_id, "default"),
+            "rag_config": _rag_config(user_id, "default", tenant_id),
         }
     )
 
@@ -86,10 +97,14 @@ async def async_documents(params: dict) -> list:
         参数：collection / session / user_id。
         """
     session: AsyncSession = params["session"]
+    user_id = params["user_id"]
+    tenant_id = await _tenant_id(session, user_id)
     return await _call(
         {
             "function": "documents",
-            "rag_config": _rag_config(params["user_id"], params.get("collection") or "default"),
+            "rag_config": _rag_config(
+                user_id, params.get("collection") or "default", tenant_id
+            ),
         }
     )
 
@@ -105,11 +120,12 @@ async def async_upload(params: dict) -> dict:
     filename = str(params.get("filename") or "file")
     content: bytes = params["content"]
     embedding = await _embedding(session, user_id)
+    tenant_id = await _tenant_id(session, user_id)
     extension = Path(filename).suffix.lstrip(".").lower()
     data = await _call(
         {
             "function": "write",
-            "rag_config": _rag_config(user_id, collection),
+            "rag_config": _rag_config(user_id, collection, tenant_id),
             "file_config": {
                 "is_bytes": True,
                 "bytes": content,
@@ -129,11 +145,15 @@ async def async_search(params: dict) -> list:
         参数：collection / top_k / session / user_id / query。
         """
     session: AsyncSession = params["session"]
-    embedding = await _embedding(session, params["user_id"])
+    user_id = params["user_id"]
+    embedding = await _embedding(session, user_id)
+    tenant_id = await _tenant_id(session, user_id)
     return await _call(
         {
             "function": "read",
-            "rag_config": _rag_config(params["user_id"], params.get("collection") or "default"),
+            "rag_config": _rag_config(
+                user_id, params.get("collection") or "default", tenant_id
+            ),
             "search_config": {
                 "query": params["query"],
                 "top_k": int(params.get("top_k") or 5),
@@ -149,10 +169,14 @@ async def async_delete_document(params: dict) -> dict:
         参数：collection / session / user_id / doc_id。
         """
     session: AsyncSession = params["session"]
+    user_id = params["user_id"]
+    tenant_id = await _tenant_id(session, user_id)
     return await _call(
         {
             "function": "delete",
-            "rag_config": _rag_config(params["user_id"], params.get("collection") or "default"),
+            "rag_config": _rag_config(
+                user_id, params.get("collection") or "default", tenant_id
+            ),
             "doc_id": params["doc_id"],
         }
     )
@@ -164,9 +188,11 @@ async def async_delete_library(params: dict) -> dict:
         参数：session / user_id / collection。
         """
     session: AsyncSession = params["session"]
+    user_id = params["user_id"]
+    tenant_id = await _tenant_id(session, user_id)
     return await _call(
         {
             "function": "delete_collection",
-            "rag_config": _rag_config(params["user_id"], params["collection"]),
+            "rag_config": _rag_config(user_id, params["collection"], tenant_id),
         }
     )

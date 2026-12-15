@@ -10,9 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
 from app.models import AgentAttachment, AgentMessage, User
-from app.services.agent.runtime.scope_bridge import ROOT
+from app.services.agent.runtime.scope_bridge import user_root
 
-ATTACHMENT_ROOT = ROOT / "backend" / "uploads" / "agents"
 MAX_SIZE = 20 * 1024 * 1024
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 VIDEO_TYPES = {
@@ -38,7 +37,7 @@ async def async_upload(params: dict) -> dict:
     filename = Path(file.filename or "file").name
     ext = Path(filename).suffix[:20]
     mime_type = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    target_dir = ATTACHMENT_ROOT / f"user_{user.id}" / "attachments"
+    target_dir = user_root(user.tenant_id, user.id) / "attachments"
     target_dir.mkdir(parents=True, exist_ok=True)
     stored = target_dir / f"{uuid.uuid4().hex}{ext}"
     stored.write_bytes(content)

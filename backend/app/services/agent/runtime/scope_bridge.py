@@ -52,28 +52,62 @@ def roundtable_workspace(params: dict) -> str:
     return str(user_root(params.get("tenant_id"), params["user_id"]) / name)
 
 
-def migrate_user_dirs(user_tenant: dict[str, str | None]) -> int:
-    """一次性把存量 user_{id} 目录迁入 tenant_{tid}/user_{id}（标记防重复，失败保留原目录）。"""
+def _merge_tree(src: Path, dst: Path) -> None:
+    """递归合并目录：目标缺失则移动，目标已存在则合并，冲突文件保留副本避免覆盖。"""
     import shutil
 
-    marker = WORKSPACE_ROOT / ".tenant_migrated_v1"
-    if marker.exists():
-        return 0
+    dst.mkdir(parents=True, exist_ok=True)
+    for item in list(src.iterdir()):
+        target = dst / item.name
+        if item.is_dir():
+            if target.exists() and not target.is_dir():
+                alt = dst / f"{item.name}.legacy"
+                index = 1
+                while alt.exists():
+                    index += 1
+                    alt = dst / f"{item.name}.legacy{index}"
+                target = alt
+            _merge_tree(item, target)
+            try:
+                item.rmdir()
+            except OSError:
+                pass
+        else:
+            if not target.exists():
+                shutil.move(str(item), str(target))
+            elif target.is_file() and target.stat().st_size == item.stat().st_size:
+                item.unlink(missing_ok=True)
+            else:
+                alt = target.with_name(f"{target.name}.legacy")
+                index = 1
+                while alt.exists():
+                    index += 1
+                    alt = target.with_name(f"{target.name}.legacy{index}")
+                shutil.move(str(item), str(alt))
+
+
+def migrate_user_dirs(user_tenant: dict[str, str | None]) -> int:
+    """把存量根目录 user_{id} 合并迁入 tenant_{tid}/user_{id}；无公司账号归 tenant_platform。
+
+    可重复执行：每次启动扫描根目录残留（旧模块后续写入），按目录递归合并，不覆盖已有目标文件。
+    """
     WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
     moved = 0
-    for entry in WORKSPACE_ROOT.glob("user_*"):
+    for entry in sorted(WORKSPACE_ROOT.glob("user_*")):
         if not entry.is_dir():
             continue
         uid = entry.name[len("user_"):]
         tid = user_tenant.get(uid)
         target = user_root(tid, uid)
-        if target.exists():
+        if target.resolve() == entry.resolve():
             continue
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(entry), str(target))
+            _merge_tree(entry, target)
+            try:
+                entry.rmdir()
+            except OSError:
+                pass
             moved += 1
         except OSError:
             pass
-    marker.write_text("1", encoding="utf-8")
     return moved

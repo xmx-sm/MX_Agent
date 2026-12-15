@@ -568,3 +568,59 @@ def test_reasoning_effort_maps_to_provider_supported_values():
         DeepSeekChatModel, "deepseek", {"think": False, "reasoning_effort": "xhigh"}
     )
     assert xhigh.reasoning_effort == "max"
+
+
+def test_personal_storage_paths_unified_under_tenant(client, admin):
+    me = client.get("/api/auth/me", headers=admin).json()["data"]["user"]
+    uid = me["id"]
+    tid = me.get("tenant_id") or "platform"
+    prefix = f"/tenant_{tid}/user_{uid}/"
+
+    workspace = client.get("/api/agent/workspace", headers=admin).json()["data"]
+    assert prefix + "workspace" in workspace["workspace"]
+    memory = client.get("/api/agent/memory", headers=admin).json()["data"]
+    assert prefix + "memory" in memory["path"]
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("SKILL.md", "# Skill\n\ndescription: path test\n")
+    name = f"path_skill_{uuid.uuid4().hex[:6]}"
+    uploaded = client.post(
+        "/api/agent/skills/upload",
+        headers=admin,
+        files={"file": ("skill.zip", buf.getvalue(), "application/zip")},
+        data={"name": name},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    skill_id = uploaded.json()["data"]["id"]
+    try:
+        rows = client.get("/api/agent/skills", headers=admin).json()["data"]
+        row = next(item for item in rows if item["id"] == skill_id)
+        assert prefix + "skills" in row["directory"]
+    finally:
+        client.delete(f"/api/agent/skills/{skill_id}", headers=admin)
+
+
+def test_legacy_user_dirs_merge_into_tenant(tmp_path, monkeypatch):
+    from app.services.agent.runtime import scope_bridge as bridge
+
+    monkeypatch.setattr(bridge, "WORKSPACE_ROOT", tmp_path)
+    old1 = tmp_path / "user_u1" / "memory"
+    old1.mkdir(parents=True)
+    (old1 / "a.md").write_text("legacy", encoding="utf-8")
+    target_ws = tmp_path / "tenant_t1" / "user_u1" / "workspace"
+    target_ws.mkdir(parents=True)
+    (target_ws / "keep.txt").write_text("new", encoding="utf-8")
+    old2 = tmp_path / "user_u2" / "attachments"
+    old2.mkdir(parents=True)
+    (old2 / "b.txt").write_text("platform", encoding="utf-8")
+
+    moved = bridge.migrate_user_dirs({"u1": "t1", "u2": None})
+    assert moved == 2
+    assert not (tmp_path / "user_u1").exists()
+    assert not (tmp_path / "user_u2").exists()
+    assert (tmp_path / "tenant_t1" / "user_u1" / "memory" / "a.md").read_text() == "legacy"
+    assert (target_ws / "keep.txt").read_text() == "new"
+    assert (
+        tmp_path / "tenant_platform" / "user_u2" / "attachments" / "b.txt"
+    ).read_text() == "platform"

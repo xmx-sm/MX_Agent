@@ -9,16 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
 from app.models import User, UserSkill
-from app.services.agent.runtime.scope_bridge import ROOT
-
-SKILL_ROOT = ROOT / "backend" / "uploads" / "agents"
+from app.services.agent.runtime.scope_bridge import user_root
 
 
-def _skill_root(user_id: str) -> Path:
+def _skill_root(user: User) -> Path:
     """内部辅助函数：_skill_root。
-    参数：user_id。
+    参数：user；个人 Skills 统一落在 tenant_{tid}/user_{id}/skills。
     """
-    path = SKILL_ROOT / f"user_{user_id}" / "skills"
+    path = user_root(user.tenant_id, user.id) / "skills"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -85,7 +83,7 @@ async def async_upload_zip(params: dict) -> dict:
     if len(content) > 20 * 1024 * 1024:
         raise ApiError("技能包不能超过 20MB")
 
-    root = _skill_root(user.id)
+    root = _skill_root(user)
     target = root / name
     if target.exists():
         shutil.rmtree(target)

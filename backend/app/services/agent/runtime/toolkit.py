@@ -447,7 +447,9 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         data = dict(kwargs)
         # 安全边界：RAG 存储目录与 Embedding 配置必须由服务端注入，
         # 不能接受模型传入的 rag_config / embedding，避免读写其它用户目录或 SSRF。
-        data["rag_config"] = rag_service._rag_config(user.id, "default")
+        data["rag_config"] = rag_service._rag_config(
+            user.id, "default", user.tenant_id
+        )
         data.pop("embedding_model", None)
         if rag_embedding is not None:
             data["embedding"] = rag_embedding

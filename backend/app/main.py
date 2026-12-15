@@ -39,15 +39,48 @@ async def lifespan(app: FastAPI):
         from app.services.access.security.url_policy import async_refresh_url_policy
 
         await async_refresh_url_policy({"session": session, "force": True})
-    # 存量用户文件目录迁入公司层级（一次性）
+    # 存量用户文件目录统一迁入 tenant_{tid}/user_{id}（无公司账号归 tenant_platform）
+    import os as _os
+
     from sqlalchemy import select as _select
-    from app.models import User as _User
-    from app.services.agent.runtime.scope_bridge import migrate_user_dirs
+    from app.models import AgentAttachment, RoundtableConfig, User as _User, UserSkill, VectorDocument
+    from app.services.agent.runtime.scope_bridge import (
+        WORKSPACE_ROOT,
+        migrate_user_dirs,
+        user_root,
+    )
+
     async with AsyncSessionLocal() as session:
         rows = (await session.execute(_select(_User.id, _User.tenant_id))).all()
-        moved = migrate_user_dirs({uid: tid for uid, tid in rows})
-        if moved:
-            logger.info("用户文件目录迁入公司层级：%s 个", moved)
+        user_tenant = {uid: tid for uid, tid in rows}
+        moved = migrate_user_dirs(user_tenant)
+        # 同步改写数据库里保存的旧绝对路径（Skills / 附件 / 知识库源文件 / 圆桌工作区）
+        changed_paths = 0
+        for model, attr in (
+            (UserSkill, "directory"),
+            (AgentAttachment, "path"),
+            (VectorDocument, "source_path"),
+            (RoundtableConfig, "workspace_path"),
+        ):
+            items = (await session.execute(_select(model))).scalars().all()
+            for item in items:
+                uid = getattr(item, "user_id", None)
+                if not uid:
+                    continue
+                old_prefix = str(WORKSPACE_ROOT / f"user_{uid}")
+                new_prefix = str(user_root(user_tenant.get(uid), uid))
+                value = str(getattr(item, attr) or "")
+                if value == old_prefix or value.startswith(old_prefix + _os.sep):
+                    setattr(item, attr, new_prefix + value[len(old_prefix):])
+                    changed_paths += 1
+        if changed_paths:
+            await session.commit()
+        if moved or changed_paths:
+            logger.info(
+                "用户目录统一迁移：移动 %s 个目录，修正 %s 条路径",
+                moved,
+                changed_paths,
+            )
     redis = await async_get_redis_client()
     if redis is not None:
         logger.info("Redis 已连接：%s:%s（限流走 Redis）", settings.redis_host, settings.redis_port)
