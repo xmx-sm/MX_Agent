@@ -84,7 +84,8 @@ class GuardedLocalBackend(LocalBackend):
                 base = _real(root)
             except OSError:
                 continue
-            if target == base or target.startswith(base + os.sep):
+            prefix = base if base.endswith(os.sep) else base + os.sep
+            if target == base or target.startswith(prefix):
                 return True
         return False
 

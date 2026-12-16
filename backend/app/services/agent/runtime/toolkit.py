@@ -51,7 +51,8 @@ def _within(root: str, path: str) -> bool:
         base = os.path.realpath(os.path.abspath(root))
     except OSError:
         return False
-    return target == base or target.startswith(base + os.sep)
+    prefix = base if base.endswith(os.sep) else base + os.sep
+    return target == base or target.startswith(prefix)
 
 
 def _accessible_folders_text(folders: list[dict] | None) -> str:

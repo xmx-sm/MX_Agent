@@ -141,19 +141,32 @@ def test_guarded_backend_blocks_outside_and_other_user(tmp_path):
         with pytest.raises(PathAccessDenied):
             await backend.exec_shell(["cat", str(outside / "passwd")])
 
+        # 开启「系统文件夹（全系统）」后，系统根目录 / 不受项目目录限制
+        system_backend = GuardedLocalBackend(
+            workdir=str(workspace),
+            read_roots=["/"],
+            write_roots=[str(workspace)],
+            folders=[
+                {"key": "system", "label": "系统文件夹（全系统）", "path": "/",
+                 "access_label": "只读", "readable": True, "writable": False},
+            ],
+        )
+        assert await system_backend.read_file(str(outside / "passwd")) == b"outside-secret"
+        with pytest.raises(PathAccessDenied):
+            await system_backend.write_file(str(outside / "new.txt"), b"x")
+
     asyncio.run(scenario())
 
 
-def test_category_paths_and_system_dir():
+def test_category_paths_and_system_root():
     fake = SimpleNamespace(id="u1", department_id=None)
     assert file_access._category_path("department", "t1", fake) == ""
     fake.department_id = "d1"
     assert file_access._category_path("department", "t1", fake).endswith(
         "tenant_t1/dept_d1"
     )
-    assert file_access._category_path("system", "t1", fake).endswith(
-        "tenant_t1/system"
-    )
+    # 系统文件夹 = 全系统根目录，不是项目/租户内目录
+    assert file_access._category_path("system", "t1", fake) == "/"
 
 
 def test_file_access_owned_full_control_and_shared_shrink(client):

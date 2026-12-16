@@ -23,7 +23,6 @@ from app.models import SystemConfig, TenantConfig, User, UserToolConfig
 from app.services.agent.runtime.scope_bridge import (
     company_dir,
     dept_dir,
-    system_dir,
     tenant_root,
     user_root,
 )
@@ -74,8 +73,8 @@ CATEGORY_SPECS: tuple[dict[str, Any], ...] = (
     },
     {
         "key": "system",
-        "label": "系统文件夹",
-        "description": "租户内系统共享文件夹，由管理员维护并设置读写上限，个人只能收缩",
+        "label": "系统文件夹（全系统）",
+        "description": "服务器系统上的所有文件夹与文件（系统根目录 /，不受项目目录限制）；高敏感，由管理员设置读写上限，个人只能收缩",
         "owned": False,
         "config_read": "security.file_access_system",
         "config_write": "security.file_access_system_write",
@@ -125,7 +124,8 @@ def _inside(path: str, root: str) -> bool:
         base = os.path.realpath(os.path.abspath(root))
     except OSError:
         return False
-    return target == base or target.startswith(base + os.sep)
+    prefix = base if base.endswith(os.sep) else base + os.sep
+    return target == base or target.startswith(prefix)
 
 
 async def _admin_flag(
@@ -227,7 +227,8 @@ def _category_path(key: str, tenant_id: str | None, user: User) -> str:
     if key == "company":
         return str(company_dir(tenant_id))
     if key == "system":
-        return str(system_dir(tenant_id))
+        # 全系统任意路径（系统根目录），不受项目/租户目录边界限制
+        return os.path.abspath(os.sep)
     return ""
 
 
@@ -250,7 +251,7 @@ async def async_file_access_view(params: dict) -> dict[str, Any]:
         owned = bool(spec.get("owned"))
         admin_pair = await _admin_pair(session, spec, tid)
         path = _category_path(key, tid, user)
-        available = bool(path) and _inside(path, root_boundary)
+        available = bool(path) and (key == "system" or _inside(path, root_boundary))
         pref = user_prefs.get(key) or {}
         if owned:
             # 只属于自己的文件夹：个人完全控制读写，管理员配置仅作默认值
@@ -341,7 +342,7 @@ async def async_file_access_view(params: dict) -> dict[str, Any]:
         },
         "categories": categories,
         "folders": folders,
-        "note": "只属于自己的文件夹（工作区、个人文件夹）可自行完全控制读写；部门/公司/系统文件夹由管理员设置读写上限，个人只能继续关闭；其他用户目录与服务器路径一律拒绝。",
+        "note": "只属于自己的文件夹（工作区、个人文件夹）可自行完全控制读写；部门/公司文件夹由管理员设置读写上限，个人只能继续关闭；系统文件夹代表服务器全部文件（/），默认关闭，开启后不受项目目录限制；未开启时其他用户目录与服务器路径一律拒绝。",
     }
 
 
@@ -470,9 +471,11 @@ async def async_resolve_file_policy(params: dict) -> dict[str, Any]:
     read_roots: list[str] = []
     write_roots: list[str] = []
 
-    def add_root(bucket: list[str], path: str) -> None:
-        """去重加入目录根（确保在公司边界内）。"""
-        if not path or not _inside(path, root_boundary):
+    def add_root(bucket: list[str], path: str, allow_outside: bool = False) -> None:
+        """去重加入目录根；除 system 全系统类别外必须在公司边界内。"""
+        if not path:
+            return
+        if not allow_outside and not _inside(path, root_boundary):
             return
         real = os.path.realpath(os.path.abspath(path))
         if all(os.path.realpath(os.path.abspath(item)) != real for item in bucket):
@@ -496,6 +499,13 @@ async def async_resolve_file_policy(params: dict) -> dict[str, Any]:
             continue
         path = str(item.get("path") or "")
         if not path:
+            continue
+        if item["key"] == "system":
+            # 系统文件夹即整个系统根目录；开启后不受公司/项目边界限制
+            if item.get("readable"):
+                add_root(read_roots, path, allow_outside=True)
+            if item.get("writable"):
+                add_root(write_roots, path, allow_outside=True)
             continue
         if item.get("readable") or item.get("writable"):
             try:
