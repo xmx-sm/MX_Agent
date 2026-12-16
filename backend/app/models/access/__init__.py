@@ -3,6 +3,7 @@
 from app.models.access.tools import (
     PermissionDecisionAudit,
     ToolApprovalRequest,
+    ToolCredentialProfile,
     ToolPermissionAudit,
     ToolPolicy,
     UserToolConfig,
@@ -14,6 +15,7 @@ __all__ = [
     "UserToolMode",
     "UserToolPermission",
     "UserToolConfig",
+    "ToolCredentialProfile",
     "ToolPermissionAudit",
     "PermissionDecisionAudit",
     "ToolApprovalRequest",

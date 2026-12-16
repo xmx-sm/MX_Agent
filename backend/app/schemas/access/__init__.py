@@ -7,7 +7,7 @@ from app.schemas.access.tool_approval import (
     ToolApprovalRequiredIn,
     ToolApprovalRequestIn,
 )
-from app.schemas.access.tool_config import ToolConfigIn
+from app.schemas.access.tool_config import CredentialProfileIn, ToolConfigIn
 
 __all__ = [
     "ToolItemIn",
@@ -15,6 +15,7 @@ __all__ = [
     "ToolNarrowIn",
     "ToolPolicyIn",
     "ToolConfigIn",
+    "CredentialProfileIn",
     "ToolApprovalRequestIn",
     "ToolApprovalDecisionIn",
     "ToolApprovalRequiredIn",

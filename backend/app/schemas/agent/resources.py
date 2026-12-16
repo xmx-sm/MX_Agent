@@ -27,6 +27,8 @@ class SubagentSaveIn(BaseModel):
     description: str = ""
     system_prompt: str
     llm_config: dict = Field(default_factory=dict)
+    model_profile_id: str = ""
+    credential_profile_ids: dict[str, str] = Field(default_factory=dict)
     tools: list[str] = Field(default_factory=list)
     mode: str = "auto"
     is_active: bool = True

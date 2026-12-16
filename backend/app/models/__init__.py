@@ -32,6 +32,7 @@ from app.models.account import RefreshTokenSession, UserApiKey, Identity, Depart
 from app.models.access import (
     PermissionDecisionAudit,
     ToolApprovalRequest,
+    ToolCredentialProfile,
     ToolPermissionAudit,
     ToolPolicy,
     UserToolConfig,
@@ -78,6 +79,7 @@ __all__ = [
     "ToolPermissionAudit",
     "PermissionDecisionAudit",
     "ToolApprovalRequest",
+    "ToolCredentialProfile",
     "ToolPolicy",
     "BotSessionMap",
     "BotIdentityMap",

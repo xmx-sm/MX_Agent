@@ -1,4 +1,4 @@
-"""用户工具连接配置：邮箱 / 数据库。"""
+"""用户工具连接配置：邮箱 / 数据库 / Embedding（支持多份命名凭证配置）。"""
 
 import json
 from typing import Any
@@ -7,12 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
-from app.models import User, UserToolConfig
+from app.models import ToolCredentialProfile, User, UserSubagent, UserToolConfig
 from app.services.config.service import async_get_config
 from app.utils.mask import SENTINEL, mask_secret
 
 CATEGORIES = ("email", "db", "embedding")
 SECRET_FIELDS = {"email": ("password",), "db": ("password",), "embedding": ("api_key",)}
+CATEGORY_LABELS = {"email": "邮箱", "db": "数据库", "embedding": "Embedding"}
 
 
 def _mask(category: str, config: dict) -> dict:
@@ -23,6 +24,15 @@ def _mask(category: str, config: dict) -> dict:
     for key in SECRET_FIELDS.get(category, ()):
         out[key] = mask_secret(out.get(key))
     return out
+
+
+def _load_json(raw: str | None) -> dict:
+    """解析 JSON 对象；非法返回空字典。"""
+    try:
+        data = json.loads(raw or "{}")
+        return data if isinstance(data, dict) else {}
+    except (TypeError, ValueError):
+        return {}
 
 
 async def _system_config(session: AsyncSession, category: str) -> dict[str, Any]:
@@ -80,29 +90,102 @@ async def _get_row(session: AsyncSession, user_id: str, category: str):
     ).scalar_one_or_none()
 
 
-async def async_effective(params: dict) -> dict[str, Any]:
-    """合并系统默认与用户工具连接配置
+async def _get_profile_row(
+    session: AsyncSession, user_id: str, profile_id: str | None
+):
+    """读取用户拥有的凭证配置行。"""
+    if not profile_id:
+        return None
+    row = await session.get(ToolCredentialProfile, str(profile_id))
+    if row is None or row.user_id != user_id:
+        return None
+    return row
 
-    参数：session / user_id / category
+
+def _merged(system: dict, category: str, config_data: str | None) -> dict:
+    merged = dict(system)
+    merged.update(_load_json(config_data))
+    return merged
+
+
+def _validate_config(category: str, config: dict, fallback: dict) -> dict:
+    """校验并规范化某类别凭证配置。"""
+    cleaned = dict(config or {})
+    for field in SECRET_FIELDS.get(category, ()):
+        if cleaned.get(field) == SENTINEL:
+            cleaned[field] = fallback.get(field) or ""
+    if category == "email":
+        if not str(cleaned.get("smtp_host") or "").strip():
+            raise ApiError("自定义邮箱配置必须填写 SMTP 服务器")
+        if not str(cleaned.get("host_user") or "").strip():
+            raise ApiError("自定义邮箱配置必须填写邮箱账号")
+    elif category == "embedding":
+        if not str(cleaned.get("provider") or "").strip():
+            raise ApiError("自定义 Embedding 配置必须填写服务商")
+        if not str(cleaned.get("model") or "").strip():
+            raise ApiError("自定义 Embedding 配置必须填写模型")
+    else:
+        db_type = str(cleaned.get("db_type") or "").strip()
+        if db_type not in ("postgresql", "mysql", "mongodb", "sqlite"):
+            raise ApiError("数据库类型只支持 postgresql/mysql/mongodb/sqlite")
+        if db_type == "sqlite":
+            if not (cleaned.get("path") or cleaned.get("dir")):
+                raise ApiError("SQLite 需要配置 path 或 dir")
+        elif not str(cleaned.get("host") or "").strip():
+            raise ApiError("自定义数据库配置必须填写主机")
+    return cleaned
+
+
+def _profile_public(row: ToolCredentialProfile, selected_id: str = "") -> dict:
+    cfg = _load_json(row.config_data)
+    return {
+        "id": row.id,
+        "category": row.category,
+        "name": row.name,
+        "config": _mask(row.category, cfg),
+        "source": row.source or "user",
+        "is_default": bool(selected_id and row.id == selected_id),
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
+def _selected_profile_id(record: UserToolConfig | None) -> str:
+    if record is None or record.use_default:
+        return ""
+    return record.profile_id or ""
+
+
+async def async_effective(params: dict) -> dict[str, Any]:
+    """合并系统默认与用户工具连接配置；可显式指定 profile_id（供子智能体等使用）。
+
+    参数：session / user_id / category / profile_id（可选）
     """
     session: AsyncSession = params["session"]
     user_id: str = params["user_id"]
     category: str = params["category"]
     system = await _system_config(session, category)
+    explicit_profile = params.get("profile_id")
+    if explicit_profile:
+        profile = await _get_profile_row(session, user_id, explicit_profile)
+        if profile is None:
+            raise ApiError(f"凭证配置不存在或无权访问：{explicit_profile}", code=404)
+        if profile.category != category:
+            raise ApiError("凭证配置类别不匹配", code=400)
+        return _merged(system, category, profile.config_data)
     record = await _get_row(session, user_id, category)
     if record is None or record.use_default:
         return system
-    try:
-        user_cfg = json.loads(record.config_data or "{}")
-    except (ValueError, TypeError):
-        user_cfg = {}
-    merged = dict(system)
-    merged.update(user_cfg)
-    return merged
+    if record.profile_id:
+        profile = await _get_profile_row(session, user_id, record.profile_id)
+        if profile is not None and profile.category == category:
+            return _merged(system, category, profile.config_data)
+        return system
+    return _merged(system, category, record.config_data)
 
 
 async def async_view(params: dict) -> dict[str, Any]:
-    """查看用户工具连接配置
+    """查看用户工具连接配置（含多份凭证配置列表）。
 
     参数：session / user_id / category
     """
@@ -114,25 +197,195 @@ async def async_view(params: dict) -> dict[str, Any]:
     system = await _system_config(session, category)
     record = await _get_row(session, user_id, category)
     use_default = bool(record.use_default) if record else True
-    try:
-        user_cfg = json.loads(record.config_data or "{}") if record else {}
-    except (ValueError, TypeError):
-        user_cfg = {}
+    selected_id = _selected_profile_id(record)
+    legacy_cfg = _load_json(record.config_data) if record else {}
+    profiles = await async_list_profiles(
+        {"session": session, "user_id": user_id, "category": category}
+    )
     effective = dict(system)
-    if not use_default:
-        effective.update(user_cfg)
+    selected = next((item for item in profiles if item["id"] == selected_id), None)
+    if use_default:
+        pass
+    elif selected is not None:
+        # 重新从数据库读取明文用于 effective 脱敏
+        row = await _get_profile_row(session, user_id, selected_id)
+        effective = _merged(system, category, row.config_data if row else "{}")
+    else:
+        effective.update(legacy_cfg)
     return {
         "category": category,
         "use_default": use_default,
+        "profile_id": selected_id,
+        "profile_name": selected["name"] if selected else "",
+        "profiles": profiles,
         "source": (record.source if record is not None else "user"),
         "system": _mask(category, system),
-        "user": _mask(category, user_cfg),
+        "user": _mask(category, legacy_cfg),
         "effective": _mask(category, effective),
     }
 
 
+async def async_list_profiles(params: dict) -> list[dict]:
+    """列出用户凭证配置（可按 category 过滤），标记当前默认选中项。
+
+    参数：session / user_id / category（可选）
+    """
+    session: AsyncSession = params["session"]
+    user_id: str = params["user_id"]
+    category = str(params.get("category") or "").strip()
+    stmt = select(ToolCredentialProfile).where(ToolCredentialProfile.user_id == user_id)
+    if category:
+        if category not in CATEGORIES:
+            raise ApiError("未知工具配置类别")
+        stmt = stmt.where(ToolCredentialProfile.category == category)
+    rows = (
+        await session.execute(
+            stmt.order_by(ToolCredentialProfile.category, ToolCredentialProfile.created_at)
+        )
+    ).scalars().all()
+    records = (
+        await session.execute(
+            select(UserToolConfig).where(UserToolConfig.user_id == user_id)
+        )
+    ).scalars().all()
+    selected_map = {
+        rec.category: _selected_profile_id(rec) for rec in records
+    }
+    return [
+        _profile_public(row, selected_map.get(row.category, ""))
+        for row in rows
+    ]
+
+
+async def async_save_profile(params: dict) -> dict:
+    """新建/更新凭证配置；set_default=true 时同时设为当前默认。
+
+    参数：session / user / data（id/category/name/config/source/set_default）
+    """
+    session: AsyncSession = params["session"]
+    user: User = params["user"]
+    data: dict = params.get("data") or {}
+    category = str(data.get("category") or "").strip()
+    if category not in CATEGORIES:
+        raise ApiError("未知工具配置类别")
+    name = str(data.get("name") or "").strip()
+    if not name:
+        raise ApiError("凭证配置名称不能为空")
+    if len(name) > 100:
+        raise ApiError("凭证配置名称不能超过 100 个字符")
+    row = None
+    if data.get("id"):
+        row = await _get_profile_row(session, user.id, data.get("id"))
+        if row is None:
+            raise ApiError("凭证配置不存在", code=404)
+        if row.category != category:
+            raise ApiError("凭证配置类别不匹配", code=400)
+    dup = (
+        await session.execute(
+            select(ToolCredentialProfile).where(
+                ToolCredentialProfile.user_id == user.id,
+                ToolCredentialProfile.category == category,
+                ToolCredentialProfile.name == name,
+            )
+        )
+    ).scalar_one_or_none()
+    if dup is not None and (row is None or dup.id != row.id):
+        raise ApiError(f"凭证配置「{name}」已存在")
+    system = await _system_config(session, category)
+    existing_cfg = _load_json(row.config_data) if row is not None else {}
+    config = _validate_config(category, data.get("config") or {}, {**system, **existing_cfg})
+    if row is None:
+        row = ToolCredentialProfile(user_id=user.id, category=category, name=name)
+        session.add(row)
+    row.name = name
+    row.config_data = json.dumps(config, ensure_ascii=False)
+    row.source = "ai" if str(data.get("source") or "") == "ai" else "user"
+    await session.flush()
+    if data.get("set_default"):
+        record = await _get_row(session, user.id, category)
+        if record is None:
+            record = UserToolConfig(
+                user_id=user.id, category=category, use_default=False,
+                profile_id=row.id, config_data="{}",
+            )
+            session.add(record)
+        record.use_default = False
+        record.profile_id = row.id
+        record.source = row.source
+    await session.commit()
+    await session.refresh(row)
+    record = await _get_row(session, user.id, category)
+    return _profile_public(row, _selected_profile_id(record))
+
+
+async def async_delete_profile(params: dict) -> dict:
+    """删除凭证配置；若为当前默认则回退系统默认。
+
+    参数：session / user / profile_id
+    """
+    session: AsyncSession = params["session"]
+    user: User = params["user"]
+    profile_id = str(params.get("profile_id") or "")
+    row = await _get_profile_row(session, user.id, profile_id)
+    if row is None:
+        raise ApiError("凭证配置不存在", code=404)
+    category = row.category
+    record = await _get_row(session, user.id, category)
+    if record is not None and record.profile_id == profile_id:
+        record.use_default = True
+        record.profile_id = ""
+    # 清理子智能体对该凭证配置的引用
+    sub_rows = (
+        await session.execute(
+            select(UserSubagent).where(UserSubagent.user_id == user.id)
+        )
+    ).scalars().all()
+    for sub in sub_rows:
+        raw = _load_json(sub.credential_profile_ids)
+        if raw.get(category) == profile_id:
+            raw.pop(category, None)
+            sub.credential_profile_ids = json.dumps(raw, ensure_ascii=False)
+    await session.delete(row)
+    await session.commit()
+    return {"id": profile_id, "deleted": True}
+
+
+async def async_select_profile(params: dict) -> dict:
+    """选择当前默认凭证配置；profile_id 为空表示跟随系统默认。
+
+    参数：session / user / category / profile_id
+    """
+    session: AsyncSession = params["session"]
+    user: User = params["user"]
+    category = str(params.get("category") or "").strip()
+    if category not in CATEGORIES:
+        raise ApiError("未知工具配置类别")
+    profile_id = str(params.get("profile_id") or "").strip()
+    record = await _get_row(session, user.id, category)
+    if record is None:
+        record = UserToolConfig(
+            user_id=user.id, category=category, use_default=True,
+            profile_id="", config_data="{}",
+        )
+        session.add(record)
+    if not profile_id:
+        record.use_default = True
+        record.profile_id = ""
+    else:
+        profile = await _get_profile_row(session, user.id, profile_id)
+        if profile is None or profile.category != category:
+            raise ApiError("凭证配置不存在", code=404)
+        record.use_default = False
+        record.profile_id = profile.id
+    record.source = "user"
+    await session.commit()
+    return await async_view(
+        {"session": session, "user_id": user.id, "category": category}
+    )
+
+
 async def async_save(params: dict) -> dict[str, Any]:
-    """保存用户工具连接配置
+    """保存用户工具连接配置（兼容旧接口；支持通过 profile_id 选择已有凭证配置）
 
     参数：session / user / category / data
     """
@@ -150,37 +403,29 @@ async def async_save(params: dict) -> dict[str, Any]:
         session.add(record)
 
     use_default = bool(data.get("use_default", True))
+    if "profile_id" in data and data.get("profile_id") is not None:
+        profile_id = str(data.get("profile_id") or "").strip()
+        if use_default or not profile_id:
+            record.use_default = True
+            record.profile_id = ""
+        else:
+            profile = await _get_profile_row(session, user.id, profile_id)
+            if profile is None or profile.category != category:
+                raise ApiError("凭证配置不存在", code=404)
+            record.use_default = False
+            record.profile_id = profile.id
+        record.source = "ai" if str(data.get("source") or "") == "ai" else "user"
+        await session.commit()
+        return await async_view(
+            {"session": session, "user_id": user.id, "category": category}
+        )
+
     record.use_default = use_default
+    record.profile_id = ""
     if not use_default:
         system = await _system_config(session, category)
-        current = {}
-        try:
-            current = json.loads(record.config_data or "{}")
-        except (ValueError, TypeError):
-            current = {}
-        config = dict(data.get("config") or {})
-        for field in SECRET_FIELDS.get(category, ()):
-            if config.get(field) == SENTINEL:
-                config[field] = current.get(field) or system.get(field) or ""
-        if category == "email":
-            if not str(config.get("smtp_host") or "").strip():
-                raise ApiError("自定义邮箱配置必须填写 SMTP 服务器")
-            if not str(config.get("host_user") or "").strip():
-                raise ApiError("自定义邮箱配置必须填写邮箱账号")
-        elif category == "embedding":
-            if not str(config.get("provider") or "").strip():
-                raise ApiError("自定义 Embedding 配置必须填写服务商")
-            if not str(config.get("model") or "").strip():
-                raise ApiError("自定义 Embedding 配置必须填写模型")
-        else:
-            db_type = str(config.get("db_type") or "").strip()
-            if db_type not in ("postgresql", "mysql", "mongodb", "sqlite"):
-                raise ApiError("数据库类型只支持 postgresql/mysql/mongodb/sqlite")
-            if db_type == "sqlite":
-                if not (config.get("path") or config.get("dir")):
-                    raise ApiError("SQLite 需要配置 path 或 dir")
-            elif not str(config.get("host") or "").strip():
-                raise ApiError("自定义数据库配置必须填写主机")
+        current = _load_json(record.config_data)
+        config = _validate_config(category, data.get("config") or {}, {**system, **current})
         record.config_data = json.dumps(config, ensure_ascii=False)
     record.source = "ai" if str(data.get("source") or "") == "ai" else "user"
     await session.commit()
@@ -200,6 +445,7 @@ async def async_reset(params: dict) -> dict[str, Any]:
     record = await _get_row(session, user.id, category)
     if record is not None:
         record.use_default = True
+        record.profile_id = ""
         record.source = "ai" if str(params.get("source") or "") == "ai" else "user"
         await session.commit()
     return await async_view(
@@ -210,13 +456,18 @@ async def async_reset(params: dict) -> dict[str, Any]:
 async def async_test_email(params: dict) -> dict:
     """测试邮箱连接
 
-    参数：session / user_id
+    参数：session / user_id / profile_id（可选）
     """
     import aiosmtplib
 
     session: AsyncSession = params["session"]
     cfg = await async_effective(
-        {"session": session, "user_id": params["user_id"], "category": "email"}
+        {
+            "session": session,
+            "user_id": params["user_id"],
+            "category": "email",
+            "profile_id": params.get("profile_id"),
+        }
     )
     host = str(cfg.get("smtp_host") or "").strip()
     if not host:
@@ -245,14 +496,19 @@ async def async_test_email(params: dict) -> dict:
 async def async_test_db(params: dict) -> dict:
     """测试数据库连接
 
-    参数：session / user_id
+    参数：session / user_id / profile_id（可选）
     """
     from app.services.agent.runtime.scope_bridge import SCOPE_DIR  # noqa: F401
     from scope.tools.db.main_db import async_db_tools
 
     session: AsyncSession = params["session"]
     cfg = await async_effective(
-        {"session": session, "user_id": params["user_id"], "category": "db"}
+        {
+            "session": session,
+            "user_id": params["user_id"],
+            "category": "db",
+            "profile_id": params.get("profile_id"),
+        }
     )
     db_config = {
         key: cfg.get(key)
@@ -267,3 +523,19 @@ async def async_test_db(params: dict) -> dict:
     if result.get("code") != 200:
         raise ApiError(result.get("message") or "数据库连接失败")
     return {"connected": True, "databases": result.get("data")}
+
+
+__all__ = [
+    "CATEGORIES",
+    "SECRET_FIELDS",
+    "async_effective",
+    "async_view",
+    "async_list_profiles",
+    "async_save_profile",
+    "async_delete_profile",
+    "async_select_profile",
+    "async_save",
+    "async_reset",
+    "async_test_email",
+    "async_test_db",
+]

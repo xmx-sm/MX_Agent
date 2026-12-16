@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
-from app.models import StructuredOutputProfile, User
+from app.models import StructuredOutputProfile, User, UserSubagent
 from app.services.agent.structured_output import normalize_fields
 from app.utils.mask import SENTINEL, mask_secret
 
@@ -152,6 +152,17 @@ async def async_delete_structured_profile(params: dict) -> dict:
     row = await _get_row(session, user.id, profile_id)
     if row is None:
         raise ApiError("结构化配置快照不存在", code=404)
+    # 清理子智能体/API Key 对该快照的引用
+    sub_rows = (
+        await session.execute(
+            select(UserSubagent).where(
+                UserSubagent.user_id == user.id,
+                UserSubagent.model_profile_id == profile_id,
+            )
+        )
+    ).scalars().all()
+    for sub in sub_rows:
+        sub.model_profile_id = ""
     await session.delete(row)
     await session.commit()
     return {"id": profile_id, "deleted": True}

@@ -26,10 +26,17 @@ def _base_dir(user_id: str, tenant_id: str | None = None) -> str:
     return str(path)
 
 
-async def _embedding(session: AsyncSession, user_id: str) -> dict:
-    """读取用户级 Embedding 配置（工具配置可覆盖，默认跟随系统 Agent 配置）。"""
+async def _embedding(
+    session: AsyncSession, user_id: str, profile_id: str | None = None
+) -> dict:
+    """读取用户级 Embedding 配置（可指定凭证配置，默认跟随用户默认/系统 Agent 配置）。"""
     cfg = await async_tool_config(
-        {"session": session, "user_id": user_id, "category": "embedding"}
+        {
+            "session": session,
+            "user_id": user_id,
+            "category": "embedding",
+            "profile_id": profile_id,
+        }
     )
     provider = str(cfg.get("provider") or "").strip()
     model = str(cfg.get("model") or "").strip()

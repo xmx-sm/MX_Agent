@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import AsyncSessionLocal
 from app.core.deps import ApiError
 from app.core.tools import all_items
-from app.models import User, UserSubagent
+from app.models import ToolCredentialProfile, User, UserSubagent
 from app.services.access.tools.evaluate import async_tool_view
 from app.services.agent.config.user_config import async_effective
+from app.services.agent.structured_profiles import async_resolve_structured_profile
+from app.services.access.tools.tool_config import CATEGORIES as CREDENTIAL_CATEGORIES
 from app.services.agent.runtime.scope_bridge import user_root
 from app.utils.mask import SENTINEL, mask_secret
 
@@ -96,6 +98,8 @@ def _public(row: UserSubagent) -> dict:
         "description": row.description,
         "system_prompt": row.system_prompt,
         "llm_config": llm,
+        "model_profile_id": getattr(row, "model_profile_id", "") or "",
+        "credential_profile_ids": _load(getattr(row, "credential_profile_ids", "{}")),
         "tools": json.loads(row.tools or "[]"),
         "mode": row.mode,
         "is_active": row.is_active,
@@ -172,7 +176,7 @@ async def async_save(params: dict) -> dict:
     if "llm_config" in data:
         incoming = data.get("llm_config") or {}
         if not incoming:
-            # 前端提交空对象表示清空模型覆盖，回落到个人 Agent 配置
+            # 前端提交空对象表示清空自定义模型覆盖
             row.llm_config = "{}"
         else:
             previous = _load(row.llm_config)
@@ -185,6 +189,36 @@ async def async_save(params: dict) -> dict:
                     continue
                 merged[key] = value
             row.llm_config = json.dumps(merged, ensure_ascii=False)
+    if "model_profile_id" in data:
+        profile_id = str(data.get("model_profile_id") or "").strip()
+        if profile_id:
+            profile = await async_resolve_structured_profile(
+                {"session": session, "user_id": user.id, "profile_id": profile_id}
+            )
+            if profile is None:
+                raise ApiError("模型配置快照不存在", code=400)
+        row.model_profile_id = profile_id
+    if "credential_profile_ids" in data:
+        raw_creds = data.get("credential_profile_ids") or {}
+        if not isinstance(raw_creds, dict):
+            raise ApiError("credential_profile_ids 必须是对象")
+        unknown = [key for key in raw_creds if key not in CREDENTIAL_CATEGORIES]
+        if unknown:
+            raise ApiError("未知凭证类别：" + ", ".join(map(str, unknown)))
+        creds: dict[str, str] = {}
+        for category in CREDENTIAL_CATEGORIES:
+            pid = str(raw_creds.get(category) or "").strip()
+            if not pid:
+                continue
+            profile = await session.get(ToolCredentialProfile, pid)
+            if (
+                profile is None
+                or profile.user_id != user.id
+                or profile.category != category
+            ):
+                raise ApiError(f"{category} 凭证配置不存在或无权访问", code=400)
+            creds[category] = pid
+        row.credential_profile_ids = json.dumps(creds, ensure_ascii=False)
     row.tools = json.dumps(tools, ensure_ascii=False)
     row.mode = str(data.get("mode") or "auto")
     row.is_active = bool(data.get("is_active", True))
@@ -238,6 +272,7 @@ def _spec_from_row(
     base_llm: dict,
     memory_enabled: bool = False,
     tenant_id: str | None = None,
+    model_profile: dict | None = None,
 ) -> dict:
     """把数据库行转换为 scope 委派 spec；工具按当前有效权限收缩。"""
     tools = shrink_tool_names(json.loads(row.tools or "[]"), enabled)
@@ -257,6 +292,8 @@ def _spec_from_row(
         "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
         "ephemeral": bool(row.ephemeral),
         "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+        "model_profile_id": getattr(row, "model_profile_id", "") or "",
+        "credential_profile_ids": _load(getattr(row, "credential_profile_ids", "{}")),
     }
     # 子智能体长期记忆：每个子智能体独立目录，跨委派与跨会话保留。
     if memory_on:
@@ -273,9 +310,18 @@ def _spec_from_row(
             "create_dir": True,
             "tools": {"enabled": True},
         }
-    # 子智能体配置了模型覆盖时，与个人 Agent 配置合并；未配置则交给 default_llm。
+    # 模型优先级：自定义模型覆盖 > 选择的配置快照 > 个人 Agent 配置（default_llm）
+    profile_llm = {
+        key: model_profile.get(key)
+        for key in LLM_FIELDS
+        if model_profile and model_profile.get(key) not in (None, "")
+    }
     if overrides:
         spec["llm"] = {**base_llm, **overrides}
+    elif profile_llm.get("model") and profile_llm.get("base_url"):
+        spec["llm"] = {**base_llm, **profile_llm}
+    else:
+        spec["llm"] = dict(base_llm)
     return spec
 
 
@@ -396,13 +442,22 @@ async def async_specs(params: dict) -> list[dict]:
         key: base.get(key) for key in LLM_FIELDS
         if base.get(key) not in (None, "")
     }
-    return [
-        _spec_from_row(
-            row,
-            enabled,
-            base_llm,
-            bool(base.get("memory_enabled")),
-            user.tenant_id,
+    specs: list[dict] = []
+    for row in rows:
+        model_profile = None
+        profile_id = getattr(row, "model_profile_id", "") or ""
+        if profile_id:
+            model_profile = await async_resolve_structured_profile(
+                {"session": session, "user_id": user.id, "profile_id": profile_id}
+            )
+        specs.append(
+            _spec_from_row(
+                row,
+                enabled,
+                base_llm,
+                bool(base.get("memory_enabled")),
+                user.tenant_id,
+                model_profile,
+            )
         )
-        for row in rows
-    ]
+    return specs

@@ -97,8 +97,33 @@ class UserToolConfig(Base):
     )
     category: Mapped[str] = mapped_column(String(40), nullable=False)
     use_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    profile_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
     config_data: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class ToolCredentialProfile(Base):
+    """用户多份凭证配置（邮箱 / 数据库 / Embedding 等，每类可保存多个命名配置）。"""
+
+    __tablename__ = "tool_credential_profiles"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "category", "name", name="uq_tool_credential_profile_name"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    config_data: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )

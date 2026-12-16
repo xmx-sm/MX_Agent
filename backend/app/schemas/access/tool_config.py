@@ -7,4 +7,14 @@ from pydantic import BaseModel, Field
 
 class ToolConfigIn(BaseModel):
     use_default: bool = True
+    profile_id: str | None = None
     config: dict[str, Any] = Field(default_factory=dict)
+
+
+class CredentialProfileIn(BaseModel):
+    id: str = ""
+    category: str = ""
+    name: str = ""
+    config: dict[str, Any] = Field(default_factory=dict)
+    source: str = "user"
+    set_default: bool = False

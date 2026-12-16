@@ -43,7 +43,19 @@
         </el-table-column>
         <el-table-column label="模型" min-width="140">
           <template #default="{ row }">
-            <span>{{ row.llm_config?.model || '跟随个人配置' }}</span>
+            <span>{{ modelProfileLabel(row) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="凭证配置" min-width="150">
+          <template #default="{ row }">
+            <el-tag
+              v-for="item in credentialTags(row)"
+              :key="item"
+              size="small"
+              effect="plain"
+              class="tool-tag"
+            >{{ item }}</el-tag>
+            <span v-if="!credentialTags(row).length" class="muted">跟随默认</span>
           </template>
         </el-table-column>
         <el-table-column label="工具" min-width="180">
@@ -81,8 +93,28 @@
         <el-form-item label="系统提示词">
           <el-input v-model="form.system_prompt" type="textarea" :rows="5" />
         </el-form-item>
-        <el-divider content-position="left">模型覆盖（留空跟随个人 Agent 配置）</el-divider>
-        <div class="form-grid">
+        <el-divider content-position="left">模型配置（选择配置快照，或填写自定义模型参数）</el-divider>
+        <el-form-item label="使用配置快照">
+          <el-select
+            v-model="form.model_profile_id"
+            clearable
+            placeholder="跟随个人 Agent 配置 / 自定义下方参数"
+            style="width: 100%"
+            @change="onModelProfileChange"
+          >
+            <el-option label="跟随个人 Agent 配置 / 自定义下方参数" value="" />
+            <el-option
+              v-for="item in modelProfiles"
+              :key="item.id"
+              :label="`${item.name}${item.model ? ' · ' + item.model : '（继承当前模型）'}`"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+        <p v-if="form.model_profile_id" class="muted profile-hint">
+          将使用快照「{{ modelProfileName(form.model_profile_id) }}」的模型参数；清空选择后可填写自定义模型配置。
+        </p>
+        <div v-else class="form-grid">
           <el-form-item label="服务商">
             <el-input v-model="form.llm_config.provider" placeholder="openai-compatible" />
           </el-form-item>
@@ -106,6 +138,27 @@
               <el-option label="低" value="low" />
               <el-option label="中" value="medium" />
               <el-option label="高" value="high" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <el-divider content-position="left">凭证配置（可选，留空跟随个人默认配置）</el-divider>
+        <div class="form-grid">
+          <el-form-item label="邮箱凭证">
+            <el-select v-model="form.credential_profile_ids.email" clearable placeholder="跟随默认邮箱配置" style="width: 100%">
+              <el-option label="跟随默认邮箱配置" value="" />
+              <el-option v-for="item in emailProfiles" :key="item.id" :label="credentialLabel(item)" :value="item.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="数据库凭证">
+            <el-select v-model="form.credential_profile_ids.db" clearable placeholder="跟随默认数据库配置" style="width: 100%">
+              <el-option label="跟随默认数据库配置" value="" />
+              <el-option v-for="item in dbProfiles" :key="item.id" :label="credentialLabel(item)" :value="item.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Embedding 凭证">
+            <el-select v-model="form.credential_profile_ids.embedding" clearable placeholder="跟随默认 Embedding 配置" style="width: 100%">
+              <el-option label="跟随默认 Embedding 配置" value="" />
+              <el-option v-for="item in embeddingProfiles" :key="item.id" :label="credentialLabel(item)" :value="item.id" />
             </el-select>
           </el-form-item>
         </div>
@@ -147,7 +200,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import api from '../utils/api'
@@ -161,6 +214,11 @@ const loading = ref(false)
 const saving = ref(false)
 const items = ref([])
 const toolOptions = ref([])
+const modelProfiles = ref([])
+const credentialProfiles = ref([])
+const emailProfiles = computed(() => credentialProfiles.value.filter((item) => item.category === 'email'))
+const dbProfiles = computed(() => credentialProfiles.value.filter((item) => item.category === 'db'))
+const embeddingProfiles = computed(() => credentialProfiles.value.filter((item) => item.category === 'embedding'))
 const dialogVisible = ref(false)
 const editing = ref(false)
 const form = reactive(emptyForm())
@@ -184,6 +242,8 @@ function emptyForm() {
     description: '',
     system_prompt: '',
     llm_config: blankLlm(),
+    model_profile_id: '',
+    credential_profile_ids: { email: '', db: '', embedding: '' },
     tools: [],
     mode: 'auto',
     is_active: true,
@@ -197,11 +257,15 @@ function emptyForm() {
 async function load() {
   loading.value = true
   try {
-    const [list, catalog] = await Promise.all([
+    const [list, catalog, modelList, credentialList] = await Promise.all([
       api.get('/agent/subagents'),
-      api.get('/tools/catalog')
+      api.get('/tools/catalog'),
+      api.get('/agent/structured-profiles').catch(() => []),
+      api.get('/agent/credential-profiles').catch(() => [])
     ])
     items.value = list
+    modelProfiles.value = modelList || []
+    credentialProfiles.value = credentialList || []
     toolOptions.value = catalog
       .filter((group) => group.name !== 'subagent')
       .flatMap((group) => group.tools || [])
@@ -226,6 +290,12 @@ function openEdit(row) {
     description: row.description,
     system_prompt: row.system_prompt,
     llm_config: { ...blankLlm(), ...(row.llm_config || {}) },
+    model_profile_id: row.model_profile_id || '',
+    credential_profile_ids: {
+      email: row.credential_profile_ids?.email || '',
+      db: row.credential_profile_ids?.db || '',
+      embedding: row.credential_profile_ids?.embedding || ''
+    },
     tools: [...(row.tools || [])],
     mode: row.mode,
     is_active: row.is_active,
@@ -237,17 +307,60 @@ function openEdit(row) {
   dialogVisible.value = true
 }
 
+function modelProfileName(id) {
+  return modelProfiles.value.find((item) => item.id === id)?.name || '已删除快照'
+}
+
+function modelProfileLabel(row) {
+  if (row.model_profile_id) return `快照：${modelProfileName(row.model_profile_id)}`
+  return row.llm_config?.model || '跟随个人配置'
+}
+
+function credentialLabel(item) {
+  const cfg = item.config || {}
+  if (item.category === 'email') return `${item.name}（${cfg.host_user || cfg.smtp_host || '未填写'}）`
+  if (item.category === 'db') return `${item.name}（${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}）`.trim()
+  return `${item.name}（${cfg.model || cfg.provider || ''}）`
+}
+
+function credentialTags(row) {
+  const map = row.credential_profile_ids || {}
+  const tags = []
+  for (const category of ['email', 'db', 'embedding']) {
+    const id = map[category]
+    if (!id) continue
+    const profile = credentialProfiles.value.find((item) => item.id === id)
+    if (profile) tags.push(`${category === 'email' ? '邮箱' : category === 'db' ? '数据库' : 'Embedding'}：${profile.name}`)
+    else tags.push(`${category === 'email' ? '邮箱' : category === 'db' ? '数据库' : 'Embedding'}：已删除`)
+  }
+  return tags
+}
+
+function onModelProfileChange(value) {
+  if (value) {
+    form.llm_config = blankLlm()
+  }
+}
+
 async function save() {
   saving.value = true
   try {
     const llm = {}
-    Object.entries(form.llm_config || {}).forEach(([key, value]) => {
-      if (value !== '' && value !== null && value !== undefined) llm[key] = value
-    })
+    if (!form.model_profile_id) {
+      Object.entries(form.llm_config || {}).forEach(([key, value]) => {
+        if (value !== '' && value !== null && value !== undefined) llm[key] = value
+      })
+    }
     await api.post('/agent/subagents', {
       ...form,
       ttl_seconds: form.ephemeral ? Number(form.ttl_hours || 24) * 3600 : null,
-      llm_config: llm
+      llm_config: llm,
+      model_profile_id: form.model_profile_id || '',
+      credential_profile_ids: {
+        email: form.credential_profile_ids?.email || '',
+        db: form.credential_profile_ids?.db || '',
+        embedding: form.credential_profile_ids?.embedding || ''
+      }
     })
     ElMessage.success('子智能体已保存')
     dialogVisible.value = false
@@ -307,8 +420,9 @@ onMounted(load)
   margin-right: 4px;
 }
 
-.memory-hint {
-  margin-left: 8px;
+.memory-hint,
+.profile-hint {
+  margin: 0 0 8px;
   font-size: 12px;
 }
 

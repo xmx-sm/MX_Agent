@@ -14,6 +14,41 @@
             class="ai-notice"
             title="当前工具配置最近由 AI 修改，请确认服务器、账号与密钥是否正确。"
           />
+          <div class="credential-bar">
+            <div class="credential-bar-head">
+              <b>我的{{ categoryLabel(activeTab) }}凭证配置</b>
+              <el-button size="small" @click="newProfile">+ 新建配置</el-button>
+            </div>
+            <div class="credential-bar-row">
+              <el-select
+                v-model="selectedProfileId"
+                placeholder="选择已有凭证配置"
+                style="flex: 1; min-width: 180px"
+                :disabled="loading"
+                @change="onProfileSelect"
+              >
+                <el-option label="使用系统默认" value="" />
+                <el-option
+                  v-for="item in profiles"
+                  :key="item.id"
+                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :value="item.id"
+                />
+              </el-select>
+              <el-input
+                v-if="!useDefault"
+                v-model="profileName"
+                placeholder="配置名称，如 邮箱1"
+                maxlength="100"
+                style="width: 190px"
+              />
+              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+            </div>
+            <p class="muted credential-tip">
+              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+            </p>
+          </div>
+
           <el-radio-group v-model="useDefault" class="mode-switch">
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
@@ -60,6 +95,41 @@
             class="ai-notice"
             title="当前工具配置最近由 AI 修改，请确认服务器、账号与密钥是否正确。"
           />
+          <div class="credential-bar">
+            <div class="credential-bar-head">
+              <b>我的{{ categoryLabel(activeTab) }}凭证配置</b>
+              <el-button size="small" @click="newProfile">+ 新建配置</el-button>
+            </div>
+            <div class="credential-bar-row">
+              <el-select
+                v-model="selectedProfileId"
+                placeholder="选择已有凭证配置"
+                style="flex: 1; min-width: 180px"
+                :disabled="loading"
+                @change="onProfileSelect"
+              >
+                <el-option label="使用系统默认" value="" />
+                <el-option
+                  v-for="item in profiles"
+                  :key="item.id"
+                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :value="item.id"
+                />
+              </el-select>
+              <el-input
+                v-if="!useDefault"
+                v-model="profileName"
+                placeholder="配置名称，如 邮箱1"
+                maxlength="100"
+                style="width: 190px"
+              />
+              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+            </div>
+            <p class="muted credential-tip">
+              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+            </p>
+          </div>
+
           <el-radio-group v-model="useDefault" class="mode-switch">
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
@@ -112,6 +182,41 @@
             class="ai-notice"
             title="当前工具配置最近由 AI 修改，请确认服务器、账号与密钥是否正确。"
           />
+          <div class="credential-bar">
+            <div class="credential-bar-head">
+              <b>我的{{ categoryLabel(activeTab) }}凭证配置</b>
+              <el-button size="small" @click="newProfile">+ 新建配置</el-button>
+            </div>
+            <div class="credential-bar-row">
+              <el-select
+                v-model="selectedProfileId"
+                placeholder="选择已有凭证配置"
+                style="flex: 1; min-width: 180px"
+                :disabled="loading"
+                @change="onProfileSelect"
+              >
+                <el-option label="使用系统默认" value="" />
+                <el-option
+                  v-for="item in profiles"
+                  :key="item.id"
+                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :value="item.id"
+                />
+              </el-select>
+              <el-input
+                v-if="!useDefault"
+                v-model="profileName"
+                placeholder="配置名称，如 邮箱1"
+                maxlength="100"
+                style="width: 190px"
+              />
+              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+            </div>
+            <p class="muted credential-tip">
+              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+            </p>
+          </div>
+
           <el-radio-group v-model="useDefault" class="mode-switch">
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
@@ -191,7 +296,7 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../utils/api'
 import SubagentsPanel from './Subagents.vue'
 import SuperAgentPanel from './SuperAgent.vue'
@@ -207,6 +312,9 @@ const resetting = ref(false)
 const testing = ref(false)
 const useDefault = ref(true)
 const view = ref({ system: {}, user: {}, effective: {} })
+const profiles = ref([])
+const selectedProfileId = ref('')
+const profileName = ref('')
 const workspace = ref({})
 const form = reactive({
   smtp_host: '',
@@ -232,6 +340,20 @@ const form = reactive({
   dimensions: 0
 })
 
+function categoryLabel(category) {
+  if (category === 'email') return '邮箱'
+  if (category === 'db') return '数据库'
+  if (category === 'embedding') return 'Embedding'
+  return category
+}
+
+function profileSummary(item) {
+  const cfg = item?.config || {}
+  if (item.category === 'email') return cfg.host_user || cfg.smtp_host || '未填写'
+  if (item.category === 'db') return `${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}`.trim()
+  return cfg.model || cfg.provider || '未填写'
+}
+
 async function load() {
   if (!['email', 'db', 'embedding'].includes(activeTab.value)) return
   loading.value = true
@@ -239,10 +361,17 @@ async function load() {
     const data = await api.get(`/agent/tool-config/${activeTab.value}`)
     view.value = data
     useDefault.value = data.use_default
-    const source = data.use_default ? data.system : { ...data.system, ...data.user }
-    Object.assign(form, source)
-    if (activeTab.value === 'db') form.password = data.user.password || data.system.password || ''
-    else form.password = data.user.password || data.system.password || ''
+    profiles.value = data.profiles || []
+    selectedProfileId.value = data.profile_id || ''
+    const selected = profiles.value.find((item) => item.id === selectedProfileId.value)
+    profileName.value = selected?.name || (data.use_default ? '' : `配置${profiles.value.length + 1}`)
+    if (useDefault.value) {
+      Object.assign(form, data.system)
+    } else if (selected) {
+      Object.assign(form, { ...data.system, ...(selected.config || {}) })
+    } else {
+      Object.assign(form, { ...data.system, ...(data.user || {}) })
+    }
   } catch {
     /* ignore */
   } finally {
@@ -250,16 +379,86 @@ async function load() {
   }
 }
 
+async function onProfileSelect(profileId) {
+  if (!profileId) {
+    useDefault.value = true
+    try {
+      await api.put(`/agent/tool-config/${activeTab.value}`, { use_default: true })
+      ElMessage.success('已切换为系统默认配置')
+      await load()
+    } catch {
+      /* ignore */
+    }
+    return
+  }
+  const found = profiles.value.find((item) => item.id === profileId)
+  if (!found) return
+  useDefault.value = false
+  selectedProfileId.value = profileId
+  profileName.value = found.name
+  Object.assign(form, { ...view.value.system, ...(found.config || {}) })
+  try {
+    await api.put(`/agent/tool-config/${activeTab.value}`, {
+      use_default: false,
+      profile_id: profileId
+    })
+    ElMessage.success(`已切换到「${found.name}」`)
+    await load()
+  } catch {
+    /* ignore */
+  }
+}
+
+function newProfile() {
+  useDefault.value = false
+  selectedProfileId.value = ''
+  profileName.value = `配置${profiles.value.length + 1}`
+  const initial = { ...(view.value.system || {}) }
+  initial.password = ''
+  initial.api_key = ''
+  Object.assign(form, initial)
+}
+
+async function removeProfile() {
+  const id = selectedProfileId.value
+  if (!id) return
+  try {
+    await ElMessageBox.confirm('确定删除当前凭证配置吗？删除后该类别将回退系统默认。', '删除凭证配置', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await api.delete(`/agent/credential-profiles/${id}`)
+    ElMessage.success('凭证配置已删除')
+    selectedProfileId.value = ''
+    await load()
+  } catch {
+    /* ignore */
+  }
+}
+
 async function save() {
+  if (!useDefault.value && !String(profileName.value || '').trim()) {
+    ElMessage.warning('请填写凭证配置名称，例如 邮箱1 / 数据库1')
+    return
+  }
   saving.value = true
   try {
-    const data = await api.put(`/agent/tool-config/${activeTab.value}`, {
-      use_default: useDefault.value,
-      config: { ...form }
-    })
-    view.value = data
-    useDefault.value = data.use_default
+    if (useDefault.value) {
+      const data = await api.put(`/agent/tool-config/${activeTab.value}`, { use_default: true })
+      view.value = data
+    } else {
+      const saved = await api.post('/agent/credential-profiles', {
+        id: selectedProfileId.value || '',
+        category: activeTab.value,
+        name: String(profileName.value || '').trim(),
+        config: { ...form },
+        set_default: true
+      })
+      selectedProfileId.value = saved.id
+    }
     ElMessage.success('工具配置已保存')
+    await load()
   } catch {
     /* ignore */
   } finally {
@@ -284,7 +483,13 @@ async function reset() {
 async function test() {
   testing.value = true
   try {
-    const data = await api.post(`/agent/tool-config/${activeTab.value}/test`)
+    const data = await api.post(
+      `/agent/tool-config/${activeTab.value}/test`,
+      null,
+      selectedProfileId.value && !useDefault.value
+        ? { params: { profile_id: selectedProfileId.value } }
+        : {}
+    )
     ElMessage.success(
       activeTab.value === 'email' ? '邮箱连接成功' : `数据库连接成功（${data.databases?.length || 0} 个库）`
     )
@@ -430,4 +635,33 @@ async function copyWorkspace() {
 .ai-notice {
   margin-bottom: 12px;
 }
+
+.credential-bar {
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: #fafbfc;
+}
+
+.credential-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.credential-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.credential-tip {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
 </style>

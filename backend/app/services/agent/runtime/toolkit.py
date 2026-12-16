@@ -336,8 +336,21 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     read_roots = file_policy["read_roots"]
     tool_filter = params.get("tool_filter")  # None=沿用用户全部已授权工具；list=成员级收窄
     view = await async_tool_view({"session": session, "user": user})
+    credential_profiles = params.get("credential_profile_ids")
+    if not isinstance(credential_profiles, dict):
+        credential_profiles = {}
+    email_profile_id = str(credential_profiles.get("email") or "").strip() or None
+    db_profile_id = str(credential_profiles.get("db") or "").strip() or None
+    embedding_profile_id = (
+        str(credential_profiles.get("embedding") or "").strip() or None
+    )
     email_cfg = await async_tool_config(
-        {"session": session, "user_id": user.id, "category": "email"}
+        {
+            "session": session,
+            "user_id": user.id,
+            "category": "email",
+            "profile_id": email_profile_id,
+        }
     )
     email_runtime = {
         "smtp_host": email_cfg.get("smtp_host") or "",
@@ -360,6 +373,8 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     if tool_filter is not None:
         allow_groups: set[str] = set()
         allow_pairs: set[tuple[str, str]] = set()
+        all_tool_names = {tool_name for _group, tool_name in enabled}
+        allow_tool_names: set[str] = set()
         for item in tool_filter:
             text = str(item or "")
             if not text:
@@ -367,10 +382,16 @@ async def async_build_toolkit(params: dict) -> Toolkit:
             if ":" in text:
                 group, tool_name = text.split(":", 1)
                 allow_pairs.add((group, tool_name))
+            elif text in all_tool_names:
+                allow_tool_names.add(text)
             else:
                 allow_groups.add(text)
         enabled = {
-            key for key in enabled if key[0] in allow_groups or key in allow_pairs
+            key
+            for key in enabled
+            if key[0] in allow_groups
+            or key in allow_pairs
+            or key[1] in allow_tool_names
         }
         group_enabled = {
             name: (bool(on) and (name in allow_groups or any(k[0] == name for k in enabled)))
@@ -430,7 +451,12 @@ async def async_build_toolkit(params: dict) -> Toolkit:
 
     db_policy = await async_get_db_policy({"session": session})
     db_cfg = await async_tool_config(
-        {"session": session, "user_id": user.id, "category": "db"}
+        {
+            "session": session,
+            "user_id": user.id,
+            "category": "db",
+            "profile_id": db_profile_id,
+        }
     )
     server_db = {
         key: db_cfg.get(key)
@@ -439,7 +465,9 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     }
     rag_embedding = None
     try:
-        rag_embedding = await rag_service._embedding(session, user.id)
+        rag_embedding = await rag_service._embedding(
+            session, user.id, embedding_profile_id
+        )
     except Exception:  # noqa: BLE001 - 未配置 embedding 时不阻断其它工具
         rag_embedding = None
 

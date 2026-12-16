@@ -387,6 +387,24 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 if tools_enabled else []
             )
             if tools_enabled:
+                # 子智能体绑定了凭证配置时，构建专属 Toolkit 以注入对应邮箱/数据库凭证
+                for spec in subagent_specs:
+                    creds = spec.get("credential_profile_ids") or {}
+                    if isinstance(creds, dict) and any(
+                        str(value or "").strip() for value in creds.values()
+                    ):
+                        try:
+                            spec["toolkit"] = await async_build_toolkit(
+                                {
+                                    "session": session,
+                                    "user": user,
+                                    "workspace": params.get("toolkit_workspace"),
+                                    "tool_filter": spec.get("tools") or [],
+                                    "credential_profile_ids": creds,
+                                }
+                            )
+                        except Exception:  # noqa: BLE001 - 凭证配置异常时回退默认工具包
+                            spec.pop("toolkit", None)
                 from scope.agent.delegate import register_delegate_tool
 
                 async def _record_subagent_use(name: str) -> None:

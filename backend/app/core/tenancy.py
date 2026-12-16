@@ -24,6 +24,7 @@ TENANT_TABLES: tuple[str, ...] = (
     "user_tool_modes",
     "user_tool_permissions",
     "user_tool_configs",
+    "tool_credential_profiles",
     "tool_permission_audits",
     "permission_decision_audits",
     "tool_approval_requests",

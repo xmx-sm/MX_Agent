@@ -1,6 +1,6 @@
 """Agent 对话路由。"""
 
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi import APIRouter, Query, Depends, File, Form, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +30,7 @@ from app.schemas import (
     ModelFetchIn,
     ModelTestIn,
     ToolConfigIn,
+    CredentialProfileIn,
     TtsIn,
     UserAgentConfigIn,
     UserFileAccessIn,
@@ -57,6 +58,47 @@ from app.utils.mask import SENTINEL
 
 
 router = APIRouter()
+
+
+@router.get("/credential-profiles")
+async def list_credential_profiles(
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    category: str = Query(default=""),
+):
+    return ok(
+        await tool_config_service.async_list_profiles(
+            {"session": db, "user_id": user.id, "category": category}
+        )
+    )
+
+
+@router.post("/credential-profiles")
+async def save_credential_profile(
+    body: CredentialProfileIn,
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await tool_config_service.async_save_profile(
+            {"session": db, "user": user, "data": body.model_dump()}
+        ),
+        "凭证配置已保存",
+    )
+
+
+@router.delete("/credential-profiles/{profile_id}")
+async def delete_credential_profile(
+    profile_id: str,
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await tool_config_service.async_delete_profile(
+            {"session": db, "user": user, "profile_id": profile_id}
+        ),
+        "凭证配置已删除",
+    )
 
 
 @router.get("/tool-config/{category}")
@@ -101,15 +143,18 @@ async def reset_tool_config(
 
 @router.post("/tool-config/{category}/test")
 async def test_tool_config(
-    category: str, user: CurrentUser, db: AsyncSession = Depends(get_db)
+    category: str,
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    profile_id: str | None = Query(default=None),
 ):
     if category == "email":
         data = await tool_config_service.async_test_email(
-            {"session": db, "user_id": user.id}
+            {"session": db, "user_id": user.id, "profile_id": profile_id}
         )
     elif category == "db":
         data = await tool_config_service.async_test_db(
-            {"session": db, "user_id": user.id}
+            {"session": db, "user_id": user.id, "profile_id": profile_id}
         )
     else:
         raise ApiError("未知工具配置类别")
