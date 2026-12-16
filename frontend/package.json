@@ -1,6 +1,6 @@
 {
   "name": "mx-agent-frontend",
-  "version": "0.33.17",
+  "version": "0.33.25",
   "private": true,
   "type": "module",
   "scripts": {

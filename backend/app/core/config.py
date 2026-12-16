@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "MX_Agent"
+    app_version: str = "0.33.25"
     app_env: str = "dev"
     host: str = "0.0.0.0"
     port: int = 8000
