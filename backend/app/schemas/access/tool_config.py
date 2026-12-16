@@ -17,6 +17,7 @@ class CredentialProfileIn(BaseModel):
     name: str = ""
     description: str = ""
     ai_readable: bool | None = None
+    is_default: bool | None = None
     config: dict[str, Any] = Field(default_factory=dict)
     source: str = "user"
     set_default: bool = False

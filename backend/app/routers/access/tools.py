@@ -1,6 +1,6 @@
 """AI 工具权限路由。"""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -8,6 +8,8 @@ from app.core.deps import ApiError, CurrentUser, SuperAdmin, ok, require_permiss
 from app.core.tools import TOOL_GROUPS
 from app.models import User
 from app.schemas import (
+    CredentialProfileIn,
+    McpSaveIn,
     ToolApprovalDecisionIn,
     ToolApprovalRequestIn,
     ToolApprovalRequiredIn,
@@ -20,9 +22,26 @@ from app.services.access.tools import audit as tool_audit
 from app.services.access.tools import policy as tool_policy
 from app.services.access.tools import command as tool_command
 from app.services.access.tools import evaluate as tool_evaluate
+from app.services.access.tools import tool_config as tool_config_service
+from app.services.agent.resources import mcps as mcp_service
 from app.services.account.user.query import async_get_user_or_404
 
 router = APIRouter(tags=["AI 工具权限"])
+
+
+async def _ensure_team_target(
+    db: AsyncSession, user: User, user_id: str
+) -> User:
+    """校验当前管理者可管理目标下级。"""
+    target = await async_get_user_or_404({"session": db, "user_id": user_id})
+    if user.role != "super_admin" and user.id != target.id:
+        from app.services.account.user.tree import async_is_descendant
+
+        if not await async_is_descendant(
+            {"session": db, "ancestor_id": user.id, "target_id": target.id}
+        ):
+            raise ApiError("只能管理自己的下属", code=403)
+    return target
 
 
 @router.get("/tools/catalog")
@@ -327,6 +346,208 @@ async def bulk_user_tools(
     else:
         raise ApiError("scope 只支持 available / approval")
     return ok(data, message)
+
+
+# ── 上级为下级配置凭证 / MCP（仅管理自己分配的，不看下级私有配置） ──
+
+
+@router.get("/tools/team/{user_id}/credential-profiles")
+async def team_list_credential_profiles(
+    user_id: str,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+    category: str = Query(default=""),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await tool_config_service.async_list_assigned_profiles(
+            {
+                "session": db,
+                "viewer": user,
+                "target": target,
+                "category": category,
+            }
+        )
+    )
+
+
+@router.post("/tools/team/{user_id}/credential-profiles")
+async def team_save_credential_profile(
+    user_id: str,
+    body: CredentialProfileIn,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await tool_config_service.async_save_assigned_profile(
+            {
+                "session": db,
+                "viewer": user,
+                "target": target,
+                "data": body.model_dump(),
+            }
+        ),
+        "下级凭证配置已保存",
+    )
+
+
+@router.delete("/tools/team/{user_id}/credential-profiles/{profile_id}")
+async def team_delete_credential_profile(
+    user_id: str,
+    profile_id: str,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await tool_config_service.async_delete_assigned_profile(
+            {
+                "session": db,
+                "viewer": user,
+                "target": target,
+                "profile_id": profile_id,
+            }
+        ),
+        "下级凭证配置已删除",
+    )
+
+
+@router.get("/tools/team/{user_id}/mcps")
+async def team_list_mcps(
+    user_id: str,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await mcp_service.async_list_assigned(
+            {"session": db, "viewer": user, "target": target}
+        )
+    )
+
+
+@router.post("/tools/team/{user_id}/mcps")
+async def team_save_mcp(
+    user_id: str,
+    body: McpSaveIn,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await mcp_service.async_save_assigned(
+            {
+                "session": db,
+                "viewer": user,
+                "target": target,
+                "data": body.model_dump(),
+            }
+        ),
+        "下级 MCP 已保存",
+    )
+
+
+@router.delete("/tools/team/{user_id}/mcps/{mcp_id}")
+async def team_delete_mcp(
+    user_id: str,
+    mcp_id: str,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    target = await _ensure_team_target(db, user, user_id)
+    return ok(
+        await mcp_service.async_delete_assigned(
+            {
+                "session": db,
+                "viewer": user,
+                "target": target,
+                "mcp_id": mcp_id,
+            }
+        ),
+        "下级 MCP 已删除",
+    )
+
+
+# ── 超管配置系统默认：多份凭证配置与多个 MCP ───────────────────
+
+
+@router.get("/admin/credential-profiles")
+async def admin_list_credential_profiles(
+    _: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+    category: str = Query(default=""),
+):
+    return ok(
+        await tool_config_service.async_list_system_credential_profiles(
+            {"session": db, "category": category}
+        )
+    )
+
+
+@router.post("/admin/credential-profiles")
+async def admin_save_credential_profile(
+    body: CredentialProfileIn,
+    _: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await tool_config_service.async_save_system_credential_profile(
+            {"session": db, "data": body.model_dump()}
+        ),
+        "系统凭证配置已保存",
+    )
+
+
+@router.delete("/admin/credential-profiles/{profile_id}")
+async def admin_delete_credential_profile(
+    profile_id: str,
+    _: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await tool_config_service.async_delete_system_credential_profile(
+            {"session": db, "profile_id": profile_id}
+        ),
+        "系统凭证配置已删除",
+    )
+
+
+@router.get("/admin/mcps")
+async def admin_list_mcps(_: SuperAdmin, db: AsyncSession = Depends(get_db)):
+    return ok(await mcp_service.async_list_system({"session": db}))
+
+
+@router.post("/admin/mcps")
+async def admin_save_mcp(
+    body: McpSaveIn,
+    operator: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await mcp_service.async_save_system(
+            {
+                "session": db,
+                "data": body.model_dump(),
+                "tenant_id": operator.tenant_id,
+            }
+        ),
+        "系统 MCP 已保存",
+    )
+
+
+@router.delete("/admin/mcps/{mcp_id}")
+async def admin_delete_mcp(
+    mcp_id: str,
+    _: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await mcp_service.async_delete_system(
+            {"session": db, "mcp_id": mcp_id}
+        ),
+        "系统 MCP 已删除",
+    )
 
 
 @router.post("/tools/team/{user_id}/tighten")

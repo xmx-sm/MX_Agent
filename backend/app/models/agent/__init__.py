@@ -23,7 +23,7 @@ from app.models.agent.knowledge import (
     VectorLibraryShare,
     VectorLog,
 )
-from app.models.agent.resources import UserMcp, UserSkill, UserSubagent
+from app.models.agent.resources import SystemMcp, UserMcp, UserSkill, UserSubagent
 from app.models.agent.roundtable import ModelPreset, RoundtableConfig, RoundtableMember
 
 __all__ = [
@@ -36,6 +36,7 @@ __all__ = [
     "StructuredOutputProfile",
     "UserSkill",
     "UserMcp",
+    "SystemMcp",
     "UserSubagent",
     "VectorLibrary",
     "VectorDocument",

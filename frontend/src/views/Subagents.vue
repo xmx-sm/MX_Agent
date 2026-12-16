@@ -320,9 +320,10 @@ function credentialLabel(item) {
   const cfg = item.config || {}
   const remark = item.description ? ` · ${item.description}` : ''
   const aiMark = item.ai_readable === false ? ' [AI不可见]' : ''
-  if (item.category === 'email') return `${item.name}${remark}（${cfg.host_user || cfg.smtp_host || '未填写'}）${aiMark}`
-  if (item.category === 'db') return `${item.name}${remark}（${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}）${aiMark}`.trim()
-  return `${item.name}${remark}（${cfg.model || cfg.provider || ''}）${aiMark}`
+  const scopeMark = item.scope === 'assigned' ? ' [上级分配]' : ''
+  if (item.category === 'email') return `${item.name}${remark}（${cfg.host_user || cfg.smtp_host || '未填写'}）${aiMark}${scopeMark}`
+  if (item.category === 'db') return `${item.name}${remark}（${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}）${aiMark}${scopeMark}`.trim()
+  return `${item.name}${remark}（${cfg.model || cfg.provider || ''}）${aiMark}${scopeMark}`
 }
 
 function credentialTags(row) {

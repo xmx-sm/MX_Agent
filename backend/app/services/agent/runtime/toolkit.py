@@ -36,7 +36,7 @@ from app.services.access.security.identity import merge_identity
 from app.services.access.tools.evaluate import async_tool_view
 from app.services.access.tools.tool_config import (
     async_effective as async_tool_config,
-    async_list_profiles as async_list_tool_profiles,
+    async_list_available_profiles as async_list_tool_profiles,
 )
 
 

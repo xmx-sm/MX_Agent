@@ -31,7 +31,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>
@@ -123,7 +123,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>
@@ -221,7 +221,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>

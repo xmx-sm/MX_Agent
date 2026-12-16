@@ -44,6 +44,7 @@
           >
             收紧为清单
           </el-button>
+          <el-button plain size="small" @click="openResources(member)">凭证 / MCP 配置</el-button>
           <el-button type="danger" plain size="small" @click="openAdjust(member)">收窄工具</el-button>
         </div>
       </div>
@@ -119,6 +120,8 @@
         <el-button @click="dialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <TeamResourcesDialog v-model="resourcesVisible" :target="resourceTarget" />
   </div>
 </template>
 
@@ -126,6 +129,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '../utils/api'
+import TeamResourcesDialog from '../components/TeamResourcesDialog.vue'
 
 const isMobile = ref(window.innerWidth < 768)
 const loading = ref(false)
@@ -135,6 +139,8 @@ const dialogVisible = ref(false)
 const target = ref(null)
 const savingKey = ref('')
 const tighteningId = ref('')
+const resourcesVisible = ref(false)
+const resourceTarget = ref(null)
 
 const roleLabels = { super_admin: '超级管理员', admin: '管理员', user: '普通用户' }
 function roleLabel(role) {
@@ -167,6 +173,11 @@ async function load() {
 function openAdjust(member) {
   target.value = member
   dialogVisible.value = true
+}
+
+function openResources(member) {
+  resourceTarget.value = member
+  resourcesVisible.value = true
 }
 
 async function decide(item, approve) {

@@ -164,6 +164,14 @@
         <el-tab-pane label="工具默认" name="tools">
           <ToolPolicyPanel />
         </el-tab-pane>
+
+        <el-tab-pane label="系统凭证" name="system-credentials">
+          <SystemCredentialPanel v-if="activeTab === 'system-credentials'" />
+        </el-tab-pane>
+
+        <el-tab-pane label="系统 MCP" name="system-mcps">
+          <SystemMcpPanel v-if="activeTab === 'system-mcps'" />
+        </el-tab-pane>
       </el-tabs>
 
       <div class="save-bar">
@@ -178,6 +186,8 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch, ElMessage } from 'element-plus'
 import api from '../../utils/api'
 import ToolPolicyPanel from '../../components/ToolPolicyPanel.vue'
+import SystemCredentialPanel from '../../components/SystemCredentialPanel.vue'
+import SystemMcpPanel from '../../components/SystemMcpPanel.vue'
 
 const ConfigControl = defineComponent({
   name: 'ConfigControl',

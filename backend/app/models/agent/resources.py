@@ -42,6 +42,27 @@ class UserMcp(Base):
     headers: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
+    scope: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
+    created_by: Mapped[str] = mapped_column(String(36), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class SystemMcp(Base):
+    """超管配置的系统级默认 MCP 服务（全局，可配置多个并分别启用）。"""
+
+    __tablename__ = "system_mcps"
+    __table_args__ = (UniqueConstraint("name", name="uq_system_mcp_name"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    mcp_type: Mapped[str] = mapped_column(String(20), nullable=False, default="http")
+    url: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    command: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    args: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    env: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    headers: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 

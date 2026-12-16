@@ -15,7 +15,8 @@
         <el-table-column prop="name" label="名称" min-width="130" />
         <el-table-column label="来源" width="100">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.source === 'ai' ? 'warning' : 'info'" effect="plain">
+            <el-tag v-if="row.scope === 'assigned'" size="small" type="warning" effect="plain">上级分配</el-tag>
+            <el-tag v-else size="small" :type="row.source === 'ai' ? 'warning' : 'info'" effect="plain">
               {{ row.source === 'ai' ? 'AI 创建' : '手动创建' }}
             </el-tag>
           </template>
