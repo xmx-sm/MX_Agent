@@ -130,7 +130,7 @@ async function load() {
   loading.value = true
   try {
     configs.value = await api.get('/admin/configs', { params: { domain: 'system' } })
-    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '运行资源', '出站访问']
+    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '运行资源', '文件访问', '出站访问']
   } catch {
     /* ignore */
   } finally {

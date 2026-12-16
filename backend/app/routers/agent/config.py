@@ -32,6 +32,7 @@ from app.schemas import (
     ToolConfigIn,
     TtsIn,
     UserAgentConfigIn,
+    UserFileAccessIn,
 )
 from app.services.agent.conversation import conversations as conv_service
 from app.services.agent.resources import mcps as mcp_service
@@ -46,6 +47,7 @@ from app.services.agent.media import speech as speech_service
 from app.services.agent.analytics import stats as stats_service
 from app.services.agent.conversation import attachments as attachment_service
 from app.services.agent.config import user_config as user_config_service
+from app.services.agent.runtime import file_access as file_access_service
 from app.services.access.tools import tool_config as tool_config_service
 from app.services.agent.runtime.stream_manager import resume_events
 from app.services.agent.runtime import llm_test
@@ -115,20 +117,63 @@ async def test_tool_config(
 
 
 @router.get("/workspace")
-async def get_workspace(user: CurrentUser):
-    """个人工作区路径（文件工具公网部署已禁用，此接口仅用于展示与排障）。"""
+async def get_workspace(user: CurrentUser, db: AsyncSession = Depends(get_db)):
+    """个人工作区路径与当前 Agent 可访问文件夹。"""
     from pathlib import Path
 
-    from app.services.agent.runtime.scope_bridge import user_workspace
-
-    workspace = Path(user_workspace({"user_id": user.id, "tenant_id": user.tenant_id}))
+    view = await file_access_service.async_file_access_view(
+        {"session": db, "user": user}
+    )
+    workspace = Path(view["workspace"])
     return ok(
         {
             "root": str(workspace.parent),
             "workspace": str(workspace),
-            "file_tools_enabled": False,
-            "note": "公网部署已禁用 AI 文件工具；目录仍用于附件、知识库与用户数据隔离。",
+            "file_tools_enabled": True,
+            "folders": view["folders"],
+            "categories": view["categories"],
+            "note": view["note"],
         }
+    )
+
+
+@router.get("/file-access")
+async def get_file_access(user: CurrentUser, db: AsyncSession = Depends(get_db)):
+    """查看个人文件访问范围与当前可访问文件夹。"""
+    return ok(
+        await file_access_service.async_file_access_view(
+            {"session": db, "user": user}
+        )
+    )
+
+
+@router.put("/file-access")
+async def save_file_access(
+    body: UserFileAccessIn,
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    """保存个人文件访问设置（只能关闭管理员已开放的文件夹）。"""
+    return ok(
+        await file_access_service.async_save_user_file_access(
+            {
+                "session": db,
+                "user": user,
+                "data": body.model_dump(exclude_none=True),
+            }
+        ),
+        "文件访问设置已保存",
+    )
+
+
+@router.delete("/file-access")
+async def reset_file_access(user: CurrentUser, db: AsyncSession = Depends(get_db)):
+    """恢复跟随管理员默认的文件访问设置。"""
+    return ok(
+        await file_access_service.async_reset_user_file_access(
+            {"session": db, "user": user}
+        ),
+        "已恢复跟随管理员默认",
     )
 
 

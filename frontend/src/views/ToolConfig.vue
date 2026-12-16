@@ -155,14 +155,7 @@
 
       <el-tab-pane label="工作区" name="workspace">
         <div class="panel">
-          <div class="workspace-box">
-            <div class="workspace-title">
-              <b>个人工作区</b>
-              <el-button link type="primary" @click="copyWorkspace">复制路径</el-button>
-            </div>
-            <code>{{ workspace.workspace || '加载中…' }}</code>
-            <p class="muted">{{ workspace.note || '公网部署已禁用 AI 文件工具；目录仍用于附件、知识库与用户数据隔离。' }}</p>
-          </div>
+          <FileAccessPanel v-if="activeTab === 'workspace'" />
         </div>
       </el-tab-pane>
 
@@ -204,6 +197,7 @@ import SubagentsPanel from './Subagents.vue'
 import SuperAgentPanel from './SuperAgent.vue'
 import SkillsPanel from './Skills.vue'
 import McpPanel from './McpSettings.vue'
+import FileAccessPanel from '../components/FileAccessPanel.vue'
 
 const route = useRoute()
 const activeTab = ref('email')
@@ -239,6 +233,7 @@ const form = reactive({
 })
 
 async function load() {
+  if (!['email', 'db', 'embedding'].includes(activeTab.value)) return
   loading.value = true
   try {
     const data = await api.get(`/agent/tool-config/${activeTab.value}`)

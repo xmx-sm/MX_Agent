@@ -44,3 +44,9 @@ class UserAgentConfigIn(BaseModel):
     reasoning_effort: str = "medium"
     memory_enabled: bool = False
     system_prompt: str = ""
+
+
+class UserFileAccessIn(BaseModel):
+    personal: bool | None = None
+    department: bool | None = None
+    company: bool | None = None

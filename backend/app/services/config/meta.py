@@ -144,6 +144,16 @@ CONFIG_DEFINITIONS: list[dict[str, Any]] = [
      "type": "bool", "group": "AI 安全", "description": "默认关闭；文件路径应由服务端工作区策略注入"},
     {"key": "security.allow_agent_shell", "value": False, "label": "允许 AI 执行 Shell",
      "type": "bool", "group": "AI 安全", "description": "默认关闭；关闭时 sys 工具组不会挂载到 Agent"},
+    # ── Agent 文件夹访问范围（超管全局 / 公司可覆盖 / 个人只能收窄）──
+    {"key": "security.file_access_personal", "value": True, "label": "允许访问个人文件夹",
+     "type": "bool", "group": "文件访问",
+     "description": "个人文件夹指当前用户工作区之外的个人数据目录（只读）；关闭后 Agent 仅可访问个人工作区及已开启的共享文件夹"},
+    {"key": "security.file_access_department", "value": True, "label": "允许访问部门文件夹",
+     "type": "bool", "group": "文件访问",
+     "description": "允许 Agent 读写当前用户所属部门的共享文件夹；未归属部门的用户不生效"},
+    {"key": "security.file_access_company", "value": True, "label": "允许访问公司文件夹",
+     "type": "bool", "group": "文件访问",
+     "description": "允许 Agent 读写当前用户所属公司的共享文件夹"},
     # ── 出站 URL 访问控制（工具 / AI / MCP 共用）─────────────────
     {"key": "security.outbound_url_mode", "value": "off", "label": "出站 URL 访问策略",
      "type": "string", "group": "出站访问",

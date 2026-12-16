@@ -135,8 +135,10 @@ async function load() {
     configs.value = await api.get('/tenant/configs', { params: tenantParams() })
     if (!openGroups.value.length) {
       const names = groups.value.slice(0, 2).map((g) => g.name)
-      if (groups.value.some((g) => g.name === '出站访问') && !names.includes('出站访问')) {
-        names.push('出站访问')
+      for (const extra of ['文件访问', '出站访问']) {
+        if (groups.value.some((g) => g.name === extra) && !names.includes(extra)) {
+          names.push(extra)
+        }
       }
       openGroups.value = names
     }

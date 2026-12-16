@@ -11,7 +11,6 @@ from agentscope.tool import (
     FunctionTool,
     Glob,
     Grep,
-    LocalBackend,
     Read,
     TaskCreate,
     TaskGet,
@@ -25,13 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User
 from app.services.agent.knowledge import rag as rag_service
 from app.services.agent.runtime.scope_bridge import ROOT  # noqa: F401 确保 scope 路径已注入
-from app.services.agent.runtime.scope_bridge import (
-    WORKSPACE_ROOT,
-    company_dir,
-    dept_dir,
-    user_root as bridge_user_root,
-    user_workspace,
-)
+from app.services.agent.runtime.file_access import async_resolve_file_policy
+from app.services.agent.runtime.file_sandbox import GuardedLocalBackend
 from app.services.access.security.db_policy import (
     apply_db_policy,
     async_get_db_policy,
@@ -302,17 +296,17 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     session: AsyncSession = params["session"]
     user: User = params["user"]
     tid = user.tenant_id
-    user_root = str(bridge_user_root(tid, user.id))
-    workspace = str(params.get("workspace") or os.path.join(user_root, "workspace"))
-    os.makedirs(workspace, exist_ok=True)
-    # 公司 / 部门共享目录（成员可读写），都在公司硬边界内
-    shared_roots = [str(company_dir(tid))]
-    if user.department_id:
-        shared_roots.append(str(dept_dir(tid, user.department_id)))
-    for r in shared_roots:
-        os.makedirs(r, exist_ok=True)
-    write_roots = [workspace, *shared_roots]
-    read_roots = [user_root, *shared_roots]
+    # 文件访问范围由管理员默认 + 个人收窄实时计算；仅授权目录可被工具读写。
+    file_policy = await async_resolve_file_policy(
+        {
+            "session": session,
+            "user": user,
+            "workspace": params.get("workspace"),
+        }
+    )
+    workspace = file_policy["workspace"]
+    write_roots = file_policy["write_roots"]
+    read_roots = file_policy["read_roots"]
     tool_filter = params.get("tool_filter")  # None=沿用用户全部已授权工具；list=成员级收窄
     view = await async_tool_view({"session": session, "user": user})
     email_cfg = await async_tool_config(
@@ -358,7 +352,11 @@ async def async_build_toolkit(params: dict) -> Toolkit:
 
     basic_tools = []
     if group_enabled.get("basic"):
-        backend = LocalBackend(workdir=user_workspace({"user_id": user.id, "tenant_id": tid}))
+        backend = GuardedLocalBackend(
+            workdir=workspace,
+            read_roots=read_roots,
+            write_roots=write_roots,
+        )
         readers = {
             "Read": lambda: Read(backend=backend),
             "Glob": lambda: Glob(backend=backend),
