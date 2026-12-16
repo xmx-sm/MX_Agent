@@ -55,7 +55,7 @@ cd backend
 ../.venv/bin/python scripts/generate_service_index.py
 ```
 
-自动化测试（使用隔离 SQLite，不访问业务数据库；当前 73 passed，含 scope/ 工具层契约测试）：
+自动化测试（使用隔离 SQLite，不访问业务数据库；当前 74 passed，含 scope/ 工具层契约测试）：
 
 ```bash
 uv pip install --python .venv/bin/python -r backend/requirements-dev.txt

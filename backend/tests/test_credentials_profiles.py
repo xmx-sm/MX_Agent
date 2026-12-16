@@ -56,6 +56,7 @@ def test_multiple_credential_profiles_and_selection(client):
         json={
             "category": "email",
             "name": "邮箱1",
+            "description": "工作邮箱，用于给客户发合同",
             "config": {
                 "smtp_host": "smtp1.example.com",
                 "smtp_port": 465,
@@ -72,6 +73,7 @@ def test_multiple_credential_profiles_and_selection(client):
     assert p1.status_code == 200, p1.text
     email1 = p1.json()["data"]
     assert email1["name"] == "邮箱1"
+    assert email1["description"] == "工作邮箱，用于给客户发合同"
     assert email1["is_default"] is True
     assert email1["config"]["smtp_host"] == "smtp1.example.com"
     assert email1["config"]["password"] != "secret-one"
@@ -82,6 +84,7 @@ def test_multiple_credential_profiles_and_selection(client):
         json={
             "category": "email",
             "name": "邮箱2",
+            "description": "财务邮箱，用于接收发票",
             "config": {
                 "smtp_host": "smtp2.example.com",
                 "smtp_port": 587,
@@ -130,6 +133,7 @@ def test_multiple_credential_profiles_and_selection(client):
             "id": email1["id"],
             "category": "email",
             "name": "邮箱1",
+            "description": "工作邮箱（已更新备注）",
             "config": {
                 "smtp_host": "smtp1-new.example.com",
                 "smtp_port": 465,
@@ -153,6 +157,7 @@ def test_multiple_credential_profiles_and_selection(client):
         json={
             "category": "db",
             "name": "数据库1",
+            "description": "生产只读库，查询订单报表",
             "config": {
                 "db_type": "postgresql",
                 "host": "db1.example.com",
@@ -182,6 +187,7 @@ def test_multiple_credential_profiles_and_selection(client):
         json={
             "category": "embedding",
             "name": "向量1",
+            "description": "知识库检索向量模型",
             "config": {
                 "provider": "openai-compatible",
                 "base_url": "https://emb.example.com/v1",
@@ -196,6 +202,20 @@ def test_multiple_credential_profiles_and_selection(client):
         client.get("/api/agent/tool-config/embedding", headers=headers)
         .json()["data"]["effective"]["model"]
         == "text-embedding-3-small"
+    )
+
+    # 备份配置必须有备注；缺少备注被拒绝
+    assert (
+        client.post(
+            "/api/agent/credential-profiles",
+            headers=headers,
+            json={
+                "category": "email",
+                "name": "无备注",
+                "config": {"smtp_host": "smtp.example.com", "host_user": "x@example.com"},
+            },
+        ).status_code
+        == 400
     )
 
     # 其他用户不可删除/选择/引用
@@ -220,6 +240,7 @@ def test_multiple_credential_profiles_and_selection(client):
             json={
                 "category": "email",
                 "name": "偷用",
+                "description": "测试他人隔离",
                 "config": {
                     "smtp_host": "smtp.evil",
                     "host_user": "evil@example.com",
@@ -272,6 +293,7 @@ def test_subagent_model_snapshot_and_credential_selection(client):
         json={
             "category": "email",
             "name": "邮箱1",
+            "description": "研究员发邮件使用",
             "config": {
                 "smtp_host": "smtp.example.com",
                 "host_user": "agent@example.com",
@@ -285,6 +307,7 @@ def test_subagent_model_snapshot_and_credential_selection(client):
         json={
             "category": "db",
             "name": "数据库1",
+            "description": "研究员查询订单库",
             "config": {
                 "db_type": "postgresql",
                 "host": "db.example.com",
@@ -344,6 +367,7 @@ def test_subagent_model_snapshot_and_credential_selection(client):
         json={
             "category": "email",
             "name": "他人邮箱",
+            "description": "其他用户邮箱",
             "config": {"smtp_host": "smtp.other", "host_user": "o@example.com"},
         },
     ).json()["data"]
@@ -419,3 +443,29 @@ def test_subagent_model_snapshot_and_credential_selection(client):
 
     client.delete(f"/api/admin/users/{user_id}", headers=admin)
     client.delete(f"/api/admin/users/{other_id}", headers=admin)
+
+
+def test_profile_hint_exposes_remarks_for_ai_selection():
+    from app.services.agent.runtime.toolkit import _profile_hint
+
+    hint = _profile_hint(
+        [
+            {
+                "id": "p1",
+                "name": "邮箱1",
+                "description": "工作邮箱，用于给客户发合同",
+                "is_default": True,
+            },
+            {
+                "id": "p2",
+                "name": "邮箱2",
+                "description": "财务邮箱，用于接收发票",
+                "is_default": False,
+            },
+        ]
+    )
+    assert "邮箱1" in hint
+    assert "工作邮箱，用于给客户发合同" in hint
+    assert "财务邮箱，用于接收发票" in hint
+    assert "credential_profile" in hint
+    assert "[默认]" in hint

@@ -15,6 +15,7 @@ class CredentialProfileIn(BaseModel):
     id: str = ""
     category: str = ""
     name: str = ""
+    description: str = ""
     config: dict[str, Any] = Field(default_factory=dict)
     source: str = "user"
     set_default: bool = False

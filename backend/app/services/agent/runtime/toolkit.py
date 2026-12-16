@@ -34,7 +34,10 @@ from app.services.access.security.db_policy import (
 from app.services.access.security.guard import _redact_obj
 from app.services.access.security.identity import merge_identity
 from app.services.access.tools.evaluate import async_tool_view
-from app.services.access.tools.tool_config import async_effective as async_tool_config
+from app.services.access.tools.tool_config import (
+    async_effective as async_tool_config,
+    async_list_profiles as async_list_tool_profiles,
+)
 
 
 def _allow_unsafe_tools() -> bool:
@@ -68,6 +71,26 @@ def _accessible_folders_text(folders: list[dict] | None) -> str:
         f"({item.get('access_label') or item.get('access')})：{item.get('path')}"
         for item in accessible
     )
+
+
+def _profile_hint(profiles: list[dict], default_profile_id: str = "") -> str:
+    """构建可供模型选择的凭证配置提示（名称/ID + 备注）。"""
+    if not profiles:
+        return "当前未保存自定义凭证配置，将使用系统默认或个人默认配置。"
+    lines = ["候选凭证配置（调用时传 credential_profile=配置名称或ID，不传则使用默认配置）："]
+    for item in profiles:
+        is_default = (
+            item.get("id") == default_profile_id
+            if default_profile_id
+            else bool(item.get("is_default"))
+        )
+        desc = str(item.get("description") or "").strip()
+        suffix = f"；备注：{desc}" if desc else ""
+        mark = " [默认]" if is_default else ""
+        lines.append(
+            f"- {item.get('name')}（ID: {item.get('id')}）{suffix}{mark}"
+        )
+    return "\n".join(lines)
 
 
 def _sandbox_tool_files(fn: Callable[..., Awaitable[Any]], write_roots: list[str],
@@ -187,22 +210,33 @@ def _scope_tool(
     functions: list[str] | None = None,
     param_hint: str = "",
     require_function: bool = True,
+    credential_hint: str = "",
 ) -> FunctionTool:
     """包装 scope 工具并注入服务端身份。
 
     同时兼容两种入口：``fn(data)`` 与 ``fn(**kwargs)``。
-    模型可见描述会带上可用 function、常用参数与失败提示，减少盲猜。
+    模型可见描述会带上可用 function、常用参数、凭证配置与失败提示，减少盲猜。
     """
     hints = [description]
     if functions:
         hints.append("可用 function：" + " / ".join(functions))
     if param_hint:
         hints.append(param_hint)
+    if credential_hint:
+        hints.append(credential_hint)
     if require_function:
         hints.append("必须传 function 字段；业务参数平铺在顶层，不要嵌套到 args 里。")
     hints_text = "\n".join(hints)
 
     properties: dict[str, Any] = {}
+    if credential_hint:
+        properties["credential_profile"] = {
+            "type": "string",
+            "description": (
+                "可选：选择本次工具调用使用的凭证配置名称或ID"
+                "（从工具描述中的候选凭证配置里选择；不传使用默认配置）"
+            ),
+        }
     if require_function:
         function_schema: dict[str, Any] = {
             "type": "string",
@@ -344,23 +378,77 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     embedding_profile_id = (
         str(credential_profiles.get("embedding") or "").strip() or None
     )
-    email_cfg = await async_tool_config(
-        {
-            "session": session,
-            "user_id": user.id,
-            "category": "email",
-            "profile_id": email_profile_id,
-        }
+    email_profiles = await async_list_tool_profiles(
+        {"session": session, "user_id": user.id, "category": "email"}
     )
-    email_runtime = {
-        "smtp_host": email_cfg.get("smtp_host") or "",
-        "smtp_port": email_cfg.get("smtp_port") or 465,
-        "imap_host": email_cfg.get("imap_host") or "",
-        "imap_port": email_cfg.get("imap_port") or 993,
-        "host_user": email_cfg.get("host_user") or "",
-        "password": email_cfg.get("password") or "",
-        "profile_name": email_cfg.get("from_name") or "Agent Scope",
-    }
+    db_profiles = await async_list_tool_profiles(
+        {"session": session, "user_id": user.id, "category": "db"}
+    )
+    embedding_profiles = await async_list_tool_profiles(
+        {"session": session, "user_id": user.id, "category": "embedding"}
+    )
+    email_hint = _profile_hint(email_profiles, email_profile_id or "")
+    db_hint = _profile_hint(db_profiles, db_profile_id or "")
+    embedding_hint = _profile_hint(embedding_profiles, embedding_profile_id or "")
+
+    def email_runtime_from(cfg: dict) -> dict:
+        return {
+            "smtp_host": cfg.get("smtp_host") or "",
+            "smtp_port": cfg.get("smtp_port") or 465,
+            "imap_host": cfg.get("imap_host") or "",
+            "imap_port": cfg.get("imap_port") or 993,
+            "host_user": cfg.get("host_user") or "",
+            "password": cfg.get("password") or "",
+            "profile_name": cfg.get("from_name") or "Agent Scope",
+        }
+
+    async def resolve_credential(category: str, selector: Any, bound_id: str | None):
+        """按模型选择的凭证配置名称/ID 解析连接配置；不允许跨用户。"""
+        from app.core.database import AsyncSessionLocal
+
+        raw = str(selector or "").strip()
+        async with AsyncSessionLocal() as tool_session:
+            profile_id = bound_id
+            if raw:
+                profiles = await async_list_tool_profiles(
+                    {
+                        "session": tool_session,
+                        "user_id": user.id,
+                        "category": category,
+                    }
+                )
+                match = next((item for item in profiles if item["id"] == raw), None)
+                if match is None:
+                    match = next(
+                        (item for item in profiles if item["name"] == raw), None
+                    )
+                if match is None:
+                    lowered = raw.lower()
+                    match = next(
+                        (
+                            item for item in profiles
+                            if str(item.get("name") or "").lower() == lowered
+                            or str(item.get("description") or "").lower() == lowered
+                        ),
+                        None,
+                    )
+                if match is None:
+                    names = "、".join(
+                        f"{item['name']}（{item.get('description') or ''}）"
+                        for item in profiles
+                    ) or "无"
+                    raise ValueError(
+                        f"凭证配置不存在：{raw}；可用配置：{names}"
+                    )
+                profile_id = match["id"]
+            return await async_tool_config(
+                {
+                    "session": tool_session,
+                    "user_id": user.id,
+                    "category": category,
+                    "profile_id": profile_id,
+                }
+            )
 
     enabled = {
         (group["name"], tool["name"])
@@ -450,29 +538,14 @@ async def async_build_toolkit(params: dict) -> Toolkit:
     )
 
     db_policy = await async_get_db_policy({"session": session})
-    db_cfg = await async_tool_config(
-        {
-            "session": session,
-            "user_id": user.id,
-            "category": "db",
-            "profile_id": db_profile_id,
-        }
-    )
-    server_db = {
-        key: db_cfg.get(key)
-        for key in ("db_type", "host", "port", "user", "password", "database", "path", "dir")
-        if db_cfg.get(key) not in (None, "", 0)
-    }
-    rag_embedding = None
-    try:
-        rag_embedding = await rag_service._embedding(
-            session, user.id, embedding_profile_id
-        )
-    except Exception:  # noqa: BLE001 - 未配置 embedding 时不阻断其它工具
-        rag_embedding = None
 
-    def build_db_data(kwargs: dict) -> dict:
+    def build_db_data(kwargs: dict, db_cfg: dict) -> dict:
         """合并数据库策略与用户连接配置。"""
+        server_db = {
+            key: db_cfg.get(key)
+            for key in ("db_type", "host", "port", "user", "password", "database", "path", "dir")
+            if db_cfg.get(key) not in (None, "", 0)
+        }
         model_cfg = sanitize_model_db_config(
             {"policy": db_policy, "db_config": kwargs.get("db_config") or {}}
         )
@@ -488,24 +561,58 @@ async def async_build_toolkit(params: dict) -> Toolkit:
 
     async def db_read(**kwargs):
         """数据库只读工具。"""
-        return await async_db_tools(build_db_data(kwargs))
+        data = dict(kwargs)
+        selector = data.pop("credential_profile", None) or data.pop(
+            "credential_profile_id", None
+        )
+        try:
+            cfg = await resolve_credential("db", selector, db_profile_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"code": 400, "data": None, "message": f"错误：{exc}"}
+        return await async_db_tools(build_db_data(data, cfg))
 
     async def db_write(**kwargs):
         """数据库写入工具：受统一开关控制，开启后转发至真实写工具。"""
         if not _allow_unsafe_tools():
             return {"code": 400, "data": None, "message": "暂不支持：数据库写入功能尚未开放"}
-        return await async_db_write_tools(build_db_data(kwargs))
+        data = dict(kwargs)
+        selector = data.pop("credential_profile", None) or data.pop(
+            "credential_profile_id", None
+        )
+        try:
+            cfg = await resolve_credential("db", selector, db_profile_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"code": 400, "data": None, "message": f"错误：{exc}"}
+        return await async_db_write_tools(build_db_data(data, cfg))
 
     async def rag_run(**kwargs):
         """知识库工具入口：写入、检索、删除、集合管理。"""
         data = dict(kwargs)
+        selector = data.pop("credential_profile", None) or data.pop(
+            "credential_profile_id", None
+        )
+        try:
+            emb_cfg = await resolve_credential("embedding", selector, embedding_profile_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"code": 400, "data": None, "message": f"错误：{exc}"}
         # 安全边界：RAG 存储目录与 Embedding 配置必须由服务端注入，
         # 不能接受模型传入的 rag_config / embedding，避免读写其它用户目录或 SSRF。
         data["rag_config"] = rag_service._rag_config(
             user.id, "default", user.tenant_id
         )
         data.pop("embedding_model", None)
-        if rag_embedding is not None:
+        provider = str(emb_cfg.get("provider") or "").strip()
+        model = str(emb_cfg.get("model") or "").strip()
+        if provider and model:
+            rag_embedding = {
+                "provider": provider,
+                "model": model,
+                "base_url": str(emb_cfg.get("base_url") or ""),
+                "api_key": str(emb_cfg.get("api_key") or ""),
+            }
+            dimensions = int(emb_cfg.get("dimensions") or 0)
+            if dimensions:
+                rag_embedding["dimensions"] = dimensions
             data["embedding"] = rag_embedding
         else:
             data.pop("embedding", None)
@@ -518,9 +625,16 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         return await async_sys_tools(kwargs)
 
     async def email_run(**kwargs):
-        """邮件工具入口。"""
+        """邮件工具入口：支持按 credential_profile 选择用户凭证配置。"""
         data = dict(kwargs)
-        data["email_config"] = email_runtime
+        selector = data.pop("credential_profile", None) or data.pop(
+            "credential_profile_id", None
+        )
+        try:
+            cfg = await resolve_credential("email", selector, email_profile_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"code": 400, "data": None, "message": f"错误：{exc}"}
+        data["email_config"] = email_runtime_from(cfg)
         return await async_email_tools(data)
 
     async def mcp_run(**kwargs):
@@ -571,6 +685,11 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         "a2a": {"async_a2a_tools": (async_a2a_tools, "A2A 伙伴调用")},
     }
 
+    credential_hints = {
+        "mail": email_hint,
+        "db": db_hint,
+        "rag": embedding_hint,
+    }
     for group_name, tools in registry.items():
         if not group_enabled.get(group_name):
             continue
@@ -584,6 +703,7 @@ async def async_build_toolkit(params: dict) -> Toolkit:
                         functions=meta.get("functions"),
                         param_hint=meta.get("param_hint", ""),
                         require_function=meta.get("require_function", True),
+                        credential_hint=credential_hints.get(group_name, ""),
                     )
                 )
         if built:

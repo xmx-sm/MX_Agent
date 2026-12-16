@@ -142,6 +142,7 @@ def _profile_public(row: ToolCredentialProfile, selected_id: str = "") -> dict:
         "id": row.id,
         "category": row.category,
         "name": row.name,
+        "description": row.description or "",
         "config": _mask(row.category, cfg),
         "source": row.source or "user",
         "is_default": bool(selected_id and row.id == selected_id),
@@ -273,6 +274,11 @@ async def async_save_profile(params: dict) -> dict:
         raise ApiError("凭证配置名称不能为空")
     if len(name) > 100:
         raise ApiError("凭证配置名称不能超过 100 个字符")
+    description = str(data.get("description") or "").strip()
+    if not description:
+        raise ApiError("凭证配置备注不能为空（供 AI 选择配置时识别用途）")
+    if len(description) > 500:
+        raise ApiError("凭证配置备注不能超过 500 个字符")
     row = None
     if data.get("id"):
         row = await _get_profile_row(session, user.id, data.get("id"))
@@ -298,6 +304,7 @@ async def async_save_profile(params: dict) -> dict:
         row = ToolCredentialProfile(user_id=user.id, category=category, name=name)
         session.add(row)
     row.name = name
+    row.description = description
     row.config_data = json.dumps(config, ensure_ascii=False)
     row.source = "ai" if str(data.get("source") or "") == "ai" else "user"
     await session.flush()

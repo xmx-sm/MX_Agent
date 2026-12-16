@@ -275,8 +275,8 @@
           <el-form-item label="快照名称">
             <el-input v-model="profileForm.name" placeholder="例如：配置1、配置2、合同抽取" maxlength="100" />
           </el-form-item>
-          <el-form-item label="说明">
-            <el-input v-model="profileForm.description" placeholder="用途说明（可选）" maxlength="500" />
+          <el-form-item label="备注">
+            <el-input v-model="profileForm.description" placeholder="备注（例如：配置1 用于合同抽取）" maxlength="500" />
           </el-form-item>
         </div>
         <p class="muted structured-tip">

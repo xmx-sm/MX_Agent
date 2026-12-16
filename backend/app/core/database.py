@@ -196,6 +196,12 @@ async def init_db() -> None:
             )
             await conn.execute(
                 text(
+                    "ALTER TABLE tool_credential_profiles ADD COLUMN IF NOT EXISTS "
+                    "description VARCHAR(500) NOT NULL DEFAULT ''"
+                )
+            )
+            await conn.execute(
+                text(
                     "ALTER TABLE user_subagents ADD COLUMN IF NOT EXISTS "
                     "model_profile_id VARCHAR(36) NOT NULL DEFAULT ''"
                 )

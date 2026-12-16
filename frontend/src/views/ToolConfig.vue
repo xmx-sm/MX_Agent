@@ -31,7 +31,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
                   :value="item.id"
                 />
               </el-select>
@@ -40,7 +40,14 @@
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
-                style="width: 190px"
+                style="width: 170px"
+              />
+              <el-input
+                v-if="!useDefault"
+                v-model="profileDescription"
+                placeholder="备注（供 AI 选择配置时参考）"
+                maxlength="500"
+                style="width: 240px"
               />
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
@@ -112,7 +119,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
                   :value="item.id"
                 />
               </el-select>
@@ -121,7 +128,14 @@
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
-                style="width: 190px"
+                style="width: 170px"
+              />
+              <el-input
+                v-if="!useDefault"
+                v-model="profileDescription"
+                placeholder="备注（供 AI 选择配置时参考）"
+                maxlength="500"
+                style="width: 240px"
               />
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
@@ -199,7 +213,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="`${item.name}（${profileSummary(item)}）`"
+                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
                   :value="item.id"
                 />
               </el-select>
@@ -208,7 +222,14 @@
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
-                style="width: 190px"
+                style="width: 170px"
+              />
+              <el-input
+                v-if="!useDefault"
+                v-model="profileDescription"
+                placeholder="备注（供 AI 选择配置时参考）"
+                maxlength="500"
+                style="width: 240px"
               />
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
@@ -315,6 +336,7 @@ const view = ref({ system: {}, user: {}, effective: {} })
 const profiles = ref([])
 const selectedProfileId = ref('')
 const profileName = ref('')
+const profileDescription = ref('')
 const workspace = ref({})
 const form = reactive({
   smtp_host: '',
@@ -365,6 +387,7 @@ async function load() {
     selectedProfileId.value = data.profile_id || ''
     const selected = profiles.value.find((item) => item.id === selectedProfileId.value)
     profileName.value = selected?.name || (data.use_default ? '' : `配置${profiles.value.length + 1}`)
+    profileDescription.value = selected?.description || ''
     if (useDefault.value) {
       Object.assign(form, data.system)
     } else if (selected) {
@@ -396,6 +419,7 @@ async function onProfileSelect(profileId) {
   useDefault.value = false
   selectedProfileId.value = profileId
   profileName.value = found.name
+  profileDescription.value = found.description || ''
   Object.assign(form, { ...view.value.system, ...(found.config || {}) })
   try {
     await api.put(`/agent/tool-config/${activeTab.value}`, {
@@ -413,6 +437,7 @@ function newProfile() {
   useDefault.value = false
   selectedProfileId.value = ''
   profileName.value = `配置${profiles.value.length + 1}`
+  profileDescription.value = ''
   const initial = { ...(view.value.system || {}) }
   initial.password = ''
   initial.api_key = ''
@@ -442,6 +467,10 @@ async function save() {
     ElMessage.warning('请填写凭证配置名称，例如 邮箱1 / 数据库1')
     return
   }
+  if (!useDefault.value && !String(profileDescription.value || '').trim()) {
+    ElMessage.warning('请填写凭证配置备注，AI 会据此选择合适的配置')
+    return
+  }
   saving.value = true
   try {
     if (useDefault.value) {
@@ -452,6 +481,7 @@ async function save() {
         id: selectedProfileId.value || '',
         category: activeTab.value,
         name: String(profileName.value || '').trim(),
+        description: String(profileDescription.value || '').trim(),
         config: { ...form },
         set_default: true
       })
