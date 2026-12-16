@@ -47,6 +47,8 @@ class UserAgentConfigIn(BaseModel):
     structured_output_enabled: bool | None = None
     structured_output_fields: list[dict] | None = None
     structured_output_profile_id: str | None = None
+    generation_configured: bool | None = None
+    thinking_configured: bool | None = None
 
 
 class StructuredProfileIn(BaseModel):

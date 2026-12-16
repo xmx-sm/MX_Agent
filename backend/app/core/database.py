@@ -179,6 +179,8 @@ async def init_db() -> None:
                 ("structured_output_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
                 ("structured_output_fields", "TEXT NOT NULL DEFAULT '[]'"),
                 ("structured_output_profile_id", "VARCHAR(36) NOT NULL DEFAULT ''"),
+                ("generation_configured", "BOOLEAN NOT NULL DEFAULT FALSE"),
+                ("thinking_configured", "BOOLEAN NOT NULL DEFAULT FALSE"),
             ):
                 await conn.execute(
                     text(

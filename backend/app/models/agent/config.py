@@ -34,6 +34,8 @@ class UserAgentConfig(Base):
     system_prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
     memory_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     memory_configured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    generation_configured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    thinking_configured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     structured_output_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     structured_output_fields: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     structured_output_profile_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")

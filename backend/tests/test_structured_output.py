@@ -487,3 +487,80 @@ def test_structured_output_profiles_and_key_binding(client):
 
     client.delete(f"/api/admin/users/{user_id}", headers=admin)
     client.delete(f"/api/admin/users/{other_id}", headers=admin)
+
+
+def test_system_default_can_override_personal_behavior(client):
+    admin = _admin_headers(client)
+    user_id, headers = _create_user(client, admin)
+
+    saved = client.put(
+        "/api/agent/config",
+        headers=headers,
+        json={
+            "use_system_default": True,
+            "system_prompt": "我的个人提示词",
+            "memory_enabled": True,
+            "generation_configured": True,
+            "temperature": 0.2,
+            "max_tokens": 512,
+            "context_window": 2048,
+            "stream": False,
+            "thinking_configured": True,
+            "think": False,
+            "thinking_budget": 0,
+            "reasoning_effort": "low",
+            "structured_output_enabled": False,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    data = saved.json()["data"]
+    eff = data["effective"]
+    assert data["user"]["generation_configured"] is True
+    assert data["user"]["thinking_configured"] is True
+    assert eff["system_prompt"] == "我的个人提示词"
+    assert eff["memory_enabled"] is True
+    assert eff["temperature"] == 0.2
+    assert eff["max_tokens"] == 512
+    assert eff["context_window"] == 2048
+    assert eff["stream"] is False
+    assert eff["think"] is False
+    assert eff["thinking_budget"] == 0
+    assert eff["reasoning_effort"] == "low"
+    # 模型仍来自系统默认
+    assert data["source"] == "system"
+    assert eff["model"] == data["system"]["model"]
+
+    # 关闭个人生成/思考覆盖并清空个人提示词，回退系统默认
+    saved2 = client.put(
+        "/api/agent/config",
+        headers=headers,
+        json={
+            "use_system_default": True,
+            "system_prompt": "",
+            "memory_enabled": False,
+            "generation_configured": False,
+            "thinking_configured": False,
+        },
+    )
+    assert saved2.status_code == 200, saved2.text
+    data2 = saved2.json()["data"]
+    eff2 = data2["effective"]
+    sys2 = data2["system"]
+    assert eff2["system_prompt"] == sys2["system_prompt"]
+    assert eff2["memory_enabled"] is False
+    assert eff2["temperature"] == sys2["temperature"]
+    assert eff2["max_tokens"] == sys2["max_tokens"]
+    assert eff2["context_window"] == sys2["context_window"]
+    assert eff2["think"] == sys2["think"]
+    assert eff2["thinking_budget"] == sys2["thinking_budget"]
+    assert eff2["reasoning_effort"] == sys2["reasoning_effort"]
+
+    # 恢复默认也会清空个人提示词与覆盖开关
+    reset = client.delete("/api/agent/config", headers=headers)
+    assert reset.status_code == 200
+    rdata = reset.json()["data"]["user"]
+    assert rdata["system_prompt"] == ""
+    assert rdata["generation_configured"] is False
+    assert rdata["thinking_configured"] is False
+
+    client.delete(f"/api/admin/users/{user_id}", headers=admin)

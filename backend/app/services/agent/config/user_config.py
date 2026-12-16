@@ -53,6 +53,8 @@ async def async_system_defaults(params: dict) -> dict[str, Any]:
         "structured_output_enabled": False,
         "structured_output_fields": [],
         "structured_output_profile_id": "",
+        "generation_configured": False,
+        "thinking_configured": False,
         "system_prompt": await get("ai.system_prompt", ""),
     }
 
@@ -117,6 +119,19 @@ async def async_effective(params: dict) -> dict[str, Any]:
             cfg["structured_output_enabled"] = bool(row.structured_output_enabled)
             cfg["structured_output_fields"] = _load_fields(row.structured_output_fields)
             cfg["structured_output_profile_id"] = row.structured_output_profile_id or ""
+            cfg["generation_configured"] = bool(row.generation_configured)
+            cfg["thinking_configured"] = bool(row.thinking_configured)
+            if row.generation_configured:
+                cfg["temperature"] = row.temperature
+                cfg["max_tokens"] = row.max_tokens
+                cfg["context_window"] = row.context_window
+                cfg["stream"] = row.stream
+            if row.thinking_configured:
+                cfg["think"] = bool(row.think)
+                cfg["thinking_budget"] = int(row.thinking_budget or 0)
+                cfg["reasoning_effort"] = row.reasoning_effort or "medium"
+            if row.system_prompt:
+                cfg["system_prompt"] = row.system_prompt
         return await _apply_profile(session, user, cfg) if apply_profile else cfg
     cfg = {
         "provider": row.provider or system["provider"],
@@ -134,6 +149,8 @@ async def async_effective(params: dict) -> dict[str, Any]:
         "structured_output_enabled": bool(row.structured_output_enabled),
         "structured_output_fields": _load_fields(row.structured_output_fields),
         "structured_output_profile_id": row.structured_output_profile_id or "",
+        "generation_configured": bool(row.generation_configured),
+        "thinking_configured": bool(row.thinking_configured),
         "system_prompt": row.system_prompt or system["system_prompt"],
         "source": "user",
     }
@@ -176,6 +193,8 @@ async def async_view(params: dict) -> dict[str, Any]:
         "structured_output_profile_id": (
             row.structured_output_profile_id if row is not None else ""
         ),
+        "generation_configured": bool(row.generation_configured) if row is not None else False,
+        "thinking_configured": bool(row.thinking_configured) if row is not None else False,
         "system_prompt": row.system_prompt if row else "",
     }
     return {
@@ -234,6 +253,34 @@ async def async_save(params: dict) -> dict[str, Any]:
                 raise ApiError("启用结构化输出时至少需要配置输出字段（临时字段或快照字段）")
         elif not stored_fields:
             raise ApiError("启用结构化输出时至少需要配置一个字段")
+
+    # 个人行为配置：生成参数 / 思考设置 / 系统提示词，独立于是否跟随系统默认模型
+    if "system_prompt" in data:
+        row.system_prompt = str(data.get("system_prompt") or "")
+    if data.get("generation_configured") is not None:
+        row.generation_configured = bool(data.get("generation_configured"))
+    elif not use_default:
+        row.generation_configured = True
+    if data.get("thinking_configured") is not None:
+        row.thinking_configured = bool(data.get("thinking_configured"))
+    elif not use_default:
+        row.thinking_configured = True
+    if not use_default or row.generation_configured:
+        if "temperature" in data:
+            row.temperature = float(data.get("temperature", 0.7) or 0.7)
+        if "max_tokens" in data:
+            row.max_tokens = int(data.get("max_tokens", 4096) or 4096)
+        if "context_window" in data:
+            row.context_window = int(data.get("context_window", 131072) or 131072)
+        if "stream" in data:
+            row.stream = bool(data.get("stream", True))
+    if not use_default or row.thinking_configured:
+        if "think" in data:
+            row.think = bool(data.get("think", False))
+        if "thinking_budget" in data:
+            row.thinking_budget = int(data.get("thinking_budget", 0) or 0)
+        if "reasoning_effort" in data:
+            row.reasoning_effort = str(data.get("reasoning_effort") or "medium")
     if not use_default:
         api_key = str(data.get("api_key") or "")
         if api_key == SENTINEL:
@@ -246,14 +293,6 @@ async def async_save(params: dict) -> dict[str, Any]:
         row.base_url = str(data.get("base_url") or "").strip()
         row.api_key = api_key
         row.model = str(data.get("model") or "").strip()
-        row.temperature = float(data.get("temperature", 0.7) or 0.7)
-        row.max_tokens = int(data.get("max_tokens", 4096) or 4096)
-        row.context_window = int(data.get("context_window", 131072) or 131072)
-        row.stream = bool(data.get("stream", True))
-        row.think = bool(data.get("think", False))
-        row.thinking_budget = int(data.get("thinking_budget", 0) or 0)
-        row.reasoning_effort = str(data.get("reasoning_effort") or "medium")
-        row.system_prompt = str(data.get("system_prompt") or "")
     row.source = "ai" if str(data.get("source") or "") == "ai" else "user"
     await session.commit()
     return await async_view({"session": session, "user": user})
@@ -270,6 +309,9 @@ async def async_reset(params: dict) -> dict[str, Any]:
     if row is not None:
         row.use_system_default = True
         row.memory_configured = False
+        row.generation_configured = False
+        row.thinking_configured = False
+        row.system_prompt = ""
         row.structured_output_enabled = False
         row.structured_output_fields = "[]"
         row.structured_output_profile_id = ""

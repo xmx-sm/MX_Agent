@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <h2 class="page-title">Agent 设置</h2>
-    <p class="page-desc">默认跟随系统 Agent 配置；也可以为自己的账号单独设置模型与提示词</p>
+    <p class="page-desc">可跟随系统默认模型或自定义模型；提示词、长期记忆、思考设置、生成参数与结构化输出均可个人独立配置</p>
 
     <div class="panel" v-loading="loading">
       <el-alert
@@ -30,7 +30,7 @@
         </div>
       </div>
 
-      <el-collapse v-else v-model="openSections" class="settings-collapse">
+      <el-collapse v-if="!useDefault" v-model="openSections" class="settings-collapse">
         <el-collapse-item title="模型服务" name="model">
           <div class="form-grid">
             <el-form-item label="模型厂商">
@@ -55,34 +55,44 @@
             </el-form-item>
           </div>
         </el-collapse-item>
+      </el-collapse>
 
+      <el-collapse v-model="personalSections" class="settings-collapse personal-collapse">
         <el-collapse-item title="生成参数" name="generation">
+          <el-form-item v-if="useDefault" label="覆盖系统默认生成参数">
+            <el-switch v-model="form.generation_configured" />
+            <span class="muted inline-tip">不开启则跟随系统默认；开启后可自定义温度、最大输出、上下文与流式输出。</span>
+          </el-form-item>
           <div class="form-grid">
             <el-form-item label="温度">
-              <el-input-number v-model="form.temperature" :min="0" :max="2" :step="0.1" :precision="2" />
+              <el-input-number v-model="form.temperature" :disabled="useDefault && !form.generation_configured" :min="0" :max="2" :step="0.1" :precision="2" />
             </el-form-item>
             <el-form-item label="最大输出 tokens">
-              <el-input-number v-model="form.max_tokens" :min="64" :step="256" />
+              <el-input-number v-model="form.max_tokens" :disabled="useDefault && !form.generation_configured" :min="64" :step="256" />
             </el-form-item>
             <el-form-item label="上下文窗口">
-              <el-input-number v-model="form.context_window" :min="1024" :step="1024" />
+              <el-input-number v-model="form.context_window" :disabled="useDefault && !form.generation_configured" :min="1024" :step="1024" />
             </el-form-item>
             <el-form-item label="流式输出">
-              <el-switch v-model="form.stream" />
+              <el-switch v-model="form.stream" :disabled="useDefault && !form.generation_configured" />
             </el-form-item>
           </div>
         </el-collapse-item>
 
         <el-collapse-item title="思考设置" name="thinking">
+          <el-form-item v-if="useDefault" label="覆盖系统默认思考设置">
+            <el-switch v-model="form.thinking_configured" />
+            <span class="muted inline-tip">即使系统默认开启思考，也可单独开启此项并关闭思考模式。</span>
+          </el-form-item>
           <div class="form-grid">
             <el-form-item label="思考模式">
-              <el-switch v-model="form.think" />
+              <el-switch v-model="form.think" :disabled="useDefault && !form.thinking_configured" />
             </el-form-item>
             <el-form-item label="思考预算 tokens">
-              <el-input-number v-model="form.thinking_budget" :min="0" :step="256" />
+              <el-input-number v-model="form.thinking_budget" :disabled="useDefault && !form.thinking_configured" :min="0" :step="256" />
             </el-form-item>
             <el-form-item label="思考强度">
-              <el-select v-model="form.reasoning_effort" style="width: 100%">
+              <el-select v-model="form.reasoning_effort" :disabled="useDefault && !form.thinking_configured" style="width: 100%">
                 <el-option label="低" value="low" />
                 <el-option label="中" value="medium" />
                 <el-option label="高" value="high" />
@@ -95,11 +105,11 @@
           <el-form-item label="启用本地文件记忆">
             <el-switch v-model="form.memory_enabled" />
           </el-form-item>
-          <p class="muted">记忆保存在用户 Agent 目录下的 memory 文件夹，跨会话生效。</p>
+          <p class="muted">记忆保存在用户 Agent 目录下的 memory 文件夹，跨会话生效；与是否跟随系统模型无关。</p>
         </el-collapse-item>
 
         <el-collapse-item title="系统提示词" name="prompt">
-          <el-input v-model="form.system_prompt" type="textarea" :rows="6" placeholder="留空使用系统默认提示词" />
+          <el-input v-model="form.system_prompt" type="textarea" :rows="6" placeholder="留空使用系统默认提示词；填写后即使跟随系统模型也使用你的个人提示词" />
         </el-collapse-item>
       </el-collapse>
 
@@ -396,7 +406,8 @@ const fetching = ref(false)
 const testing = ref(false)
 const testResult = ref(null)
 const useDefault = ref(true)
-const openSections = ref(['model', 'generation'])
+const openSections = ref(['model'])
+const personalSections = ref(['generation', 'thinking', 'memory', 'prompt'])
 const view = ref({ system: {}, user: {}, effective: {} })
 const providers = ref([])
 const models = ref([])
@@ -413,6 +424,8 @@ const form = reactive({
   thinking_budget: 0,
   reasoning_effort: 'medium',
   memory_enabled: false,
+  generation_configured: false,
+  thinking_configured: false,
   structured_output_enabled: false,
   structured_output_fields: [],
   structured_output_profile_id: '',
@@ -700,18 +713,37 @@ async function load() {
     ])
     view.value = config
     useDefault.value = config.use_system_default
+    const followsSystem = Boolean(config.use_system_default)
+    const genConfigured = Boolean(config.user.generation_configured)
+    const thinkConfigured = Boolean(config.user.thinking_configured)
     Object.assign(form, {
       provider: config.user.provider || config.system.provider || 'openai-compatible',
       base_url: config.user.base_url || '',
       api_key: config.user.api_key || '',
       model: config.user.model || '',
-      temperature: config.user.temperature ?? config.system.temperature ?? 0.7,
-      max_tokens: config.user.max_tokens ?? config.system.max_tokens ?? 4096,
-      context_window: config.user.context_window ?? config.system.context_window ?? 131072,
-      stream: config.user.stream ?? config.system.stream ?? true,
-      think: config.user.think ?? config.system.think ?? false,
-      thinking_budget: config.user.thinking_budget ?? config.system.thinking_budget ?? 0,
-      reasoning_effort: config.user.reasoning_effort || config.system.reasoning_effort || 'medium',
+      generation_configured: genConfigured,
+      thinking_configured: thinkConfigured,
+      temperature: followsSystem && !genConfigured
+        ? (config.system.temperature ?? 0.7)
+        : (config.user.temperature ?? config.system.temperature ?? 0.7),
+      max_tokens: followsSystem && !genConfigured
+        ? (config.system.max_tokens ?? 4096)
+        : (config.user.max_tokens ?? config.system.max_tokens ?? 4096),
+      context_window: followsSystem && !genConfigured
+        ? (config.system.context_window ?? 131072)
+        : (config.user.context_window ?? config.system.context_window ?? 131072),
+      stream: followsSystem && !genConfigured
+        ? (config.system.stream ?? true)
+        : (config.user.stream ?? config.system.stream ?? true),
+      think: followsSystem && !thinkConfigured
+        ? (config.system.think ?? false)
+        : (config.user.think ?? config.system.think ?? false),
+      thinking_budget: followsSystem && !thinkConfigured
+        ? (config.system.thinking_budget ?? 0)
+        : (config.user.thinking_budget ?? config.system.thinking_budget ?? 0),
+      reasoning_effort: followsSystem && !thinkConfigured
+        ? (config.system.reasoning_effort || 'medium')
+        : (config.user.reasoning_effort || config.system.reasoning_effort || 'medium'),
       memory_enabled: config.user.memory_enabled ?? config.system.memory_enabled ?? false,
       structured_output_enabled:
         config.user.structured_output_enabled ?? config.effective?.structured_output_enabled ?? false,
@@ -781,6 +813,8 @@ async function save() {
     }))
     const data = await api.put('/agent/config', {
       ...form,
+      generation_configured: useDefault.value ? Boolean(form.generation_configured) : true,
+      thinking_configured: useDefault.value ? Boolean(form.thinking_configured) : true,
       structured_output_fields: fields,
       use_system_default: useDefault.value
     })
@@ -959,6 +993,15 @@ onMounted(() => {
   border: 1px solid var(--app-border);
   border-radius: 12px;
   overflow: hidden;
+}
+
+.personal-collapse {
+  margin-top: 14px;
+}
+
+.inline-tip {
+  font-size: 12px;
+  margin-left: 10px;
 }
 
 .settings-collapse :deep(.el-collapse-item__header) {
