@@ -1,3 +1,4 @@
+agentscope>=2.0.12
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pydantic>=2.7.0
@@ -10,6 +11,10 @@ python-dotenv>=1.0.0
 psutil>=5.9.0
 redis>=5.0.0
 python-multipart>=0.0.9
-# 可选：标准 A2A（Agent Card + JSON-RPC）。需要时安装：
-#   uv pip install --python .venv/bin/python -r backend/requirements-a2a.txt
-# 不安装时仅标准 A2A 不可用，A2A Lite 与其它功能不受影响。
+httpx>=0.27.0
+aiofiles>=24.1.0
+aioimaplib>=2.0.0
+aiosmtplib>=5.0.0
+numpy>=1.26.0
+pypdf>=4.0.0
+beautifulsoup4>=4.12.0

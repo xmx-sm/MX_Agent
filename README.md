@@ -86,6 +86,16 @@ cd backend && ../.venv/bin/python run.py        # http://127.0.0.1:8000  Swagger
 cd frontend && npm run dev                      # http://127.0.0.1:5182/agent_scope/
 ```
 
+Docker 与 CI：
+
+```bash
+docker build -t agent-scope:latest .
+.venv/bin/python -m pytest -q                   # 含 scope/ 工具层契约测试
+cd backend && ../.venv/bin/python scripts/check_service_contract.py
+```
+
+依赖声明见 `pyproject.toml` / `backend/requirements*.txt`，CI 流水线见 `.github/workflows/ci.yml`，详细说明见 [部署与CI.md](backend/doc/部署与CI.md)。
+
 生产构建与 Nginx 部署：
 
 ```bash
@@ -163,6 +173,7 @@ git grep -nIE 'sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY
 | 后端总入口 | [backend/doc/README.md](backend/doc/README.md) |
 | 后端目录 | [项目结构.md](backend/doc/项目结构.md) |
 | 后端接口 | [接口说明.md](backend/doc/接口说明.md) |
+| 部署与 CI | [部署与CI.md](backend/doc/部署与CI.md) |
 | 服务参数 | [参数说明.md](backend/doc/参数说明.md) |
 | 全部服务函数 | [服务函数索引.md](backend/doc/服务函数索引.md) |
 | 数据库 | [数据库说明.md](backend/doc/数据库说明.md) |

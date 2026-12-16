@@ -23,6 +23,7 @@
 | [安全与权限.md](./安全与权限.md) | 改权限 / 安全策略前 | IAM 分级、有效权限、Agent 防注入、输出脱敏、安全边界 |
 | [安全测试报告.md](./安全测试报告.md) | 安全回归 / 上线前 | 参数错误、跨用户隔离、越狱拦截、SSRF、路径穿越、SQL 注入、文件访问沙箱、越权提示、逐次确认与权限决策审计测试结果 |
 | [全接口深度测试报告.md](./全接口深度测试报告.md) | 发布前全量回归 | 211 路由正/负向遍历（未登录、无效 Token、缺必填、类型错误、非法 JSON、不存在路径）+ 跨接口权限联动场景 + 全量 pytest 回归 |
+| [部署与CI.md](./部署与CI.md) | 打包 / 发布 / 流水线 | pyproject 与依赖声明、Dockerfile 多阶段构建、GitHub Actions CI、契约检查命令 |
 | [踩坑记录.md](./踩坑记录.md) | 报错时 / 重构前 | 本项目实际踩过的坑、误诊与修复依据 |
 | [开发记录.md](./开发记录.md) | 了解进度 | 版本进度、设计决策、已知限制 |
 
@@ -54,12 +55,19 @@ cd backend
 ../.venv/bin/python scripts/generate_service_index.py
 ```
 
-自动化测试（使用隔离 SQLite，不访问业务数据库；当前 49 passed）：
+自动化测试（使用隔离 SQLite，不访问业务数据库；当前 66 passed，含 scope/ 工具层契约测试）：
 
 ```bash
 uv pip install --python .venv/bin/python -r backend/requirements-dev.txt
+# 从仓库根目录运行（读取 pyproject.toml 的 testpaths / pythonpath）
+.venv/bin/python -m pytest -q
+```
+
+服务层字典键契约检查：
+
+```bash
 cd backend
-../.venv/bin/python -m pytest -q
+../.venv/bin/python scripts/check_service_contract.py
 ```
 
 安全专题回归：

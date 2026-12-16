@@ -1,0 +1,68 @@
+# 部署与 CI
+
+## 一、依赖声明
+
+- 根目录 `pyproject.toml`：项目元数据、运行依赖、可选依赖（`dev` / `a2a`）与 pytest 配置（`testpaths=backend/tests`、`pythonpath=backend .`）。
+- `backend/requirements.txt`：与 `pyproject.toml` 运行依赖保持同步，供 Docker 与已有部署脚本使用。
+- `backend/requirements-dev.txt`：`-r requirements.txt` + `pytest` + `aiosqlite`。
+- `backend/requirements-a2a.txt`：可选标准 A2A SDK（`a2a-sdk>=1.1.1`）。
+
+本地安装：
+
+```bash
+uv pip install --python .venv/bin/python -r backend/requirements-dev.txt
+```
+
+## 二、契约检查与测试
+
+```bash
+cd backend
+
+# 服务层契约：公开入口只接收 params 字典，字典键必须为字符串字面量
+../.venv/bin/python scripts/check_service_contract.py
+
+# 全量自动化测试（含 scope/ 工具层契约测试 backend/tests/test_scope_tools_contract.py）
+cd ..
+.venv/bin/python -m pytest -q
+```
+
+说明：
+
+- `check_service_contract.py` 不再要求每个函数写 docstring，改为用 AST 检查：
+  - 顶层公开服务入口只接收 `params`；
+  - `params["key"]`、`params.get("key")`、`params.pop("key")`、`"key" in params` 的键必须是字符串字面量。
+  - 纯路径/辅助/进程入口在脚本内显式白名单声明。
+- `scope/` 工具层契约测试覆盖：非字典入参、缺失/未知 `function`、统一 `{code,data,message}` 信封、工具分支清单与声明一致、`scope.main.async_dispatch` 分发契约、网路文件闸门信封。
+
+## 三、Docker
+
+根目录 `Dockerfile` 为多阶段构建：
+
+1. `node:20-alpine` 构建前端（默认 `VITE_BASE=/agent_scope/`、`VITE_API_BASE=/agent_scope/api`，可用 `--build-arg` 覆盖）。
+2. `python:3.12-slim` 安装 `backend/requirements.txt`、复制 `backend/` 与 `scope/`、复制前端 `dist` 到 `/app/frontend/dist`。
+3. 非 root 用户运行，暴露 `8000`，健康检查 `GET /api/health`，`/app/backend/uploads` 为持久化卷。
+
+```bash
+docker build -t agent-scope:latest .
+docker run -d --name agent-scope \
+  -p 8000:8000 \
+  -e DATABASE_URL='postgresql+asyncpg://user:pass@host:5432/agent_scope' \
+  -e REDIS_HOST=host -e REDIS_PORT=6379 \
+  -e JWT_SECRET='replace-with-long-random-secret' \
+  -e AGENT_SCOPE_ALLOW_INTERNAL_URLS=false \
+  -e AGENT_SCOPE_ALLOW_UNSAFE_TOOLS=false \
+  -v agent_scope_uploads:/app/backend/uploads \
+  agent-scope:latest
+```
+
+> 生产部署请同时放置 Nginx（见 `deploy/nginx/agent_scope.conf`）并配置 HTTPS、强密码与 `DB_APP_URL`（启用 RLS 强制）。
+
+## 四、GitHub Actions CI
+
+`.github/workflows/ci.yml` 在 push 到 `master` / `main` 与 PR 时运行：
+
+| Job | 内容 |
+|---|---|
+| `backend` | Python 3.12；安装 `backend/requirements-dev.txt`；运行 `scripts/check_service_contract.py`；运行 `pytest -q`（含全接口守护测试与 scope 工具契约测试） |
+| `frontend` | Node 20；`npm install`；`npm run build` |
+| `docker` | 依赖 backend/frontend 通过；`docker/build-push-action` 构建镜像（不推送），验证 Dockerfile 可用 |
