@@ -565,18 +565,36 @@ def test_tenant_departments_members_and_bots(client, admin):
 
 
 def test_reasoning_effort_maps_to_provider_supported_values():
+    from typing import get_args
+
     from agentscope.model import DeepSeekChatModel
 
     from scope.llm._factory import _build_parameters
 
+    def _literal_values(annotation):
+        values = []
+        for arg in get_args(annotation):
+            if isinstance(arg, str):
+                values.append(arg)
+            else:
+                values.extend(_literal_values(arg))
+        return values
+
+    field = DeepSeekChatModel.Parameters.model_fields["reasoning_effort"]
+    allowed = _literal_values(getattr(field, "annotation", None))
+    assert allowed, "DeepSeekChatModel 应声明 reasoning_effort 可选值"
+
     medium = _build_parameters(
         DeepSeekChatModel, "deepseek", {"think": False, "reasoning_effort": "medium"}
     )
-    assert medium.reasoning_effort == "high"
+    assert medium.reasoning_effort in allowed
+    # 旧版仅支持 high/max；新版若支持 medium 则保留 middle 档
+    assert medium.reasoning_effort == ("medium" if "medium" in allowed else "high")
     xhigh = _build_parameters(
         DeepSeekChatModel, "deepseek", {"think": False, "reasoning_effort": "xhigh"}
     )
-    assert xhigh.reasoning_effort == "max"
+    assert xhigh.reasoning_effort in allowed
+    assert xhigh.reasoning_effort == ("xhigh" if "xhigh" in allowed else "max")
 
 
 def test_personal_storage_paths_unified_under_tenant(client, admin):
