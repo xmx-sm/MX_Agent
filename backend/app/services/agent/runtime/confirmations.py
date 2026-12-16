@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import AsyncSessionLocal
 from app.core.deps import ApiError
+from app.core.tools import TOOL_GROUPS
 from app.models import (
     AgentConversation,
     AgentToolConfirmation,
@@ -155,10 +156,26 @@ async def async_chat_permission_config(params: dict) -> dict[str, Any]:
         for tool in group.get("tools", []):
             if tool.get("require_approval") and tool.get("enabled", True):
                 policy[str(tool["name"])] = "ask"
+    # 把 ask 工具写入框架 PermissionContext.ask_rules：
+    # 否则 Read/Glob/Grep 等 is_read_only=True 的内置工具会走只读快速放行，
+    # 永远不产生 RequireUserConfirmEvent，导致“需审批”看起来是假的。
+    group_tools = {
+        group["name"]: [tool["name"] for tool in group["tools"]]
+        for group in TOOL_GROUPS
+    }
+    ask_tool_names: set[str] = set()
+    for key, decision in policy.items():
+        if key == "default" or decision != "ask":
+            continue
+        if key in group_tools:
+            ask_tool_names.update(group_tools[key])
+        else:
+            ask_tool_names.add(key)
     tenant_key = _tenant_key(user.tenant_id)
     permission_config = {
         "enabled": True,
         "mode": "default",
+        "ask": {name: [None] for name in sorted(ask_tool_names)},
         "sqlite": {
             "enabled": True,
             "path": permission_db_path(user.tenant_id),

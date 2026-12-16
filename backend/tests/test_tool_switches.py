@@ -216,6 +216,65 @@ def test_available_and_require_approval_are_independent(client):
     assert forbidden.status_code == 403
 
 
+def test_require_approval_produces_confirmation_even_for_readonly_tools(client):
+    """需审批工具必须触发框架 RequireUserConfirmEvent（含 Read 等只读工具）。"""
+    admin = _admin_headers(client)
+    user_id, user_headers = _create_user(client, admin)
+    conv = client.post(
+        "/api/agent/conversations", headers=user_headers, json={"title": "confirm"}
+    ).json()["data"]["id"]
+
+    # 对基础只读工具 Read 开启需审批
+    marked = client.post(
+        f"/api/admin/users/{user_id}/tools/approval-required",
+        headers=admin,
+        json={"group": "basic", "tool": "Read", "require_approval": True},
+    )
+    assert marked.status_code == 200, marked.text
+    view = client.get(f"/api/admin/users/{user_id}/tools", headers=admin).json()["data"]
+    tool = _tool(view, "basic", "Read")
+    assert tool["require_approval"] is True and tool["enabled"] is True
+
+    import asyncio
+
+    from app.services.agent.runtime.confirmations import async_chat_permission_config
+    from scope.permission.bundle import async_build_permission_bundle
+
+    async def scenario():
+        from agentscope.permission import PermissionBehavior, PermissionEngine
+        from agentscope.tool import FunctionTool
+
+        from app.core.database import AsyncSessionLocal
+        from app.models import User
+
+        async with AsyncSessionLocal() as session:
+            user = await session.get(User, user_id)
+            cfg = await async_chat_permission_config(
+                {"session": session, "user": user, "conversation_id": conv}
+            )
+        assert cfg["tool_approval"].get("Read") == "ask"
+        assert "Read" in cfg["permission"]["ask"]
+        bundle = await async_build_permission_bundle(cfg["permission"])
+
+        async def read_call(**kwargs):
+            """readonly dummy"""
+            return {"code": 200}
+
+        tool = FunctionTool(
+            read_call,
+            name="Read",
+            description="readonly",
+            input_schema={"type": "object", "properties": {}},
+            is_read_only=True,
+        )
+        decision = await PermissionEngine(
+            bundle["permission_context"]
+        ).check_permission(tool, {})
+        assert decision.behavior == PermissionBehavior.ASK
+
+    asyncio.run(scenario())
+
+
 def test_default_policy_supports_approval_switch(client):
     admin = _admin_headers(client)
     original = client.get("/api/admin/tool-policy", headers=admin).json()["data"]
