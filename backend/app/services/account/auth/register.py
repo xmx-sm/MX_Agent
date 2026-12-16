@@ -83,7 +83,9 @@ async def async_register(params: dict) -> dict:
         email=email,
         phone=phone,
         password_hash=identity.password_hash,
-        role="super_admin",
+        # 自助注册只创建新租户的公司管理员，绝不授予平台超级管理员；
+        # 租户内更高权限仍需由平台超管在后台分配。
+        role="admin",
         is_platform_admin=False,
         tenant_id=tenant.id,
         is_active=True,

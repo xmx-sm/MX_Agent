@@ -129,7 +129,7 @@ nginx -t && systemctl reload nginx              # http://127.0.0.1:5080/agent_sc
 ## 部署形态
 
 - **私有化（单机多 worker）**：SSE 生成态与并发名额落 Redis 共享（跨 worker 续传），启动迁移用 advisory lock 串行化。gunicorn/uvicorn 多 worker + Nginx + Redis + 共享磁盘即可。
-- **B2B 多租户 SaaS**：`tenants` + 租户内表 `tenant_id` + PostgreSQL RLS 硬隔离；JWT 携带租户，会话工厂按上下文设 GUC，`before_insert` 自动盖章。平台超管跨租户运营，租户内 super_admin/admin/user 管理本组织；注册即自助开户建租户。
+- **B2B 多租户 SaaS**：`tenants` + 租户内表 `tenant_id` + PostgreSQL RLS 硬隔离；JWT 携带租户，会话工厂按上下文设 GUC，`before_insert` 自动盖章。平台超管跨租户运营，租户内 super_admin/admin/user 管理本组织；注册即自助开户建租户（注册者为新租户公司管理员，非平台超管）。
   - **关键**：RLS 对超级用户无效，运行时须用非超级用户角色（`DB_APP_URL`），迁移用 owner（`DATABASE_URL`）。
   - 跨机多实例需共享存储（对象存储 / NFS）；详见 [数据库说明](backend/doc/数据库说明.md)。
 

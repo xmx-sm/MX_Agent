@@ -117,9 +117,20 @@ def test_register_returns_usable_refresh_session(client):
     assert response.status_code == 200
     data = response.json()["data"]
     tokens = data["tokens"]
+    # 自助注册只获得新租户公司管理员，不能成为平台超级管理员
+    assert data["user"]["role"] == "admin"
+    assert data["user"]["is_platform_admin"] is False
     try:
         me = client.get("/api/auth/me", headers=auth_headers(tokens))
         assert me.status_code == 200
+        # 平台超管接口不可访问
+        assert client.get(
+            "/api/admin/users", headers=auth_headers(tokens)
+        ).status_code == 403
+        # 自己租户的公司配置可管理
+        assert client.get(
+            "/api/tenant/configs", headers=auth_headers(tokens)
+        ).status_code == 200
         refresh = client.post(
             "/api/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
         )
