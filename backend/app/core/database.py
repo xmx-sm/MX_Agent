@@ -129,6 +129,12 @@ async def init_db() -> None:
             )
             await conn.execute(
                 text(
+                    "ALTER TABLE user_tool_permissions ADD COLUMN IF NOT EXISTS "
+                    "approval_sources TEXT NOT NULL DEFAULT '{}'"
+                )
+            )
+            await conn.execute(
+                text(
                     "ALTER TABLE user_agent_configs ADD COLUMN IF NOT EXISTS "
                     "think BOOLEAN NOT NULL DEFAULT FALSE"
                 )

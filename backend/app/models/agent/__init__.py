@@ -14,6 +14,7 @@ from app.models.agent.conversation import (
     AgentConversation,
     AgentMessage,
     AgentModelCall,
+    AgentToolConfirmation,
 )
 from app.models.agent.knowledge import (
     VectorChunk,
@@ -30,6 +31,7 @@ __all__ = [
     "AgentMessage",
     "AgentAttachment",
     "AgentModelCall",
+    "AgentToolConfirmation",
     "UserAgentConfig",
     "UserSkill",
     "UserMcp",

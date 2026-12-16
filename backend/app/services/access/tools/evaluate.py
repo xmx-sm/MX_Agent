@@ -1,5 +1,6 @@
 """AI 工具权限计算。"""
 
+import json
 from typing import Any
 
 from sqlalchemy import select
@@ -7,6 +8,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tools import TOOL_GROUPS
 from app.models import User, UserToolMode, UserToolPermission
+
+
+def approval_sources_of(row: UserToolPermission | None) -> dict[str, bool]:
+    """解析审批来源；兼容旧数据（仅 require_approval=true 视为超管要求）。"""
+    if row is None:
+        return {}
+    try:
+        raw = json.loads(row.approval_sources or "{}")
+    except (TypeError, ValueError):
+        raw = {}
+    sources = {
+        str(key): bool(value)
+        for key, value in raw.items()
+        if value
+    } if isinstance(raw, dict) else {}
+    if not sources and row.require_approval:
+        sources = {"superadmin": True}
+    return sources
 
 
 async def async_get_mode(params: dict) -> str:
@@ -56,15 +75,17 @@ async def async_tool_view(params: dict) -> dict[str, Any]:
                 or approval_rows.get((group["name"], ""))
             )
             approval_status = approval.approval_status if approval else "approved"
-            require_approval = bool(approval)
+            approval_sources = approval_sources_of(approval)
+            require_approval = bool(approval) and (
+                bool(approval.require_approval) or bool(approval_sources)
+            )
             available = (
                 granted
                 and group["name"] not in disabled_group
                 and (group["name"], tool["name"]) not in disabled_tool
             )
-            enabled = available and (
-                not require_approval or approval_status == "approved"
-            )
+            # “可使用”与“需审批”独立：需审批工具仍进入 Toolkit，调用时逐次确认/审批
+            enabled = available
             if enabled:
                 enabled_count += 1
             tools.append(
@@ -77,6 +98,11 @@ async def async_tool_view(params: dict) -> dict[str, Any]:
                     "enabled": enabled,
                     "require_approval": require_approval,
                     "approval_status": approval_status,
+                    "approval_sources": approval_sources,
+                    "approval_locked": bool(
+                        approval_sources.get("superadmin")
+                        or approval_sources.get("leader")
+                    ),
                 }
             )
         groups.append(

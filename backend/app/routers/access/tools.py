@@ -51,6 +51,25 @@ async def narrow_mine(
     return ok(data, "工具权限已更新")
 
 
+@router.post("/tools/mine/approval-required")
+async def set_self_tool_approval(
+    body: ToolApprovalRequiredIn,
+    user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+):
+    """本人设置自己工具是否需要审批（逐级收紧：不能关闭上级要求）。"""
+    data = await tool_command.async_set_self_tool_approval(
+        {
+            "session": db,
+            "user": user,
+            "group": body.group,
+            "tool": body.tool,
+            "require_approval": body.require_approval,
+        }
+    )
+    return ok(data, "审批设置已保存")
+
+
 @router.post("/tools/mine/request")
 async def request_tool_approval(
     body: ToolApprovalRequestIn, user: CurrentUser, db: AsyncSession = Depends(get_db)
@@ -108,6 +127,7 @@ async def set_tool_approval_required(
             "group": body.group,
             "tool": body.tool,
             "require_approval": body.require_approval,
+            "source": "superadmin",
             "actor_id": operator.id,
         }
     )
@@ -137,6 +157,7 @@ async def set_team_tool_approval(
             "group": body.group,
             "tool": body.tool,
             "require_approval": body.require_approval,
+            "source": "leader",
             "actor_id": user.id,
         }
     )

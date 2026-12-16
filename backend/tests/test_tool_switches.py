@@ -67,7 +67,7 @@ def test_available_and_require_approval_are_independent(client):
     assert tool["enabled"] is True
     assert tool["require_approval"] is False
 
-    # 工具可使用，但单独开启“需审批”：授权仍在，审批通过前不实际生效
+    # 工具可使用，但单独开启“需审批”：授权仍在，调用时需确认/审批而非从 Toolkit 移除
     marked = client.post(
         f"/api/admin/users/{user_id}/tools/approval-required",
         headers=admin,
@@ -78,9 +78,10 @@ def test_available_and_require_approval_are_independent(client):
     assert tool["granted"] is True and tool["available"] is True
     assert tool["require_approval"] is True
     assert tool["approval_status"] == "pending"
-    assert tool["enabled"] is False
+    assert tool["approval_sources"].get("superadmin") is True
+    assert tool["enabled"] is True
 
-    # 用户申请 -> 管理员通过后，可使用 + 需审批 同时为真，且工具实际生效
+    # 用户申请 -> 管理员通过后，可使用 + 需审批 同时为真
     requested = client.post(
         "/api/tools/mine/request",
         headers=user_headers,
@@ -133,17 +134,78 @@ def test_available_and_require_approval_are_independent(client):
     assert tool["require_approval"] is True
     assert tool["approval_status"] == "approved"
 
-    # 上级/管理端可独立关闭审批要求，不影响可使用
-    team = client.post(
+    # 超管关闭自己的审批要求后，上级仍可独立开启；超管关闭不能覆盖上级要求
+    cleared = client.post(
+        f"/api/admin/users/{user_id}/tools/approval-required",
+        headers=admin,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": False},
+    )
+    assert cleared.status_code == 200, cleared.text
+    tool = _tool(cleared.json()["data"], "db", "async_db_tools")
+    assert tool["require_approval"] is False and tool["enabled"] is True
+
+    leader_on = client.post(
+        f"/api/tools/team/{user_id}/approval-required",
+        headers=admin,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": True},
+    )
+    assert leader_on.status_code == 200, leader_on.text
+    tool = _tool(leader_on.json()["data"], "db", "async_db_tools")
+    assert tool["require_approval"] is True
+    assert tool["approval_sources"].get("leader") is True
+    assert tool["approval_locked"] is True
+
+    # 超管关闭自己的 source 不会覆盖 leader 的审批要求
+    super_off = client.post(
+        f"/api/admin/users/{user_id}/tools/approval-required",
+        headers=admin,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": False},
+    )
+    assert super_off.status_code == 200, super_off.text
+    assert _tool(super_off.json()["data"], "db", "async_db_tools")["require_approval"] is True
+
+    leader_off = client.post(
         f"/api/tools/team/{user_id}/approval-required",
         headers=admin,
         json={"group": "db", "tool": "async_db_tools", "require_approval": False},
     )
-    assert team.status_code == 200, team.text
-    tool = _tool(team.json()["data"], "db", "async_db_tools")
-    assert tool["available"] is True
-    assert tool["require_approval"] is False
-    assert tool["enabled"] is True
+    assert leader_off.status_code == 200, leader_off.text
+    assert _tool(leader_off.json()["data"], "db", "async_db_tools")["require_approval"] is False
+
+    # 本人也可逐级收紧自己的审批要求；但上级已要求时本人不能关闭
+    self_on = client.post(
+        "/api/tools/mine/approval-required",
+        headers=user_headers,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": True},
+    )
+    assert self_on.status_code == 200, self_on.text
+    tool = _tool(self_on.json()["data"], "db", "async_db_tools")
+    assert tool["require_approval"] is True
+    assert tool["approval_sources"].get("self") is True
+    assert tool["approval_locked"] is False
+    self_off = client.post(
+        "/api/tools/mine/approval-required",
+        headers=user_headers,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": False},
+    )
+    assert self_off.status_code == 200, self_off.text
+    assert _tool(self_off.json()["data"], "db", "async_db_tools")["require_approval"] is False
+
+    admin_on = client.post(
+        f"/api/admin/users/{user_id}/tools/approval-required",
+        headers=admin,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": True},
+    )
+    assert admin_on.status_code == 200, admin_on.text
+    user_off = client.post(
+        "/api/tools/mine/approval-required",
+        headers=user_headers,
+        json={"group": "db", "tool": "async_db_tools", "require_approval": False},
+    )
+    assert user_off.status_code == 200, user_off.text
+    tool = _tool(user_off.json()["data"], "db", "async_db_tools")
+    assert tool["require_approval"] is True
+    assert tool["approval_locked"] is True
 
     # 普通用户不能调用管理端审批开关
     forbidden = client.post(
@@ -179,7 +241,8 @@ def test_default_policy_supports_approval_switch(client):
         assert tool["available"] is True
         assert tool["require_approval"] is True
         assert tool["approval_status"] == "pending"
-        assert tool["enabled"] is False
+        assert tool["approval_sources"].get("superadmin") is True
+        assert tool["enabled"] is True
     finally:
         client.put(
             "/api/admin/tool-policy",

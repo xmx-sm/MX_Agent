@@ -45,6 +45,7 @@ class UserToolPermission(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     require_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     approval_status: Mapped[str] = mapped_column(String(20), nullable=False, default="approved")
+    approval_sources: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     granted_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -100,6 +101,28 @@ class UserToolConfig(Base):
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
+class PermissionDecisionAudit(Base):
+    """工具权限决策审计（PostgreSQL，按租户 RLS 隔离）。"""
+
+    __tablename__ = "permission_decision_audits"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    reply_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    tool_call_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    tool_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    tool_input: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    decision: Mapped[str] = mapped_column(String(20), nullable=False, default="deny")
+    decision_source: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    rules: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
     )
 
 

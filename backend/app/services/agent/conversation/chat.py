@@ -19,7 +19,12 @@ from app.services.agent.resources.subagents import (
     async_specs as async_subagent_specs,
 )
 from app.services.agent.runtime.toolkit import async_build_toolkit
-from app.services.agent.runtime.confirmations import async_chat_permission_config
+from app.services.agent.runtime.confirmations import (
+    async_chat_permission_config,
+    async_expire_lingering_confirmations,
+    async_save_pending_confirmation,
+    create_partner_approval_handler,
+)
 from app.services.config.service import async_get_config
 from app.services.agent.config.user_config import async_effective
 from app.services.access.security.guard import _redact_text, async_guard_input
@@ -497,6 +502,12 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         default_approval=permission_cfg.get("default_approval", "allow"),
         tool_approval=permission_cfg.get("tool_approval") or {},
         permission=result["data"].get("permission"),
+        audit_store=permission_cfg.get("audit_store"),
+        approval_handler=(
+            None
+            if source == "web"
+            else create_partner_approval_handler(user_id=user_id, source=source)
+        ),
     )
     user_text = content
     if attachment_text and not images and not videos:
@@ -564,25 +575,40 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 tool_events.append(item)
                 yield _sse("tool_result", item)
             elif isinstance(evt, RequireUserConfirmEvent):
-                # 高风险工具逐次确认：推送给前端等待用户允许/拒绝，超时由 pending 自动拒绝
+                # 高风险工具逐次确认：持久化待确认状态后推送前端，断线后可恢复
+                tool_calls = [
+                    {
+                        "id": tc.id,
+                        "name": tc.name,
+                        "input": tc.input,
+                        "suggested_rules": [
+                            rule.model_dump(mode="json")
+                            for rule in (getattr(tc, "suggested_rules", None) or [])
+                        ],
+                    }
+                    for tc in evt.tool_calls
+                ]
+                try:
+                    async with AsyncSessionLocal() as confirm_session:
+                        await async_save_pending_confirmation(
+                            {
+                                "session": confirm_session,
+                                "user_id": user_id,
+                                "conversation_id": conversation_id,
+                                "reply_id": evt.reply_id,
+                                "tool_calls": tool_calls,
+                                "ttl": permission_cfg.get("pending_ttl", 300),
+                            }
+                        )
+                except Exception:  # noqa: BLE001 - 持久化失败不阻断 SSE 确认
+                    pass
                 yield _sse(
                     "require_confirm",
                     {
                         "reply_id": evt.reply_id,
                         "conversation_id": conversation_id,
                         "ttl": permission_cfg.get("pending_ttl", 300),
-                        "tool_calls": [
-                            {
-                                "id": tc.id,
-                                "name": tc.name,
-                                "input": tc.input,
-                                "suggested_rules": [
-                                    rule.model_dump(mode="json")
-                                    for rule in (getattr(tc, "suggested_rules", None) or [])
-                                ],
-                            }
-                            for tc in evt.tool_calls
-                        ],
+                        "tool_calls": tool_calls,
                     },
                 )
             elif isinstance(evt, ModelCallStartEvent):
@@ -641,6 +667,12 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                     )
                 )
             await session.commit()
+    try:
+        await async_expire_lingering_confirmations(
+            {"conversation_id": conversation_id}
+        )
+    except Exception:  # noqa: BLE001 - 清理失败不影响回复落库
+        pass
     done = {
         "conversation_id": conversation_id,
         "message_id": assistant.id,

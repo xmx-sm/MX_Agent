@@ -204,6 +204,24 @@ async def chat_stream(
     )
 
 
+@router.get("/chat/confirm/pending")
+async def chat_confirm_pending(
+    conversation_id: str = Query(...),
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+):
+    """断线/刷新后恢复当前会话的待确认工具审批状态。"""
+    return ok(
+        await confirmation_service.async_get_pending_confirmation(
+            {
+                "session": db,
+                "user_id": user.id,
+                "conversation_id": conversation_id,
+            }
+        )
+    )
+
+
 @router.post("/chat/confirm")
 async def chat_confirm(
     body: ChatConfirmIn,

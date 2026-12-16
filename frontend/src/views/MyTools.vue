@@ -35,30 +35,20 @@
             </div>
             <div class="tool-actions">
               <el-tag v-if="!tool.granted" size="small" type="info" effect="plain">未授权</el-tag>
-              <el-tag v-else-if="tool.require_approval && tool.approval_status === 'pending'" size="small" type="warning" effect="plain">
-                需审批 · 待审批
+              <el-tag v-else-if="tool.require_approval" size="small" type="warning" effect="plain">
+                需审批<template v-if="tool.approval_locked"> · 上级要求</template>
               </el-tag>
-              <el-tag v-else-if="tool.require_approval && tool.approval_status === 'denied'" size="small" type="danger" effect="plain">
-                需审批 · 已拒绝
-              </el-tag>
-              <el-tag v-else-if="tool.require_approval" size="small" type="success" effect="plain">
-                需审批 · 已通过
-              </el-tag>
-              <el-button
-                v-if="tool.granted && tool.require_approval && tool.approval_status !== 'approved'"
-                size="small"
-                type="primary"
-                plain
-                :loading="requestingKey === `${group.name}:${tool.name}`"
-                @click="requestTool(group, tool)"
-              >
-                申请使用
-              </el-button>
               <span class="switch-label">可使用</span>
               <el-switch
                 :model-value="tool.available"
                 :disabled="!tool.granted || savingKey === `${group.name}:${tool.name}`"
                 @change="(checked) => toggleTool(group, tool, checked)"
+              />
+              <span class="switch-label">需审批</span>
+              <el-switch
+                :model-value="tool.require_approval"
+                :disabled="!tool.granted || tool.approval_locked || savingKey === `${group.name}:${tool.name}:approval`"
+                @change="(checked) => toggleApproval(group, tool, checked)"
               />
             </div>
           </div>
@@ -136,6 +126,23 @@ async function toggleTool(group, tool, checked) {
     })
     groups.value = data.groups || []
     ElMessage.success(checked ? '已恢复该工具' : '已关闭该工具')
+  } catch {
+    /* ignore */
+  } finally {
+    savingKey.value = ''
+  }
+}
+
+async function toggleApproval(group, tool, checked) {
+  savingKey.value = `${group.name}:${tool.name}:approval`
+  try {
+    const data = await api.post('/tools/mine/approval-required', {
+      group: group.name,
+      tool: tool.name,
+      require_approval: checked
+    })
+    groups.value = data.groups || []
+    ElMessage.success(checked ? '已设为需审批（调用时需你确认）' : '已取消个人审批要求')
   } catch {
     /* ignore */
   } finally {

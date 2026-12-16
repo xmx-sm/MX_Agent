@@ -70,6 +70,28 @@ class AgentModelCall(Base):
     )
 
 
+class AgentToolConfirmation(Base):
+    """高风险工具逐次确认的持久化状态（断线/重启后可恢复）。"""
+
+    __tablename__ = "agent_tool_confirmations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("agent_conversations.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    reply_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    tool_calls: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    result: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class AgentAttachment(Base):
     """对话附件。"""
 

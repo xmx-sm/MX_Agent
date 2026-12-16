@@ -1,6 +1,7 @@
 """访问控制、AI 工具权限与审批模型。"""
 
 from app.models.access.tools import (
+    PermissionDecisionAudit,
     ToolApprovalRequest,
     ToolPermissionAudit,
     ToolPolicy,
@@ -14,6 +15,7 @@ __all__ = [
     "UserToolPermission",
     "UserToolConfig",
     "ToolPermissionAudit",
+    "PermissionDecisionAudit",
     "ToolApprovalRequest",
     "ToolPolicy",
 ]

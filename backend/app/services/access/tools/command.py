@@ -9,7 +9,10 @@ from app.core.deps import ApiError
 from app.core.tools import GROUP_MAP, TOOL_GROUPS, is_valid
 from app.models import User, UserToolMode, UserToolPermission
 from app.services.access.tools.audit import add_audit, snapshot
-from app.services.access.tools.evaluate import async_tool_view
+from app.services.access.tools.evaluate import (
+    approval_sources_of,
+    async_tool_view,
+)
 from app.services.account.user.tree import async_is_descendant
 
 
@@ -28,35 +31,57 @@ async def _async_set_mode(session: AsyncSession, user_id: str, mode: str) -> Non
 
 async def _approval_map(
     session: AsyncSession, user_id: str
-) -> dict[tuple[str, str], str]:
-    """读取用户已有审批设置（审批要求独立于可使用授权）。"""
+) -> dict[tuple[str, str], dict]:
+    """读取用户已有审批设置（审批来源与状态独立于可使用授权）。"""
     rows = (
         await session.execute(
             select(UserToolPermission).where(UserToolPermission.user_id == user_id)
         )
     ).scalars().all()
-    result: dict[tuple[str, str], str] = {}
+    result: dict[tuple[str, str], dict] = {}
     for row in rows:
-        if row.require_approval:
-            result[(row.tool_group, row.tool_name)] = row.approval_status or "pending"
+        sources = approval_sources_of(row)
+        if sources or row.require_approval:
+            result[(row.tool_group, row.tool_name)] = {
+                "sources": sources or {"superadmin": True},
+                "status": row.approval_status or "pending",
+            }
     return result
 
 
 def _expanded_approvals(
-    approval_map: dict[tuple[str, str], str],
-) -> dict[tuple[str, str], str]:
+    approval_map: dict[tuple[str, str], dict],
+) -> dict[tuple[str, str], dict]:
     """把工具组级审批设置展开到组内每个工具，便于重建授权行时保留。"""
-    expanded: dict[tuple[str, str], str] = {}
-    for (group, tool), status in approval_map.items():
+    expanded: dict[tuple[str, str], dict] = {}
+    for (group, tool), meta in approval_map.items():
         if tool:
-            expanded[(group, tool)] = status
+            expanded[(group, tool)] = meta
             continue
         for spec in TOOL_GROUPS:
             if spec["name"] != group:
                 continue
             for item in spec["tools"]:
-                expanded[(group, item["name"])] = status
+                expanded[(group, item["name"])] = meta
     return expanded
+
+
+def _set_approval_sources(
+    row: UserToolPermission, source: str, required: bool
+) -> None:
+    """合并某一层级的审批要求并重算有效值/状态。"""
+    sources = approval_sources_of(row)
+    if required:
+        sources[source] = True
+    else:
+        sources.pop(source, None)
+    was_required = bool(row.require_approval or approval_sources_of(row))
+    row.approval_sources = json.dumps(sources, ensure_ascii=False)
+    row.require_approval = bool(sources)
+    if row.require_approval and not was_required:
+        row.approval_status = "pending"
+    if not row.require_approval:
+        row.approval_status = "approved"
 
 
 async def async_set_tools(params: dict) -> dict:
@@ -96,17 +121,19 @@ async def async_set_tools(params: dict) -> dict:
                 continue
             seen.add(key)
             granted_keys.add(key)
-            approval_status = approvals.get((group, tool))
-            if approval_status is None and tool:
-                approval_status = approvals.get((group, ""))
+            approval = approvals.get((group, tool))
+            if approval is None and tool:
+                approval = approvals.get((group, ""))
+            sources = approval["sources"] if approval else {}
             session.add(
                 UserToolPermission(
                     user_id=target.id,
                     tool_group=group,
                     tool_name=tool,
                     enabled=True,
-                    require_approval=approval_status is not None,
-                    approval_status=approval_status or "approved",
+                    require_approval=bool(sources),
+                    approval_status=(approval or {}).get("status") or "approved",
+                    approval_sources=json.dumps(sources, ensure_ascii=False),
                     granted_by=None,
                 )
             )
@@ -119,9 +146,10 @@ async def async_set_tools(params: dict) -> dict:
             )
         ).scalars().all()
     }
-    for (group, tool), status in approvals.items():
+    for (group, tool), approval in approvals.items():
         if (group, tool) in existing_pairs:
             continue
+        sources = approval["sources"]
         if mode == "custom" and tool:
             # 自定义清单下未授权的工具不因“需审批”而变成可用
             session.add(
@@ -131,7 +159,8 @@ async def async_set_tools(params: dict) -> dict:
                     tool_name=tool,
                     enabled=False,
                     require_approval=True,
-                    approval_status=status,
+                    approval_status=approval["status"],
+                    approval_sources=json.dumps(sources, ensure_ascii=False),
                     granted_by=None,
                 )
             )
@@ -143,7 +172,8 @@ async def async_set_tools(params: dict) -> dict:
                     tool_name=tool,
                     enabled=True,
                     require_approval=True,
-                    approval_status=status,
+                    approval_status=approval["status"],
+                    approval_sources=json.dumps(sources, ensure_ascii=False),
                     granted_by=None,
                 )
             )
@@ -160,7 +190,7 @@ async def async_reset_tools(params: dict) -> dict:
         delete(UserToolPermission).where(UserToolPermission.user_id == target.id)
     )
     await _async_set_mode(session, target.id, "all")
-    for (group, tool), status in approvals.items():
+    for (group, tool), approval in approvals.items():
         session.add(
             UserToolPermission(
                 user_id=target.id,
@@ -168,7 +198,10 @@ async def async_reset_tools(params: dict) -> dict:
                 tool_name=tool,
                 enabled=True,
                 require_approval=True,
-                approval_status=status,
+                approval_status=approval["status"],
+                approval_sources=json.dumps(
+                    approval["sources"], ensure_ascii=False
+                ),
                 granted_by=None,
             )
         )
@@ -321,17 +354,23 @@ async def async_tighten_mode(params: dict) -> dict:
                 {"group": group["name"], "tool": tool["name"]} for tool in enabled_tools
             )
 
+    approvals = _expanded_approvals(await _approval_map(session, target.id))
     await session.execute(
         delete(UserToolPermission).where(UserToolPermission.user_id == target.id)
     )
     await _async_set_mode(session, target.id, "custom")
     for item in items:
+        approval = approvals.get((item["group"], item["tool"]))
+        sources = (approval or {}).get("sources") or {}
         session.add(
             UserToolPermission(
                 user_id=target.id,
                 tool_group=item["group"],
                 tool_name=item["tool"],
                 enabled=True,
+                require_approval=bool(sources),
+                approval_status=(approval or {}).get("status") or "approved",
+                approval_sources=json.dumps(sources, ensure_ascii=False),
                 granted_by=None,
             )
         )
@@ -411,11 +450,11 @@ async def async_request_approval(params: dict) -> dict:
                 enabled=True,
                 require_approval=True,
                 approval_status="pending",
+                approval_sources=json.dumps({"superadmin": True}),
                 granted_by=None,
             )
         )
     else:
-        row.require_approval = True
         row.approval_status = "pending"
     await session.commit()
     return await async_tool_view({"session": session, "user": user})
@@ -493,25 +532,30 @@ async def async_decide_approval(params: dict) -> dict:
         )
     ).scalar_one_or_none()
     if row is not None:
-        row.require_approval = True
         row.approval_status = "approved" if approve else "denied"
     await session.commit()
     return {"request_id": request.id, "status": request.status}
 
 
 async def async_set_tool_approval(params: dict) -> dict:
-    """设置某工具是否需要审批。
+    """设置某工具是否需要审批（按层级来源独立记录）。
 
-    审批要求与“是否可使用”相互独立：不会因为开启审批而授予工具，
-    也不会因为关闭审批而改变已有授权/收窄状态。
+    - 审批要求与“是否可使用”相互独立：不会因为开启审批而授予工具，
+      也不会因为关闭审批而改变已有授权/收窄状态；
+    - source 区分 superadmin / leader / self；各层级可独立收紧，
+      任一来源为 true 即需要审批，低层级不能覆盖关闭高层级的要求。
 
-    参数：session / target / group / tool / require_approval / actor_id（可选）
+    参数：session / target / group / tool / require_approval /
+          source（默认 superadmin）/ actor_id（可选）
     """
     session: AsyncSession = params["session"]
     target: User = params["target"]
     group: str = str(params.get("group") or "")
     tool: str = str(params.get("tool") or "")
     required = bool(params.get("require_approval"))
+    source = str(params.get("source") or "superadmin")
+    if source not in ("superadmin", "leader", "self"):
+        raise ApiError("不支持的审批层级")
     if not is_valid(group, tool):
         raise ApiError("未知工具或工具组")
     row = (
@@ -536,21 +580,18 @@ async def async_set_tool_approval(params: dict) -> dict:
                 if item["name"] == tool:
                     granted = bool(item["granted"])
                     break
-        session.add(
-            UserToolPermission(
-                user_id=target.id,
-                tool_group=group,
-                tool_name=tool,
-                enabled=granted,
-                require_approval=required,
-                approval_status="pending" if required else "approved",
-                granted_by=None,
-            )
+        row = UserToolPermission(
+            user_id=target.id,
+            tool_group=group,
+            tool_name=tool,
+            enabled=granted,
+            require_approval=False,
+            approval_status="approved",
+            approval_sources="{}",
+            granted_by=None,
         )
-    else:
-        # 只调整审批字段，保持 enabled/granted_by 表示的可用性与收窄不变
-        row.require_approval = required
-        row.approval_status = "pending" if required else "approved"
+        session.add(row)
+    _set_approval_sources(row, source, required)
     await add_audit(
         {
             "session": session,
@@ -560,9 +601,25 @@ async def async_set_tool_approval(params: dict) -> dict:
             "tool_group": group,
             "tool_name": tool,
             "after": json.dumps(
-                {"require_approval": required}, ensure_ascii=False
+                {"require_approval": required, "source": source},
+                ensure_ascii=False,
             ),
         }
     )
     await session.commit()
     return await async_tool_view({"session": session, "user": target})
+
+
+async def async_set_self_tool_approval(params: dict) -> dict:
+    """本人设置自己工具是否需要审批（仅控制 self 层级，不能关闭上级要求）。"""
+    return await async_set_tool_approval(
+        {
+            "session": params["session"],
+            "target": params["user"],
+            "group": params.get("group"),
+            "tool": params.get("tool"),
+            "require_approval": params.get("require_approval"),
+            "source": "self",
+            "actor_id": params["user"].id,
+        }
+    )

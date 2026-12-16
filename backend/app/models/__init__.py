@@ -8,6 +8,7 @@ from app.models.agent import (
     AgentConversation,
     AgentMessage,
     AgentModelCall,
+    AgentToolConfirmation,
     SuperAgentConfig,
     SuperAgentMember,
     RoundtableConfig,
@@ -28,6 +29,7 @@ from app.models.common import new_id, utc_now
 from app.models.tenant import Tenant
 from app.models.account import RefreshTokenSession, Identity, Department, User, UserPermissionState
 from app.models.access import (
+    PermissionDecisionAudit,
     ToolApprovalRequest,
     ToolPermissionAudit,
     ToolPolicy,
@@ -43,6 +45,7 @@ __all__ = [
     "AgentMessage",
     "AgentModelCall",
     "AgentAttachment",
+    "AgentToolConfirmation",
     "UserAgentConfig",
     "UserSkill",
     "UserMcp",
@@ -70,6 +73,7 @@ __all__ = [
     "UserToolPermission",
     "UserToolConfig",
     "ToolPermissionAudit",
+    "PermissionDecisionAudit",
     "ToolApprovalRequest",
     "ToolPolicy",
     "BotSessionMap",

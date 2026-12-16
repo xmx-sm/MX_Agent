@@ -145,6 +145,7 @@ async def async_apply_new_user(params: dict) -> None:
         if key in grants:
             grants[key].require_approval = True
             grants[key].approval_status = "pending"
+            grants[key].approval_sources = json.dumps({"superadmin": True})
             continue
         session.add(
             UserToolPermission(
@@ -154,6 +155,7 @@ async def async_apply_new_user(params: dict) -> None:
                 enabled=policy["new_user_mode"] == "all",
                 require_approval=True,
                 approval_status="pending",
+                approval_sources=json.dumps({"superadmin": True}),
                 granted_by=None,
             )
         )

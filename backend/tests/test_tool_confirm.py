@@ -1,7 +1,8 @@
-"""逐次确认（ask/pending）与权限决策审计接线测试。"""
+"""逐次确认（ask/pending）与权限决策审计接线测试（PostgreSQL 持久化）。"""
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 
 import pytest
@@ -47,19 +48,20 @@ def _create_user(client: TestClient, admin: dict) -> tuple[str, dict]:
     return response.json()["data"]["id"], _login(client, username)
 
 
-def test_permission_bundle_has_store_audit_and_pending(client):
+def test_permission_bundle_uses_pg_audit_and_sqlite_pending_signal(client):
     admin = _admin_headers(client)
-    _, user_headers = _create_user(client, admin)
+    user_id, user_headers = _create_user(client, admin)
     conv = client.post(
         "/api/agent/conversations", headers=user_headers, json={"title": "confirm"}
     ).json()["data"]["id"]
 
     me = client.get("/api/auth/me", headers=user_headers).json()["data"]["user"]
+    assert me["id"] == user_id
 
-    # 通过服务层直接构建与 chat.py 相同的权限配置
     import asyncio
 
     from app.services.agent.runtime.confirmations import (
+        PGPermissionAuditStore,
         async_chat_permission_config,
         async_list_permission_audits,
     )
@@ -70,7 +72,7 @@ def test_permission_bundle_has_store_audit_and_pending(client):
         from app.models import User
 
         async with AsyncSessionLocal() as session:
-            user = await session.get(User, me["id"])
+            user = await session.get(User, user_id)
             cfg = await async_chat_permission_config(
                 {"session": session, "user": user, "conversation_id": conv}
             )
@@ -78,17 +80,17 @@ def test_permission_bundle_has_store_audit_and_pending(client):
         assert cfg["tool_approval"].get("default") == "allow"
         assert cfg["tool_approval"].get("async_db_write_tools") == "ask"
         assert cfg["tool_approval"].get("async_sys_tools") == "ask"
-        assert cfg["permission"]["audit"]["enabled"] is True
         assert cfg["permission"]["pending"]["enabled"] is True
+        assert cfg["permission"]["audit"]["enabled"] is False
         bundle = await async_build_permission_bundle(cfg["permission"])
         assert bundle["enabled"] is True
         assert bundle["store"] is not None
-        assert bundle["audit"] is True
         assert bundle["pending"] is True
-        # 写一条审计，确认 permission_audit 表实际落库
-        await bundle["store"].record_audit(
+        assert isinstance(cfg["audit_store"], PGPermissionAuditStore)
+
+        # 权限决策审计落 PostgreSQL
+        await cfg["audit_store"].record_audit(
             {
-                "tenant_id": cfg["permission"]["sqlite"]["tenant_id"],
                 "agent_id": conv,
                 "reply_id": "r-test",
                 "tool_call_id": "tc-test",
@@ -99,43 +101,68 @@ def test_permission_bundle_has_store_audit_and_pending(client):
                 "rules": [],
             }
         )
-        audits = await async_list_permission_audits(
-            {"tenant_id": me.get("tenant_id"), "conversation_id": conv, "limit": 10}
-        )
+        async with AsyncSessionLocal() as session:
+            audits = await async_list_permission_audits(
+                {"session": session, "conversation_id": conv, "limit": 10}
+            )
         assert any(item["tool_call_id"] == "tc-test" for item in audits)
+        assert audits[0]["decision"] == "deny"
 
     asyncio.run(scenario())
 
-    # 确认接口：无 pending 返回 404；非本人会话返回 404
-    missing = client.post(
-        "/api/agent/chat/confirm",
-        headers=user_headers,
-        json={"conversation_id": conv, "reply_id": "not-exist", "approved": True},
+    # 断线恢复：待确认状态落 PostgreSQL，可通过 GET 查询并在 POST 回填
+    from app.services.agent.runtime.confirmations import (
+        async_get_pending_confirmation,
+        async_save_pending_confirmation,
     )
-    assert missing.status_code == 404
-
-    # 构造一条 pending 后通过接口回填，验证跨进程 pending 线路
-    from app.services.agent.runtime.confirmations import permission_db_path
-    from permission.store import PermissionStore, make_pending_key
 
     async def prepare_pending():
-        store = PermissionStore(permission_db_path(me.get("tenant_id")), create_dir=True)
-        await store.initialize()
-        key = make_pending_key(
-            "r-pending",
-            tenant_id=me.get("tenant_id") or "platform",
-            agent_id=conv,
-        )
-        await store.save_pending(
-            key,
-            {"reply_id": "r-pending", "tool_calls": []},
-            tenant_id=me.get("tenant_id") or "platform",
-            agent_id=conv,
-            reply_id="r-pending",
-            ttl_seconds=60,
-        )
+        from app.core.database import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as session:
+            await async_save_pending_confirmation(
+                {
+                    "session": session,
+                    "user_id": user_id,
+                    "conversation_id": conv,
+                    "reply_id": "r-pending",
+                    "tool_calls": [
+                        {"id": "tc-1", "name": "async_db_write_tools",
+                         "input": {"function": "update_rows"}}
+                    ],
+                    "ttl": 120,
+                }
+            )
+        async with AsyncSessionLocal() as session:
+            recovered = await async_get_pending_confirmation(
+                {"session": session, "user_id": user_id, "conversation_id": conv}
+            )
+        assert recovered is not None
+        assert recovered["reply_id"] == "r-pending"
+        assert recovered["tool_calls"][0]["name"] == "async_db_write_tools"
 
     asyncio.run(prepare_pending())
+
+    pending = client.get(
+        "/api/agent/chat/confirm/pending",
+        headers=user_headers,
+        params={"conversation_id": conv},
+    )
+    assert pending.status_code == 200, pending.text
+    pending_data = pending.json()["data"]
+    assert pending_data["reply_id"] == "r-pending"
+    assert pending_data["tool_calls"][0]["id"] == "tc-1"
+
+    # 其他用户不能读取该会话待确认状态
+    _, other_headers = _create_user(client, admin)
+    other_pending = client.get(
+        "/api/agent/chat/confirm/pending",
+        headers=other_headers,
+        params={"conversation_id": conv},
+    )
+    assert other_pending.status_code == 200
+    assert other_pending.json()["data"] is None
+
     resolved = client.post(
         "/api/agent/chat/confirm",
         headers=user_headers,
@@ -148,7 +175,13 @@ def test_permission_bundle_has_store_audit_and_pending(client):
     assert resolved.status_code == 200, resolved.text
     assert resolved.json()["data"]["resolved"] is True
 
-    # 重复回填应 404
+    # 已处理后再查为空、重复提交返回 404
+    after = client.get(
+        "/api/agent/chat/confirm/pending",
+        headers=user_headers,
+        params={"conversation_id": conv},
+    )
+    assert after.json()["data"] is None
     again = client.post(
         "/api/agent/chat/confirm",
         headers=user_headers,
@@ -160,8 +193,13 @@ def test_permission_bundle_has_store_audit_and_pending(client):
     )
     assert again.status_code == 404
 
-    # 其他用户不能回填该会话确认
-    _, other_headers = _create_user(client, admin)
+    # 不存在的确认返回 404；非本人会话返回 404
+    missing = client.post(
+        "/api/agent/chat/confirm",
+        headers=user_headers,
+        json={"conversation_id": conv, "reply_id": "not-exist", "approved": True},
+    )
+    assert missing.status_code == 404
     denied = client.post(
         "/api/agent/chat/confirm",
         headers=other_headers,

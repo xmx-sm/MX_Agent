@@ -171,6 +171,21 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  async function restorePendingConfirm() {
+    if (!currentId.value) {
+      pendingConfirm.value = null
+      return
+    }
+    try {
+      const data = await api.get('/agent/chat/confirm/pending', {
+        params: { conversation_id: currentId.value }
+      })
+      if (data) pendingConfirm.value = { ...data, conversation_id: currentId.value }
+    } catch {
+      /* ignore */
+    }
+  }
+
   async function confirmPending(approved) {
     const item = pendingConfirm.value
     if (!item) return
@@ -517,11 +532,13 @@ export const useChatStore = defineStore('chat', () => {
 
   async function selectConversation(id) {
     if (id === currentId.value) {
+      await restorePendingConfirm()
       await resumeIfNeeded()
       return
     }
     detachActive()
     currentId.value = id
+    pendingConfirm.value = null
     try {
       messages.value = await api.get(`/agent/conversations/${id}/messages`, {
         params: { _t: Date.now() }
@@ -529,6 +546,7 @@ export const useChatStore = defineStore('chat', () => {
     } catch {
       /* ignore */
     }
+    await restorePendingConfirm()
     // 若目标会话仍在后台生成，自动续看
     await resumeIfNeeded()
   }
@@ -541,6 +559,7 @@ export const useChatStore = defineStore('chat', () => {
     activeConvId = ''
     messages.value = []
     streamText.value = ''
+    pendingConfirm.value = null
     return conv
   }
 
@@ -590,6 +609,7 @@ export const useChatStore = defineStore('chat', () => {
     streamText,
     roundtableWaiting,
     pendingConfirm,
+    restorePendingConfirm,
     confirmPending,
     currentConversation,
     isRoundtable,
