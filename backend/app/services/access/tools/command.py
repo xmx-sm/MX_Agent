@@ -1,10 +1,12 @@
 """AI 工具授权、模式切换与逐级收窄。"""
 
+import json
+
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import ApiError
-from app.core.tools import GROUP_MAP, is_valid
+from app.core.tools import GROUP_MAP, TOOL_GROUPS, is_valid
 from app.models import User, UserToolMode, UserToolPermission
 from app.services.access.tools.audit import add_audit, snapshot
 from app.services.access.tools.evaluate import async_tool_view
@@ -24,6 +26,39 @@ async def _async_set_mode(session: AsyncSession, user_id: str, mode: str) -> Non
         row.mode = mode
 
 
+async def _approval_map(
+    session: AsyncSession, user_id: str
+) -> dict[tuple[str, str], str]:
+    """读取用户已有审批设置（审批要求独立于可使用授权）。"""
+    rows = (
+        await session.execute(
+            select(UserToolPermission).where(UserToolPermission.user_id == user_id)
+        )
+    ).scalars().all()
+    result: dict[tuple[str, str], str] = {}
+    for row in rows:
+        if row.require_approval:
+            result[(row.tool_group, row.tool_name)] = row.approval_status or "pending"
+    return result
+
+
+def _expanded_approvals(
+    approval_map: dict[tuple[str, str], str],
+) -> dict[tuple[str, str], str]:
+    """把工具组级审批设置展开到组内每个工具，便于重建授权行时保留。"""
+    expanded: dict[tuple[str, str], str] = {}
+    for (group, tool), status in approval_map.items():
+        if tool:
+            expanded[(group, tool)] = status
+            continue
+        for spec in TOOL_GROUPS:
+            if spec["name"] != group:
+                continue
+            for item in spec["tools"]:
+                expanded[(group, item["name"])] = status
+    return expanded
+
+
 async def async_set_tools(params: dict) -> dict:
     """超管全量设置：模式 + custom 清单。参数：session / target / data"""
     session: AsyncSession = params["session"]
@@ -33,6 +68,7 @@ async def async_set_tools(params: dict) -> dict:
     if mode not in ("all", "custom"):
         raise ApiError("tool_mode 只允许 all/custom")
 
+    approvals = _expanded_approvals(await _approval_map(session, target.id))
     await session.execute(
         delete(UserToolPermission).where(UserToolPermission.user_id == target.id)
     )
@@ -46,6 +82,7 @@ async def async_set_tools(params: dict) -> dict:
             "after": mode,
         }
     )
+    granted_keys: set[tuple[str, str]] = set()
     if mode == "custom":
         items = data.get("items") or []
         seen: set[tuple[str, str]] = set()
@@ -58,12 +95,55 @@ async def async_set_tools(params: dict) -> dict:
             if key in seen:
                 continue
             seen.add(key)
+            granted_keys.add(key)
+            approval_status = approvals.get((group, tool))
+            if approval_status is None and tool:
+                approval_status = approvals.get((group, ""))
             session.add(
                 UserToolPermission(
                     user_id=target.id,
                     tool_group=group,
                     tool_name=tool,
                     enabled=True,
+                    require_approval=approval_status is not None,
+                    approval_status=approval_status or "approved",
+                    granted_by=None,
+                )
+            )
+    # 保留未在本次授权清单中的审批要求：可用性与审批相互独立
+    existing_pairs = {
+        (r.tool_group, r.tool_name)
+        for r in (
+            await session.execute(
+                select(UserToolPermission).where(UserToolPermission.user_id == target.id)
+            )
+        ).scalars().all()
+    }
+    for (group, tool), status in approvals.items():
+        if (group, tool) in existing_pairs:
+            continue
+        if mode == "custom" and tool:
+            # 自定义清单下未授权的工具不因“需审批”而变成可用
+            session.add(
+                UserToolPermission(
+                    user_id=target.id,
+                    tool_group=group,
+                    tool_name=tool,
+                    enabled=False,
+                    require_approval=True,
+                    approval_status=status,
+                    granted_by=None,
+                )
+            )
+        elif mode == "all":
+            session.add(
+                UserToolPermission(
+                    user_id=target.id,
+                    tool_group=group,
+                    tool_name=tool,
+                    enabled=True,
+                    require_approval=True,
+                    approval_status=status,
                     granted_by=None,
                 )
             )
@@ -72,13 +152,26 @@ async def async_set_tools(params: dict) -> dict:
 
 
 async def async_reset_tools(params: dict) -> dict:
-    """超管恢复默认：全部工具、清空所有收窄。参数：session / target"""
+    """超管恢复默认：全部工具、清空收窄，同时保留审批要求。参数：session / target"""
     session: AsyncSession = params["session"]
     target: User = params["target"]
+    approvals = _expanded_approvals(await _approval_map(session, target.id))
     await session.execute(
         delete(UserToolPermission).where(UserToolPermission.user_id == target.id)
     )
     await _async_set_mode(session, target.id, "all")
+    for (group, tool), status in approvals.items():
+        session.add(
+            UserToolPermission(
+                user_id=target.id,
+                tool_group=group,
+                tool_name=tool,
+                enabled=True,
+                require_approval=True,
+                approval_status=status,
+                granted_by=None,
+            )
+        )
     await add_audit(
         {
             "session": session,
@@ -131,9 +224,13 @@ async def async_narrow_tool(params: dict) -> dict:
         }
     )
     if enabled:
-        # 恢复=删除本人收窄行；其他上级的收窄行仍然生效
+        # 恢复=删除本人收窄行；若该行带有审批要求则保留并恢复可用
         if existing is not None and existing.granted_by == actor.id:
-            await session.delete(existing)
+            if existing.require_approval:
+                existing.enabled = True
+                existing.granted_by = None
+            else:
+                await session.delete(existing)
     else:
         if existing is None:
             session.add(
@@ -403,7 +500,13 @@ async def async_decide_approval(params: dict) -> dict:
 
 
 async def async_set_tool_approval(params: dict) -> dict:
-    """超管设置某工具是否需要审批。参数：session / target / group / tool / require_approval"""
+    """设置某工具是否需要审批。
+
+    审批要求与“是否可使用”相互独立：不会因为开启审批而授予工具，
+    也不会因为关闭审批而改变已有授权/收窄状态。
+
+    参数：session / target / group / tool / require_approval / actor_id（可选）
+    """
     session: AsyncSession = params["session"]
     target: User = params["target"]
     group: str = str(params.get("group") or "")
@@ -421,19 +524,45 @@ async def async_set_tool_approval(params: dict) -> dict:
         )
     ).scalar_one_or_none()
     if row is None:
+        view = await async_tool_view({"session": session, "user": target})
+        granted = False
+        for item_group in view["groups"]:
+            if item_group["name"] != group:
+                continue
+            if not tool:
+                granted = bool(item_group["granted"])
+                break
+            for item in item_group["tools"]:
+                if item["name"] == tool:
+                    granted = bool(item["granted"])
+                    break
         session.add(
             UserToolPermission(
                 user_id=target.id,
                 tool_group=group,
                 tool_name=tool,
-                enabled=True,
+                enabled=granted,
                 require_approval=required,
                 approval_status="pending" if required else "approved",
                 granted_by=None,
             )
         )
     else:
+        # 只调整审批字段，保持 enabled/granted_by 表示的可用性与收窄不变
         row.require_approval = required
         row.approval_status = "pending" if required else "approved"
+    await add_audit(
+        {
+            "session": session,
+            "user_id": target.id,
+            "actor_id": params.get("actor_id") or target.id,
+            "action": "set_approval",
+            "tool_group": group,
+            "tool_name": tool,
+            "after": json.dumps(
+                {"require_approval": required}, ensure_ascii=False
+            ),
+        }
+    )
     await session.commit()
     return await async_tool_view({"session": session, "user": target})

@@ -78,10 +78,25 @@
               </div>
               <div class="tool-actions">
                 <el-tag v-if="!tool.granted" size="small" type="info" effect="plain">未授权</el-tag>
+                <el-tag
+                  v-if="tool.require_approval"
+                  size="small"
+                  :type="tool.approval_status === 'approved' ? 'success' : tool.approval_status === 'denied' ? 'danger' : 'warning'"
+                  effect="plain"
+                >
+                  {{ approvalStatusLabel(tool) }}
+                </el-tag>
+                <span class="switch-label">可使用</span>
                 <el-switch
-                  :model-value="tool.enabled"
+                  :model-value="tool.available"
                   :disabled="!tool.granted || savingKey === `${group.name}:${tool.name}`"
                   @change="(checked) => toggleTool(group, tool, checked)"
+                />
+                <span class="switch-label">需审批</span>
+                <el-switch
+                  :model-value="tool.require_approval"
+                  :disabled="!tool.granted || savingKey === `${group.name}:${tool.name}:approval`"
+                  @change="(checked) => setToolApproval(group, tool, checked)"
                 />
               </div>
             </div>
@@ -112,6 +127,13 @@ const tighteningId = ref('')
 const roleLabels = { super_admin: '超级管理员', admin: '管理员', user: '普通用户' }
 function roleLabel(role) {
   return roleLabels[role] || role
+}
+
+function approvalStatusLabel(tool) {
+  if (!tool.require_approval) return ''
+  if (tool.approval_status === 'approved') return '审批已通过'
+  if (tool.approval_status === 'denied') return '审批已拒绝'
+  return '待审批'
 }
 
 async function load() {
@@ -203,7 +225,33 @@ async function toggleTool(group, tool, checked) {
     }
     const index = members.value.findIndex((item) => item.id === target.value.id)
     if (index >= 0) members.value[index] = target.value
-    ElMessage.success(checked ? '已恢复该工具' : '已收窄该工具')
+    ElMessage.success(checked ? '已恢复该工具可用' : '已关闭该工具可用')
+  } catch {
+    /* ignore */
+  } finally {
+    savingKey.value = ''
+  }
+}
+
+async function setToolApproval(group, tool, checked) {
+  const key = `${group.name}:${tool.name}:approval`
+  savingKey.value = key
+  try {
+    const view = await api.post(`/tools/team/${target.value.id}/approval-required`, {
+      group: group.name,
+      tool: tool.name,
+      require_approval: checked
+    })
+    target.value = {
+      ...target.value,
+      mode: view.mode,
+      enabled_count: view.enabled_count,
+      total_count: view.total_count,
+      groups: view.groups
+    }
+    const index = members.value.findIndex((item) => item.id === target.value.id)
+    if (index >= 0) members.value[index] = target.value
+    ElMessage.success(checked ? '已设为需审批' : '已取消审批要求')
   } catch {
     /* ignore */
   } finally {
@@ -332,6 +380,14 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.switch-label {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .group-actions {

@@ -97,7 +97,7 @@ async def decide_tool_approval(
 async def set_tool_approval_required(
     user_id: str,
     body: ToolApprovalRequiredIn,
-    _: SuperAdmin,
+    operator: SuperAdmin,
     db: AsyncSession = Depends(get_db),
 ):
     target = await async_get_user_or_404({"session": db, "user_id": user_id})
@@ -108,6 +108,36 @@ async def set_tool_approval_required(
             "group": body.group,
             "tool": body.tool,
             "require_approval": body.require_approval,
+            "actor_id": operator.id,
+        }
+    )
+    return ok(data, "审批设置已保存")
+
+
+@router.post("/tools/team/{user_id}/approval-required")
+async def set_team_tool_approval(
+    user_id: str,
+    body: ToolApprovalRequiredIn,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    """上级/管理者设置下级某工具是否需要审批（不改变工具可用性）。"""
+    from app.services.account.user.tree import async_is_descendant
+
+    target = await async_get_user_or_404({"session": db, "user_id": user_id})
+    if user.role != "super_admin" and user.id != target.id:
+        if not await async_is_descendant(
+            {"session": db, "ancestor_id": user.id, "target_id": target.id}
+        ):
+            raise ApiError("只能管理自己的下属", code=403)
+    data = await tool_command.async_set_tool_approval(
+        {
+            "session": db,
+            "target": target,
+            "group": body.group,
+            "tool": body.tool,
+            "require_approval": body.require_approval,
+            "actor_id": user.id,
         }
     )
     return ok(data, "审批设置已保存")

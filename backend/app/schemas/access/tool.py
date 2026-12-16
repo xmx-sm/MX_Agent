@@ -22,3 +22,4 @@ class ToolNarrowIn(BaseModel):
 class ToolPolicyIn(BaseModel):
     new_user_mode: str = "all"
     items: list[ToolItemIn] = Field(default_factory=list)
+    approvals: list[ToolItemIn] = Field(default_factory=list)

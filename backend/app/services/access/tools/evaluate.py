@@ -57,11 +57,13 @@ async def async_tool_view(params: dict) -> dict[str, Any]:
             )
             approval_status = approval.approval_status if approval else "approved"
             require_approval = bool(approval)
-            enabled = (
+            available = (
                 granted
                 and group["name"] not in disabled_group
                 and (group["name"], tool["name"]) not in disabled_tool
-                and (not require_approval or approval_status == "approved")
+            )
+            enabled = available and (
+                not require_approval or approval_status == "approved"
             )
             if enabled:
                 enabled_count += 1
@@ -71,6 +73,7 @@ async def async_tool_view(params: dict) -> dict[str, Any]:
                     "label": tool["label"],
                     "description": tool["description"],
                     "granted": granted,
+                    "available": available,
                     "enabled": enabled,
                     "require_approval": require_approval,
                     "approval_status": approval_status,

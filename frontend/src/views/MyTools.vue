@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <h2 class="page-title">我的工具</h2>
-    <p class="page-desc">默认全部 AI 工具可用；可以自行关闭，恢复需要上级或超管操作</p>
+    <p class="page-desc">默认全部 AI 工具可用；「可使用」与「需审批」相互独立，工具可使用仍需审批通过后才实际生效</p>
 
     <div class="config-links">
       <span class="muted">配置入口：</span>
@@ -36,10 +36,13 @@
             <div class="tool-actions">
               <el-tag v-if="!tool.granted" size="small" type="info" effect="plain">未授权</el-tag>
               <el-tag v-else-if="tool.require_approval && tool.approval_status === 'pending'" size="small" type="warning" effect="plain">
-                待审批
+                需审批 · 待审批
               </el-tag>
               <el-tag v-else-if="tool.require_approval && tool.approval_status === 'denied'" size="small" type="danger" effect="plain">
-                已拒绝
+                需审批 · 已拒绝
+              </el-tag>
+              <el-tag v-else-if="tool.require_approval" size="small" type="success" effect="plain">
+                需审批 · 已通过
               </el-tag>
               <el-button
                 v-if="tool.granted && tool.require_approval && tool.approval_status !== 'approved'"
@@ -51,9 +54,10 @@
               >
                 申请使用
               </el-button>
+              <span class="switch-label">可使用</span>
               <el-switch
-                :model-value="tool.enabled"
-                :disabled="!tool.granted || (tool.require_approval && tool.approval_status !== 'approved') || savingKey === `${group.name}:${tool.name}`"
+                :model-value="tool.available"
+                :disabled="!tool.granted || savingKey === `${group.name}:${tool.name}`"
                 @change="(checked) => toggleTool(group, tool, checked)"
               />
             </div>
@@ -217,5 +221,13 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.switch-label {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
 }
 </style>

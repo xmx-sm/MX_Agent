@@ -9,8 +9,8 @@
       </el-radio-group>
       <p class="muted mode-desc">
         {{ mode === 'all'
-          ? '新用户默认拥有全部 AI 工具。'
-          : '新用户只拥有下方勾选的工具/工具组。' }}
+          ? '新用户默认拥有全部 AI 工具。「可使用」与「需审批」相互独立，可使用不代表不需要审批。'
+          : '新用户只可使用下方开启「可使用」的工具/工具组；「需审批」独立生效。' }}
       </p>
 
       <div class="tool-groups">
@@ -28,16 +28,25 @@
           </div>
           <div class="muted group-desc">{{ group.description }}</div>
           <div class="tool-list">
-            <el-checkbox
-              v-for="tool in group.tools"
-              :key="tool.name"
-              :model-value="isToolSelected(group, tool)"
-              :disabled="mode !== 'custom'"
-              @change="(checked) => toggleTool(group, tool, checked)"
-            >
-              {{ tool.label }}
-              <span class="muted tool-desc">{{ tool.description }}</span>
-            </el-checkbox>
+            <div v-for="tool in group.tools" :key="tool.name" class="tool-item">
+              <div class="tool-main">
+                <div class="tool-name">{{ tool.label }}</div>
+                <div class="muted tool-desc">{{ tool.description }}</div>
+              </div>
+              <div class="tool-switches">
+                <span class="switch-label">可使用</span>
+                <el-switch
+                  :model-value="mode === 'custom' ? isToolSelected(group, tool) : true"
+                  :disabled="mode !== 'custom'"
+                  @change="(checked) => toggleTool(group, tool, checked)"
+                />
+                <span class="switch-label">需审批</span>
+                <el-switch
+                  :model-value="isApprovalSelected(group, tool)"
+                  @change="(checked) => toggleApproval(group, tool, checked)"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -59,9 +68,21 @@ const saving = ref(false)
 const mode = ref('all')
 const groups = ref([])
 const selected = ref(new Set())
+const selectedApprovals = ref(new Set())
 
 function key(group, tool = '') {
   return `${group}|${tool}`
+}
+
+function isApprovalSelected(group, tool) {
+  return selectedApprovals.value.has(key(group.name, tool.name))
+}
+
+function toggleApproval(group, tool, checked) {
+  const next = new Set(selectedApprovals.value)
+  if (checked) next.add(key(group.name, tool.name))
+  else next.delete(key(group.name, tool.name))
+  selectedApprovals.value = next
 }
 
 function isGroupSelected(group) {
@@ -119,6 +140,13 @@ async function load() {
     groups.value = data.groups || []
     if (mode.value === 'all') selectAll()
     else readSelection(data)
+    const approvals = new Set()
+    for (const group of groups.value) {
+      for (const tool of group.tools || []) {
+        if (tool.require_approval) approvals.add(key(group.name, tool.name))
+      }
+    }
+    selectedApprovals.value = approvals
   } catch {
     /* ignore */
   } finally {
@@ -141,9 +169,21 @@ async function save() {
       }
     }
   }
+  const approvals = []
+  for (const group of groups.value) {
+    for (const tool of group.tools || []) {
+      if (selectedApprovals.value.has(key(group.name, tool.name))) {
+        approvals.push({ group: group.name, tool: tool.name })
+      }
+    }
+  }
   saving.value = true
   try {
-    await api.put('/admin/tool-policy', { new_user_mode: mode.value, items })
+    await api.put('/admin/tool-policy', {
+      new_user_mode: mode.value,
+      items,
+      approvals
+    })
     ElMessage.success('默认工具策略已保存')
     await load()
   } catch {
@@ -198,12 +238,41 @@ onMounted(load)
 .tool-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.tool-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tool-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tool-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.tool-switches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.switch-label {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .tool-desc {
   font-size: 11px;
-  margin-left: 6px;
 }
 
 .save-bar {

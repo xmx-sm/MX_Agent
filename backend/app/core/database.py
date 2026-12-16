@@ -253,6 +253,12 @@ async def init_db() -> None:
                 )
             await conn.execute(
                 text(
+                    "ALTER TABLE tool_policies ADD COLUMN IF NOT EXISTS "
+                    "default_approvals TEXT NOT NULL DEFAULT '[]'"
+                )
+            )
+            await conn.execute(
+                text(
                     "ALTER TABLE user_mcps ADD COLUMN IF NOT EXISTS "
                     "headers TEXT NOT NULL DEFAULT '{}'"
                 )

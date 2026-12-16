@@ -152,8 +152,8 @@
         </el-radio-group>
         <p class="muted mode-desc">
           {{ toolMode === 'all'
-            ? '该用户默认拥有全部 AI 工具。需要收窄时切换到「单独授权」，只勾选允许的工具。'
-            : '仅勾选的工具/工具组对用户可用；未勾选即无权限。' }}
+            ? '该用户默认拥有全部 AI 工具。「可使用」与「需审批」相互独立：即使工具可使用，开启「需审批」后仍需审批通过才实际生效。'
+            : '仅开启「可使用」的工具/工具组对用户可用；「需审批」独立生效，不影响授权范围。' }}
         </p>
 
         <div class="tool-groups">
@@ -172,25 +172,33 @@
             <div class="muted group-desc">{{ group.description }}</div>
             <div class="tool-list">
               <div v-for="tool in group.tools" :key="tool.name" class="tool-item">
-                <el-checkbox
-                  :model-value="isToolSelected(group, tool)"
-                  :disabled="toolMode !== 'custom'"
-                  @change="(checked) => toggleTool(group, tool, checked)"
-                >
-                  {{ tool.label }}
-                  <span class="muted tool-desc">{{ tool.description }}</span>
-                </el-checkbox>
+                <div class="tool-main">
+                  <div class="tool-name">{{ tool.label }}</div>
+                  <div class="muted tool-desc">{{ tool.description }}</div>
+                </div>
                 <div class="tool-switches">
+                  <span class="switch-label">可使用</span>
+                  <el-switch
+                    :model-value="toolMode === 'custom' ? isToolSelected(group, tool) : true"
+                    :disabled="toolMode !== 'custom'"
+                    :loading="approvalKey === `${group.name}:${tool.name}:available`"
+                    @change="(checked) => toggleTool(group, tool, checked)"
+                  />
+                  <span class="switch-label">需审批</span>
                   <el-switch
                     :model-value="tool.require_approval"
-                    size="small"
-                    inline-prompt
-                    active-text="审批"
-                    inactive-text="直用"
                     :loading="approvalKey === `${group.name}:${tool.name}`"
                     @change="(checked) => setToolApproval(group, tool, checked)"
                   />
-                  <el-tag v-if="!tool.enabled" size="small" type="warning" effect="plain">
+                  <el-tag
+                    v-if="tool.require_approval"
+                    size="small"
+                    :type="tool.approval_status === 'approved' ? 'success' : tool.approval_status === 'denied' ? 'danger' : 'warning'"
+                    effect="plain"
+                  >
+                    {{ approvalStatusLabel(tool) }}
+                  </el-tag>
+                  <el-tag v-if="tool.granted && !tool.available" size="small" type="warning" effect="plain">
                     已被收窄
                   </el-tag>
                 </div>
@@ -406,6 +414,13 @@ function toggleGroup(group, checked) {
   for (const tool of group.tools) next.delete(toolKey(group.name, tool.name))
   if (checked) next.add(toolKey(group.name))
   selectedTools.value = next
+}
+
+function approvalStatusLabel(tool) {
+  if (!tool.require_approval) return ''
+  if (tool.approval_status === 'approved') return '审批已通过'
+  if (tool.approval_status === 'denied') return '审批已拒绝'
+  return '待审批'
 }
 
 function toggleTool(group, tool, checked) {
@@ -713,6 +728,17 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 4px 0;
+}
+
+.tool-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tool-name {
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .tool-switches {
@@ -720,11 +746,18 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.switch-label {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .tool-desc {
   font-size: 11px;
-  margin-left: 6px;
 }
 
 .pager {
@@ -825,6 +858,17 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 4px 0;
+}
+
+.tool-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tool-name {
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .tool-switches {
@@ -832,11 +876,18 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.switch-label {
+  font-size: 12px;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .tool-desc {
   font-size: 11px;
-  margin-left: 6px;
 }
 
 .pager {
