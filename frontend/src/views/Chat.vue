@@ -74,6 +74,17 @@
               </el-collapse>
             </div>
             <MarkdownView v-if="msg.content" :content="msg.content" />
+            <div v-if="msg.structured_output" class="structured-output">
+              <div class="structured-output-title">结构化输出</div>
+              <pre>{{ JSON.stringify(msg.structured_output, null, 2) }}</pre>
+            </div>
+            <el-alert
+              v-if="msg.structured_error"
+              :closable="false"
+              type="warning"
+              show-icon
+              :title="`结构化输出校验失败：${msg.structured_error}`"
+            />
             <div v-if="msg.content && !msg.streaming" class="msg-actions">
               <el-button
                 v-if="msg.role === 'assistant'"
@@ -922,4 +933,7 @@ onBeforeUnmount(() => {
 .speaker-name { font-size: 12px; font-weight: 600; color: var(--app-muted); }
 .rt-mode { flex: none; }
 .message.assistant .bubble { border-left: 3px solid var(--app-primary); }
+.structured-output { margin-top: 8px; border: 1px solid var(--app-border); border-radius: 8px; overflow: hidden; }
+.structured-output-title { padding: 4px 8px; font-size: 12px; font-weight: 600; background: #f8fafc; color: #475569; }
+.structured-output pre { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
 </style>

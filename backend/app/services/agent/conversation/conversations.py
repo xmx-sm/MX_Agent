@@ -20,6 +20,17 @@ def _load_json(raw: str | None) -> list:
         return []
 
 
+def _load_json_object(raw: str | None) -> dict | None:
+    """解析结构化输出 JSON 对象；空值返回 None。"""
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except (TypeError, ValueError):
+        return None
+
+
 async def async_list_conversations(params: dict) -> list[dict]:
     """列出当前用户的会话。
 
@@ -142,6 +153,7 @@ async def async_list_messages(params: dict) -> list[dict]:
             "content": row.content,
             "reasoning": row.reasoning,
             "tool_events": row.tool_events,
+            "structured_output": _load_json_object(getattr(row, "structured_output", "")),
             "attachments": _load_json(row.attachments),
             "created_at": row.created_at.isoformat() if row.created_at else None,
         }
@@ -171,6 +183,7 @@ async def async_save_message(params: dict) -> AgentMessage:
         content=params.get("content") or "",
         reasoning=params.get("reasoning") or "",
         tool_events=params.get("tool_events") or "[]",
+        structured_output=params.get("structured_output") or "",
         attachments=params.get("attachments") or "[]",
         input_tokens=int(params.get("input_tokens") or 0),
         output_tokens=int(params.get("output_tokens") or 0),

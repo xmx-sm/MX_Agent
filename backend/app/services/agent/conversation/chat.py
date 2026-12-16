@@ -25,6 +25,10 @@ from app.services.agent.runtime.confirmations import (
     async_save_pending_confirmation,
     create_partner_approval_handler,
 )
+from app.services.agent.structured_output import (
+    build_structured_instruction,
+    parse_structured_output,
+)
 from app.services.config.service import async_get_config
 from app.services.agent.config.user_config import async_effective
 from app.services.access.security.guard import _redact_text, async_guard_input
@@ -83,7 +87,9 @@ def _enabled_tools(view: dict, tool_filter: Any = None) -> set[str]:
     return {tool for _group, tool in pairs}
 
 
-async def _load_llm(session, user: User, override: dict | None = None) -> tuple[dict, str, bool]:
+async def _load_llm(
+    session, user: User, override: dict | None = None
+) -> tuple[dict, str, bool, dict]:
     """内部辅助函数：_load_llm。
     参数：session / user / override。
     """
@@ -105,8 +111,15 @@ async def _load_llm(session, user: User, override: dict | None = None) -> tuple[
         raise ValueError("请先在 Agent 配置中填写对话模型")
     if not base_url:
         raise ValueError("请先在 Agent 配置中填写模型 API 地址")
-    return _llm_from_config(cfg), str(cfg.get("system_prompt") or ""), bool(
-        cfg.get("memory_enabled", False)
+    structured = {
+        "enabled": bool(cfg.get("structured_output_enabled", False)),
+        "fields": cfg.get("structured_output_fields") or [],
+    }
+    return (
+        _llm_from_config(cfg),
+        str(cfg.get("system_prompt") or ""),
+        bool(cfg.get("memory_enabled", False)),
+        structured,
     )
 
 
@@ -251,10 +264,17 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 }
             )
         knowledge_text = ""
+        structured_cfg = {"enabled": False, "fields": []}
         try:
-            llm, user_prompt, memory_enabled = await _load_llm(
+            llm, user_prompt, memory_enabled, structured_cfg = await _load_llm(
                 session, user, member_override
             )
+            if params.get("structured_output_enabled") is not None:
+                structured_cfg["enabled"] = bool(params.get("structured_output_enabled"))
+            if params.get("structured_output_fields") is not None:
+                structured_cfg["fields"] = list(params.get("structured_output_fields") or [])
+            if structured_cfg["enabled"] and not structured_cfg["fields"]:
+                raise ValueError("已开启结构化输出但未配置输出字段")
             security_prompt = await async_build_security_prompt({"session": session})
             system_prompt = user_prompt or "你是一个企业智能助手。"
             knowledge_text = ""
@@ -437,6 +457,8 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         full_prompt += "\n\n" + security_prompt.strip()
     if subagent_lifecycle:
         full_prompt += subagent_lifecycle
+    if structured_cfg.get("enabled") and structured_cfg.get("fields"):
+        full_prompt += build_structured_instruction(structured_cfg["fields"])
     if history:
         full_prompt += "\n\n[最近对话]\n" + history
 
@@ -633,6 +655,15 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         return
 
     final_text = _redact_text("".join(text_parts).strip())
+    structured_value: dict | None = None
+    structured_error = ""
+    if structured_cfg.get("enabled") and structured_cfg.get("fields"):
+        try:
+            structured_value = parse_structured_output(
+                final_text, structured_cfg["fields"]
+            )
+        except ValueError as exc:
+            structured_error = str(exc)
     async with AsyncSessionLocal() as session:
         assistant = await async_save_message(
             {
@@ -642,6 +673,10 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 "content": final_text,
                 "reasoning": "".join(reasoning_parts),
                 "tool_events": json.dumps(tool_events, ensure_ascii=False),
+                "structured_output": (
+                    json.dumps(structured_value, ensure_ascii=False)
+                    if structured_value is not None else ""
+                ),
                 "speaker": speaker,
                 "speaker_member_id": speaker_member_id,
                 "input_tokens": usage["input_tokens"],
@@ -679,6 +714,10 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
     }
     if params.get("include_final_content"):
         done["content"] = final_text
+    if structured_cfg.get("enabled") and structured_cfg.get("fields"):
+        done["structured_output"] = structured_value
+        if structured_error:
+            done["structured_error"] = structured_error
     yield _sse("done", done)
 
 
@@ -699,11 +738,26 @@ async def async_run_turn(params: dict) -> dict:
     }
     if params.get("toolkit_tool_filter") is not None:
         payload["toolkit_tool_filter"] = params.get("toolkit_tool_filter")
+    if params.get("structured_output_enabled") is not None:
+        payload["structured_output_enabled"] = params.get("structured_output_enabled")
+    if params.get("structured_output_fields") is not None:
+        payload["structured_output_fields"] = params.get("structured_output_fields")
+    if params.get("include_final_content") is not None:
+        payload["include_final_content"] = params.get("include_final_content")
+    done_data: dict = {}
     async for frame in async_stream_chat(payload):
         if "event: done" in frame:
-            payload = frame.split("data: ", 1)[1]
-            final = json.loads(payload).get("content", "")
+            content = frame.split("data: ", 1)[1]
+            done_data = json.loads(content)
+            final = done_data.get("content", "")
         elif "event: error" in frame:
-            payload = frame.split("data: ", 1)[1]
-            raise RuntimeError(json.loads(payload).get("error", "执行失败"))
-    return {"code": 200, "content": final, "submitted": False, "message": "success"}
+            content = frame.split("data: ", 1)[1]
+            raise RuntimeError(json.loads(content).get("error", "执行失败"))
+    return {
+        "code": 200,
+        "content": final,
+        "structured_output": done_data.get("structured_output"),
+        "structured_error": done_data.get("structured_error") or "",
+        "submitted": False,
+        "message": "success",
+    }

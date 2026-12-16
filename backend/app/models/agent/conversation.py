@@ -43,6 +43,7 @@ class AgentMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
     reasoning: Mapped[str] = mapped_column(Text, nullable=False, default="")
     tool_events: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    structured_output: Mapped[str] = mapped_column(Text, nullable=False, default="")
     attachments: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

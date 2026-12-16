@@ -32,6 +32,8 @@ class UserAgentConfig(Base):
     system_prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
     memory_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     memory_configured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    structured_output_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    structured_output_fields: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now

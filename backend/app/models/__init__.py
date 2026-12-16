@@ -27,7 +27,7 @@ from app.models.agent import (
 )
 from app.models.common import new_id, utc_now
 from app.models.tenant import Tenant
-from app.models.account import RefreshTokenSession, Identity, Department, User, UserPermissionState
+from app.models.account import RefreshTokenSession, UserApiKey, Identity, Department, User, UserPermissionState
 from app.models.access import (
     PermissionDecisionAudit,
     ToolApprovalRequest,
@@ -65,6 +65,7 @@ __all__ = [
     "A2ASessionMap",
     "UserScheduledJob",
     "RefreshTokenSession",
+    "UserApiKey",
     "Identity",
     "Department",
     "User",

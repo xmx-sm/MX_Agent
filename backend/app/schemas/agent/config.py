@@ -44,6 +44,20 @@ class UserAgentConfigIn(BaseModel):
     reasoning_effort: str = "medium"
     memory_enabled: bool = False
     system_prompt: str = ""
+    structured_output_enabled: bool | None = None
+    structured_output_fields: list[dict] | None = None
+
+
+class ApiKeyCreateIn(BaseModel):
+    name: str = ""
+
+
+class AgentInvokeIn(BaseModel):
+    input: str
+    conversation_id: str | None = None
+    structured_output: bool | None = None
+    fields: list[dict] | None = None
+    tools_enabled: bool = False
 
 
 class FileAccessToggleIn(BaseModel):

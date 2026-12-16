@@ -18,6 +18,7 @@ _bypass: contextvars.ContextVar[bool] = contextvars.ContextVar("tenant_bypass", 
 # 需要 tenant_id + RLS 的租户内表（平台全局表 system_configs/menus/role_permissions/tool_policies 除外）
 TENANT_TABLES: tuple[str, ...] = (
     "users",
+    "user_api_keys",
     "user_permission_states",
     "user_menu_prefs",
     "user_tool_modes",

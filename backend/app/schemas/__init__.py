@@ -56,6 +56,8 @@ from app.schemas.agent import (
     TtsIn,
     UserAgentConfigIn,
     UserFileAccessIn,
+    ApiKeyCreateIn,
+    AgentInvokeIn,
 )
 from app.schemas.integrations import BotCreateIn, BotUpdateIn, EmailSendIn
 from app.schemas.system import ConfigUpdateIn, MenuCreateIn, MenuPrefIn, MenuReorderIn, MenuUpdateIn
@@ -66,6 +68,8 @@ __all__ = [
     "ModelTestIn",
     "UserAgentConfigIn",
     "UserFileAccessIn",
+    "ApiKeyCreateIn",
+    "AgentInvokeIn",
     "LoginIn",
     "LoginSelectIn",
     "RefreshIn",

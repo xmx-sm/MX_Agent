@@ -24,6 +24,12 @@ EXPLICIT_PARAM_HELPERS = {
     "app/services/agent/runtime/scope_bridge.py:company_dir",
     "app/services/agent/runtime/scope_bridge.py:dept_dir",
     "app/services/agent/runtime/scope_bridge.py:migrate_user_dirs",
+    "app/services/agent/structured_output.py:normalize_fields",
+    "app/services/agent/structured_output.py:fields_to_json_schema",
+    "app/services/agent/structured_output.py:build_structured_instruction",
+    "app/services/agent/structured_output.py:extract_json_object",
+    "app/services/agent/structured_output.py:validate_structured_value",
+    "app/services/agent/structured_output.py:parse_structured_output",
     "app/services/integrations/bots/stream_worker.py:main",
 }
 

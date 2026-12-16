@@ -175,6 +175,22 @@ async def init_db() -> None:
                     "memory_configured BOOLEAN NOT NULL DEFAULT FALSE"
                 )
             )
+            for column, ddl in (
+                ("structured_output_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
+                ("structured_output_fields", "TEXT NOT NULL DEFAULT '[]'"),
+            ):
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE user_agent_configs ADD COLUMN IF NOT EXISTS "
+                        f"{column} {ddl}"
+                    )
+                )
+            await conn.execute(
+                text(
+                    "ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS "
+                    "structured_output TEXT NOT NULL DEFAULT ''"
+                )
+            )
             await conn.execute(
                 text(
                     "ALTER TABLE vector_documents ADD COLUMN IF NOT EXISTS "

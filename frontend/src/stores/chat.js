@@ -130,6 +130,10 @@ export const useChatStore = defineStore('chat', () => {
         last.content = streamText.value
         last.streaming = false
         if (data.message_id) last.id = data.message_id
+        if (data.structured_output !== undefined) {
+          last.structured_output = data.structured_output
+        }
+        if (data.structured_error) last.structured_error = data.structured_error
       }
     }
   }

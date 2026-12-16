@@ -10,6 +10,8 @@ from app.schemas.agent.collaboration import (
     SuperConversationIn,
 )
 from app.schemas.agent.config import (
+    AgentInvokeIn,
+    ApiKeyCreateIn,
     ModelFetchIn,
     ModelTestIn,
     UserAgentConfigIn,
@@ -49,6 +51,8 @@ __all__ = [
     "ModelTestIn",
     "UserAgentConfigIn",
     "UserFileAccessIn",
+    "ApiKeyCreateIn",
+    "AgentInvokeIn",
     "KnowledgeSearchIn",
     "LibraryCreateIn",
     "LibraryUpdateIn",
