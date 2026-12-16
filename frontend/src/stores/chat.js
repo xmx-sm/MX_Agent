@@ -24,6 +24,7 @@ export const useChatStore = defineStore('chat', () => {
   const streaming = ref(false)
   const streamText = ref('')
   const roundtableWaiting = ref(false)
+  const pendingConfirm = ref(null)
 
   const currentConversation = computed(() =>
     conversations.value.find((item) => item.id === currentId.value)
@@ -107,7 +108,13 @@ export const useChatStore = defineStore('chat', () => {
         tools.push(data)
         last.tool_events = JSON.stringify(tools)
       }
+    } else if (event === 'require_confirm') {
+      pendingConfirm.value = {
+        ...data,
+        conversation_id: data.conversation_id || currentId.value
+      }
     } else if (event === 'error') {
+      pendingConfirm.value = null
       const message = String(data.error || '生成失败')
       if (suppressResumeError && message.includes('没有可续传')) {
         resumeNoTask = true
@@ -115,6 +122,7 @@ export const useChatStore = defineStore('chat', () => {
       }
       ElMessage.error(message)
     } else if (event === 'done') {
+      pendingConfirm.value = null
       streamText.value = data.content || streamText.value
       // 立即把最终结果写回当前气泡，避免等待刷新接口造成“完成后不渲染”。
       const last = messages.value[messages.value.length - 1]
@@ -163,7 +171,24 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  async function confirmPending(approved) {
+    const item = pendingConfirm.value
+    if (!item) return
+    try {
+      await api.post('/agent/chat/confirm', {
+        conversation_id: item.conversation_id || currentId.value,
+        reply_id: item.reply_id,
+        approved: Boolean(approved)
+      })
+      pendingConfirm.value = null
+      ElMessage.success(approved ? '已允许本次工具调用' : '已拒绝本次工具调用')
+    } catch {
+      /* 错误由 api 拦截器提示，保留确认面板允许重试 */
+    }
+  }
+
   async function finishStream() {
+    pendingConfirm.value = null
     markLastDone()
     await loadStats()
     // 只刷新会话列表（标题/排序），不回读消息，避免请求时序或缓存导致最终消息被旧数据覆盖。
@@ -487,6 +512,7 @@ export const useChatStore = defineStore('chat', () => {
     streaming.value = false
     streamText.value = ''
     roundtableWaiting.value = false
+    pendingConfirm.value = null
   }
 
   async function selectConversation(id) {
@@ -548,6 +574,7 @@ export const useChatStore = defineStore('chat', () => {
     streamText.value = ''
     streaming.value = false
     roundtableWaiting.value = false
+    pendingConfirm.value = null
     messages.value = []
     conversations.value = []
     currentId.value = ''
@@ -562,6 +589,8 @@ export const useChatStore = defineStore('chat', () => {
     streaming,
     streamText,
     roundtableWaiting,
+    pendingConfirm,
+    confirmPending,
     currentConversation,
     isRoundtable,
     toolList,

@@ -24,6 +24,7 @@ from app.schemas import (
     McpSaveIn,
     ToggleIn,
     ChatStreamIn,
+    ChatConfirmIn,
     ConversationBranchIn,
     ConversationCreateIn,
     ConversationRenameIn,
@@ -47,6 +48,7 @@ from app.services.agent.conversation import attachments as attachment_service
 from app.services.agent.config import user_config as user_config_service
 from app.services.access.tools import tool_config as tool_config_service
 from app.services.agent.runtime.stream_manager import resume_events, start_stream, stream_state
+from app.services.agent.runtime import confirmations as confirmation_service
 from app.services.llm import providers as agent_config_service
 from app.utils.mask import SENTINEL
 
@@ -199,6 +201,29 @@ async def chat_stream(
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
         },
+    )
+
+
+@router.post("/chat/confirm")
+async def chat_confirm(
+    body: ChatConfirmIn,
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+):
+    """回填高风险工具逐次确认（允许/拒绝），跨 worker 通过共享 pending 表生效。"""
+    return ok(
+        await confirmation_service.async_resolve_chat_confirm(
+            {
+                "session": db,
+                "user": user,
+                "conversation_id": body.conversation_id,
+                "reply_id": body.reply_id,
+                "approved": body.approved,
+                "decisions": body.decisions,
+                "accept_suggested_rules": body.accept_suggested_rules,
+            }
+        ),
+        "已处理工具确认",
     )
 
 

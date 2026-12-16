@@ -112,6 +112,25 @@
         </div>
       </div>
 
+      <div v-if="pendingConfirm" class="confirm-panel">
+        <div class="confirm-head">
+          <el-tag type="warning" effect="dark" size="small">需要确认</el-tag>
+          <b>AI 即将执行高风险工具调用</b>
+          <span class="muted">超时未确认将自动拒绝（默认 {{ pendingConfirm.ttl || 300 }} 秒内）</span>
+        </div>
+        <div v-for="tc in pendingConfirm.tool_calls || []" :key="tc.id" class="confirm-item">
+          <div class="confirm-tool">
+            <el-tag size="small" effect="plain">{{ tc.name }}</el-tag>
+            <span class="muted">工具调用 ID：{{ tc.id }}</span>
+          </div>
+          <pre class="confirm-input">{{ formatToolInput(tc.input) }}</pre>
+        </div>
+        <div class="confirm-actions">
+          <el-button size="small" @click="chat.confirmPending(false)">拒绝</el-button>
+          <el-button size="small" type="primary" @click="chat.confirmPending(true)">允许本次执行</el-button>
+        </div>
+      </div>
+
       <div v-if="pendingAttachments.length" class="pending-attachments">
         <el-tag
           v-for="file in pendingAttachments"
@@ -202,7 +221,8 @@ const {
   streaming,
   streamText,
   currentConversation,
-  roundtableWaiting
+  roundtableWaiting,
+  pendingConfirm
 } = storeToRefs(chat)
 
 const speakingId = ref('')
@@ -270,6 +290,16 @@ const currentOrigin = computed(() => originLabel(currentConversation.value))
 
 const modelLabel = computed(() => 'AI')
 const toolList = (msg) => chat.toolList(msg)
+
+function formatToolInput(input) {
+  if (input === null || input === undefined) return '(无参数)'
+  if (typeof input === 'string') return input || '(无参数)'
+  try {
+    return JSON.stringify(input, null, 2)
+  } catch {
+    return String(input)
+  }
+}
 
 function onResize() {
   isMobile.value = window.innerWidth < 768
@@ -780,6 +810,55 @@ onBeforeUnmount(() => {
 
 .typing {
   color: var(--app-muted);
+}
+
+.confirm-panel {
+  margin: 0 16px 8px;
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.confirm-item {
+  background: #fff;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.confirm-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.confirm-input {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .pending-attachments {

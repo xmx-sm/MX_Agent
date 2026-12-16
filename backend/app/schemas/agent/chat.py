@@ -13,6 +13,14 @@ class ChatStreamIn(BaseModel):
     attachment_ids: list[str] = Field(default_factory=list)
 
 
+class ChatConfirmIn(BaseModel):
+    conversation_id: str
+    reply_id: str
+    approved: bool | None = None
+    decisions: dict[str, bool] = Field(default_factory=dict)
+    accept_suggested_rules: bool = False
+
+
 class TtsIn(BaseModel):
     text: str
     voice: str = ""

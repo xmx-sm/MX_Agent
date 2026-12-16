@@ -19,6 +19,7 @@ from app.services.agent.resources.subagents import (
     async_specs as async_subagent_specs,
 )
 from app.services.agent.runtime.toolkit import async_build_toolkit
+from app.services.agent.runtime.confirmations import async_chat_permission_config
 from app.services.config.service import async_get_config
 from app.services.agent.config.user_config import async_effective
 from app.services.access.security.guard import _redact_text, async_guard_input
@@ -459,11 +460,15 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 or 0.2
             ),
         }
+        permission_cfg = await async_chat_permission_config(
+            {"session": session, "user": user, "conversation_id": conversation_id}
+        )
     agent_cfg = {
         "name": "assistant",
         "system_prompt": full_prompt,
         "toolkit": toolkit,
         "context_config": context_config,
+        "permission": permission_cfg["permission"],
     }
     if skill_dirs:
         agent_cfg["skills"] = {
@@ -487,7 +492,12 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         yield _sse("error", {"error": result.get("message") or "Agent 初始化失败"})
         return
 
-    runtime = AgentRuntime(result["data"]["agent"], default_approval="allow")
+    runtime = AgentRuntime(
+        result["data"]["agent"],
+        default_approval=permission_cfg.get("default_approval", "allow"),
+        tool_approval=permission_cfg.get("tool_approval") or {},
+        permission=result["data"].get("permission"),
+    )
     user_text = content
     if attachment_text and not images and not videos:
         user_text = f"{content}\n\n{attachment_text}"
@@ -554,8 +564,27 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 tool_events.append(item)
                 yield _sse("tool_result", item)
             elif isinstance(evt, RequireUserConfirmEvent):
-                # default_approval=allow：runtime 已自动放行，这里不重复处理
-                continue
+                # 高风险工具逐次确认：推送给前端等待用户允许/拒绝，超时由 pending 自动拒绝
+                yield _sse(
+                    "require_confirm",
+                    {
+                        "reply_id": evt.reply_id,
+                        "conversation_id": conversation_id,
+                        "ttl": permission_cfg.get("pending_ttl", 300),
+                        "tool_calls": [
+                            {
+                                "id": tc.id,
+                                "name": tc.name,
+                                "input": tc.input,
+                                "suggested_rules": [
+                                    rule.model_dump(mode="json")
+                                    for rule in (getattr(tc, "suggested_rules", None) or [])
+                                ],
+                            }
+                            for tc in evt.tool_calls
+                        ],
+                    },
+                )
             elif isinstance(evt, ModelCallStartEvent):
                 current_model = getattr(evt, "model_name", None) or "unknown"
             elif isinstance(evt, ModelCallEndEvent):

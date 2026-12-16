@@ -1,7 +1,7 @@
 """Agent 领域请求模型统一出口。"""
 
 from app.schemas.agent.automation import ScheduledSaveIn, ScheduledToggleIn
-from app.schemas.agent.chat import ChatStreamIn, ConversationCreateIn, TtsIn
+from app.schemas.agent.chat import ChatConfirmIn, ChatStreamIn, ConversationCreateIn, TtsIn
 from app.schemas.agent.collaboration import (
     A2AInboundIn,
     A2AInvokeIn,
@@ -40,6 +40,7 @@ from app.schemas.agent.roundtable import (
 
 __all__ = [
     "ChatStreamIn",
+    "ChatConfirmIn",
     "ConversationCreateIn",
     "TtsIn",
     "ConversationRenameIn",
