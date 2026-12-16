@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import AsyncSessionLocal
 from app.core.deps import ApiError
 from app.core.tools import all_items
-from app.models import ToolCredentialProfile, User, UserSubagent
+from app.models import SystemCredentialProfile, ToolCredentialProfile, User, UserSubagent
 from app.services.access.tools.evaluate import async_tool_view
 from app.services.agent.config.user_config import async_effective
 from app.services.agent.structured_profiles import async_resolve_structured_profile
@@ -211,11 +211,18 @@ async def async_save(params: dict) -> dict:
             if not pid:
                 continue
             profile = await session.get(ToolCredentialProfile, pid)
-            if (
-                profile is None
-                or profile.user_id != user.id
-                or profile.category != category
-            ):
+            valid = (
+                profile is not None
+                and profile.user_id == user.id
+                and profile.category == category
+            )
+            if not valid:
+                sys_profile = await session.get(SystemCredentialProfile, pid)
+                valid = (
+                    sys_profile is not None
+                    and sys_profile.category == category
+                )
+            if not valid:
                 raise ApiError(f"{category} 凭证配置不存在或无权访问", code=400)
             creds[category] = pid
         row.credential_profile_ids = json.dumps(creds, ensure_ascii=False)

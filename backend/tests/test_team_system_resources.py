@@ -303,6 +303,30 @@ def test_system_default_multiple_credentials_and_mcps(client, monkeypatch):
     view2 = client.get("/api/agent/tool-config/email", headers=user_headers).json()["data"]
     assert view2["effective"]["smtp_host"] == "smtp-sys2.example.com"
 
+    # 下级可在凭证选择接口获取系统默认 + 个人/上级分配的可读配置
+    selectable = client.get(
+        "/api/agent/credential-profiles",
+        headers=user_headers,
+        params={"category": "email", "include_system": True},
+    ).json()["data"]
+    selectable_names = {item["name"]: item["scope"] for item in selectable}
+    assert selectable_names.get("系统邮箱1") == "system"
+    assert selectable_names.get("系统邮箱2") == "system"
+
+    # 子智能体也可以绑定系统默认凭证配置
+    sub_sys = client.post(
+        "/api/agent/subagents",
+        headers=user_headers,
+        json={
+            "name": "系统凭证子智能体",
+            "system_prompt": "你是助手",
+            "credential_profile_ids": {"email": sys1_data["id"]},
+            "tools": ["async_email_tools"],
+        },
+    )
+    assert sub_sys.status_code == 200, sub_sys.text
+    assert sub_sys.json()["data"]["credential_profile_ids"]["email"] == sys1_data["id"]
+
     # 下级可以自行选择使用哪份系统默认可读凭证（不是系统默认那份也可以选）
     picked = client.put(
         "/api/agent/tool-config/email",

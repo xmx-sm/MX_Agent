@@ -744,11 +744,15 @@ async def async_list_available_profiles(params: dict) -> list[dict]:
         raise ApiError("未知工具配置类别")
     record = await _get_row(session, user_id, category)
     use_default = record is None or bool(record.use_default)
+    selected_id = _selected_profile_id(record)
     system_profiles = await async_list_system_credential_profiles(
         {"session": session, "category": category}
     )
     for item in system_profiles:
-        item["is_default"] = bool(use_default and item.get("is_default"))
+        item["is_default"] = bool(
+            (use_default and item.get("is_default"))
+            or (not use_default and item.get("id") == selected_id)
+        )
     user_profiles = await async_list_profiles(
         {"session": session, "user_id": user_id, "category": category}
     )
@@ -874,6 +878,16 @@ async def async_delete_assigned_profile(params: dict) -> dict:
     if record is not None and record.profile_id == profile_id:
         record.use_default = True
         record.profile_id = ""
+    sub_rows = (
+        await session.execute(
+            select(UserSubagent).where(UserSubagent.user_id == target.id)
+        )
+    ).scalars().all()
+    for sub in sub_rows:
+        raw = _load_json(sub.credential_profile_ids)
+        if raw.get(category) == profile_id:
+            raw.pop(category, None)
+            sub.credential_profile_ids = json.dumps(raw, ensure_ascii=False)
     await session.delete(row)
     await session.commit()
     return {"id": profile_id, "deleted": True}

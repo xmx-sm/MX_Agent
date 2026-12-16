@@ -182,7 +182,7 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
+import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue'
 import { ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch, ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 import api from '../../utils/api'
@@ -234,6 +234,15 @@ const ConfigControl = defineComponent({
 const route = useRoute()
 const initialTab = String(route.query.tab || '')
 const activeTab = ref(['chat', 'embedding', 'scope', 'tools', 'system-credentials', 'system-mcps'].includes(initialTab) ? initialTab : 'chat')
+watch(
+  () => route.query.tab,
+  (tab) => {
+    const value = String(tab || '')
+    if (['chat', 'embedding', 'scope', 'tools', 'system-credentials', 'system-mcps'].includes(value)) {
+      activeTab.value = value
+    }
+  }
+)
 const openChat = ref(['model', 'generation'])
 const openEmbedding = ref(['model', 'params'])
 const openScope = ref([])

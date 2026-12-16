@@ -65,7 +65,24 @@ async def list_credential_profiles(
     user: CurrentUser,
     db: AsyncSession = Depends(get_db),
     category: str = Query(default=""),
+    include_system: bool = Query(default=False),
 ):
+    if include_system:
+        if not category:
+            # 合并返回所有类别的系统默认可读配置
+            result = []
+            for item in tool_config_service.CATEGORIES:
+                result.extend(
+                    await tool_config_service.async_list_available_profiles(
+                        {"session": db, "user_id": user.id, "category": item}
+                    )
+                )
+            return ok(result)
+        return ok(
+            await tool_config_service.async_list_available_profiles(
+                {"session": db, "user_id": user.id, "category": category}
+            )
+        )
     return ok(
         await tool_config_service.async_list_profiles(
             {"session": db, "user_id": user.id, "category": category}
