@@ -31,11 +31,36 @@ class GuardedLocalBackend(LocalBackend):
         workdir: str,
         read_roots: list[str],
         write_roots: list[str],
+        folders: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(workdir=workdir)
         self._workdir = os.path.abspath(workdir)
         self._read_roots = [str(r) for r in read_roots if str(r).strip()]
         self._write_roots = [str(r) for r in write_roots if str(r).strip()]
+        self._folders = list(folders or [])
+
+    def allowed_folders_text(self) -> str:
+        """格式化当前可访问文件夹清单，供越权提示引导模型停止尝试。"""
+        accessible = [
+            item for item in self._folders
+            if item.get("readable") or item.get("writable")
+        ]
+        if not accessible:
+            return "无（当前没有可访问的文件夹，请停止尝试文件操作）"
+        return "；".join(
+            f"{item.get('label') or item.get('key')}"
+            f"({item.get('access_label') or item.get('access')})：{item.get('path')}"
+            for item in accessible
+        )
+
+    def denial_message(self, path: Any, kind: str) -> str:
+        """构造明确的越权提示，包含可访问文件夹清单。"""
+        action = "写入" if kind == "write" else "读取"
+        return (
+            f"越权：禁止{action}该文件夹或路径（{path}）。"
+            f"当前可访问的文件夹：{self.allowed_folders_text()}。"
+            "请只在以上可访问文件夹内操作，不要继续尝试其他目录。"
+        )
 
     def _full_path(self, path: Any) -> str:
         """把相对路径按工作区解析成绝对路径字符串。"""
@@ -64,13 +89,13 @@ class GuardedLocalBackend(LocalBackend):
         return False
 
     def _require(self, path: Any, kind: str) -> str:
-        """校验路径并返回绝对路径；越界时抛 PathAccessDenied。"""
-        full = self._full_path(path)
+        """校验路径并返回绝对路径；越界时抛带可访问清单的 PathAccessDenied。"""
+        try:
+            full = self._full_path(path)
+        except PathAccessDenied:
+            raise PathAccessDenied(self.denial_message(path, kind)) from None
         if not self._allowed(full, kind):
-            action = "写入" if kind == "write" else "读取"
-            raise PathAccessDenied(
-                f"路径不在授权目录内，禁止{action}：{path}"
-            )
+            raise PathAccessDenied(self.denial_message(path, kind))
         return full
 
     # ── 读取类接口 ─────────────────────────────────────────────
@@ -83,14 +108,12 @@ class GuardedLocalBackend(LocalBackend):
             yield chunk
 
     async def file_exists(self, path: str) -> bool:
-        if not self._allowed(path, "read"):
-            return False
-        return await super().file_exists(self._full_path(path))
+        full = self._require(path, "read")
+        return await super().file_exists(full)
 
     async def is_dir(self, path: str) -> bool:
-        if not self._allowed(path, "read"):
-            return False
-        return await super().is_dir(self._full_path(path))
+        full = self._require(path, "read")
+        return await super().is_dir(full)
 
     async def list_dir(self, path: str, *, recursive: bool = False) -> list[str]:
         return await super().list_dir(
@@ -101,14 +124,12 @@ class GuardedLocalBackend(LocalBackend):
         return await super().scandir(self._require(path, "read"))
 
     async def stat(self, path: str):
-        if not self._allowed(path, "read"):
-            return None
-        return await super().stat(self._full_path(path))
+        full = self._require(path, "read")
+        return await super().stat(full)
 
     async def stat_mtime(self, path: str) -> float | None:
-        if not self._allowed(path, "read"):
-            return None
-        return await super().stat_mtime(self._full_path(path))
+        full = self._require(path, "read")
+        return await super().stat_mtime(full)
 
     # ── 写入类接口 ─────────────────────────────────────────────
     async def write_file(self, path: str, data: bytes) -> None:
@@ -131,7 +152,7 @@ class GuardedLocalBackend(LocalBackend):
         """仅放行 Glob / Grep 发起的受限子进程，并校验其搜索根目录。"""
         args = [str(item) for item in command]
         if cwd is not None and not self._allowed(cwd, "read"):
-            raise PathAccessDenied(f"工作目录不在授权目录内：{cwd}")
+            raise PathAccessDenied(self.denial_message(cwd, "read"))
         base_args = [a for a in args if a.startswith("--base-dir=")]
         if base_args:
             base_dir = base_args[0].split("=", 1)[1]
@@ -139,10 +160,14 @@ class GuardedLocalBackend(LocalBackend):
         elif "--" in args:
             index = args.index("--")
             if index + 1 >= len(args):
-                raise PathAccessDenied("命令缺少搜索路径")
+                raise PathAccessDenied(self.denial_message("<missing>", "read"))
             self._require(args[index + 1], "read")
         else:
-            raise PathAccessDenied("不允许通过文件工具执行未授权命令")
+            raise PathAccessDenied(
+                "越权：不允许通过文件工具执行未授权命令。"
+                f"当前可访问的文件夹：{self.allowed_folders_text()}。"
+                "请只在以上可访问文件夹内操作，不要继续尝试其他目录。"
+            )
         return await super().exec_shell(
             args, cwd=cwd or self._workdir, timeout=timeout
         )

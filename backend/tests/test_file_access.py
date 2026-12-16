@@ -1,10 +1,9 @@
-"""Agent 文件访问范围：真实路径沙箱、个人收窄与管理员开关回归测试。"""
+"""Agent 文件访问范围：真实路径沙箱、个人自控、共享收缩与管理员开关回归测试。"""
 
 from __future__ import annotations
 
 import asyncio
 import uuid
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -52,6 +51,14 @@ def _create_user(client: TestClient, admin: dict) -> tuple[str, str, dict]:
     return user_id, username, _login(client, username)
 
 
+def _categories(data: dict) -> dict:
+    return {item["key"]: item for item in data["categories"]}
+
+
+def _folder_keys(data: dict) -> set[str]:
+    return {item["key"] for item in data["folders"]}
+
+
 def test_guarded_backend_blocks_outside_and_other_user(tmp_path):
     from agentscope.tool import Read
 
@@ -80,6 +87,12 @@ def test_guarded_backend_blocks_outside_and_other_user(tmp_path):
         workdir=str(workspace),
         read_roots=[str(workspace), str(personal), str(dept), str(company)],
         write_roots=[str(workspace), str(dept), str(company)],
+        folders=[
+            {"key": "workspace", "label": "个人工作区", "path": str(workspace),
+             "access_label": "读写", "readable": True, "writable": True},
+            {"key": "company", "label": "公司文件夹", "path": str(company),
+             "access_label": "只读", "readable": True, "writable": False},
+        ],
     )
 
     async def scenario():
@@ -89,20 +102,34 @@ def test_guarded_backend_blocks_outside_and_other_user(tmp_path):
         assert await backend.read_file(str(company / "c.txt")) == b"company-ok"
 
         for blocked in (other / "secret.txt", outside / "passwd"):
-            with pytest.raises(PathAccessDenied):
+            with pytest.raises(PathAccessDenied) as error:
                 await backend.read_file(str(blocked))
-            chunk = await Read(backend=backend).call(file_path=str(blocked))
-            text = "\n".join(
-                getattr(block, "text", "") for block in chunk.content
-            )
+            message = str(error.value)
+            assert "越权" in message
+            assert str(workspace) in message
+            assert str(company) in message
+            assert "不要继续尝试其他目录" in message
+            with pytest.raises(PathAccessDenied) as tool_error:
+                await Read(backend=backend).call(file_path=str(blocked))
+            text = str(tool_error.value)
+            assert "越权" in text and str(workspace) in text
             assert "other-secret" not in text
             assert "outside-secret" not in text
 
-        # 个人目录只读：写入仅允许 workspace / dept / company
+        # 未授权的写根（个人目录）不可写；授权目录可写
         with pytest.raises(PathAccessDenied):
             await backend.write_file(str(personal / "hack.txt"), b"x")
         await backend.write_file(str(company / "new.txt"), b"new")
         assert (company / "new.txt").read_bytes() == b"new"
+
+        # 个人文件夹允许写入时，授权写根内可写
+        writable_personal = GuardedLocalBackend(
+            workdir=str(workspace),
+            read_roots=[str(personal)],
+            write_roots=[str(workspace), str(personal)],
+        )
+        await writable_personal.write_file(str(personal / "mine.txt"), b"mine")
+        assert (personal / "mine.txt").read_bytes() == b"mine"
 
         # 符号链接逃逸必须被真实路径校验拦截
         link = workspace / "escape.txt"
@@ -117,15 +144,19 @@ def test_guarded_backend_blocks_outside_and_other_user(tmp_path):
     asyncio.run(scenario())
 
 
-def test_department_category_path_requires_department():
+def test_category_paths_and_system_dir():
     fake = SimpleNamespace(id="u1", department_id=None)
     assert file_access._category_path("department", "t1", fake) == ""
     fake.department_id = "d1"
-    path = file_access._category_path("department", "t1", fake)
-    assert path.endswith("tenant_t1/dept_d1")
+    assert file_access._category_path("department", "t1", fake).endswith(
+        "tenant_t1/dept_d1"
+    )
+    assert file_access._category_path("system", "t1", fake).endswith(
+        "tenant_t1/system"
+    )
 
 
-def test_file_access_api_personal_narrow_and_admin_lock(client):
+def test_file_access_owned_full_control_and_shared_shrink(client):
     admin = _admin_headers(client)
     _, username, user_headers = _create_user(client, admin)
 
@@ -133,60 +164,144 @@ def test_file_access_api_personal_narrow_and_admin_lock(client):
     assert view.status_code == 200, view.text
     data = view.json()["data"]
     assert data["use_default"] is True
-    categories = {item["key"]: item for item in data["categories"]}
-    assert categories["personal"]["effective"] is True
-    assert categories["company"]["effective"] is True
-    # 未归属部门：部门文件夹不可用
-    assert categories["department"]["effective"] is False
-    assert categories["department"]["available"] is False
-    folder_keys = {item["key"] for item in data["folders"]}
-    assert "workspace" in folder_keys and "company" in folder_keys
-    assert "department" not in folder_keys
+    cats = _categories(data)
 
-    # 个人关闭公司文件夹：只允许收窄
+    # 自有目录：默认读写，个人完全控制
+    for key in ("workspace", "personal"):
+        assert cats[key]["owned"] is True
+        assert cats[key]["readable"] is True
+        assert cats[key]["writable"] is True
+        assert cats[key]["locked_read"] is False
+        assert cats[key]["locked_write"] is False
+
+    # 共享目录：部门未归属不可用；公司默认读写；系统默认管理员关闭
+    assert cats["department"]["available"] is False
+    assert cats["department"]["effective"] is False
+    assert cats["company"]["readable"] is True and cats["company"]["writable"] is True
+    assert cats["system"]["owned"] is False
+    assert cats["system"]["locked_read"] is True
+    assert cats["system"]["locked_write"] is True
+    assert cats["system"]["effective"] is False
+    assert {"workspace", "personal", "company"} <= _folder_keys(data)
+
+    # 个人可关闭自有目录写入，也可重新开启；共享目录按读/写分别收缩
     updated = client.put(
         "/api/agent/file-access",
         headers=user_headers,
-        json={"personal": True, "department": True, "company": False},
+        json={
+            "personal": {"read": True, "write": True},
+            "company": {"read": True, "write": False},
+        },
     )
     assert updated.status_code == 200, updated.text
     updated_data = updated.json()["data"]
     assert updated_data["use_default"] is False
-    updated_categories = {item["key"]: item for item in updated_data["categories"]}
-    assert updated_categories["company"]["effective"] is False
-    assert updated_categories["company"]["reason"] == "个人已关闭"
-    assert "company" not in {item["key"] for item in updated_data["folders"]}
+    updated_cats = _categories(updated_data)
+    assert updated_cats["personal"]["writable"] is True
+    assert updated_cats["company"]["readable"] is True
+    assert updated_cats["company"]["writable"] is False
+    company_folder = next(
+        item for item in updated_data["folders"] if item["key"] == "company"
+    )
+    assert company_folder["access"] == "read_only"
 
-    # 恢复默认后重新跟随管理员
+    # 重置恢复管理员默认
     reset = client.delete("/api/agent/file-access", headers=user_headers)
     assert reset.status_code == 200, reset.text
     assert reset.json()["data"]["use_default"] is True
-    assert reset.json()["data"]["admin_allowed"]["company"] is True
+    assert _categories(reset.json()["data"])["company"]["writable"] is True
 
-    # 超管关闭个人文件夹：个人生效为关闭且不能自行开启
-    key = "security.file_access_personal"
+    keys = (
+        "security.file_access_personal",
+        "security.file_access_personal_write",
+        "security.file_access_company",
+        "security.file_access_company_write",
+        "security.file_access_system",
+        "security.file_access_system_write",
+    )
     try:
-        saved = client.put(
-            f"/api/admin/configs/{key}", headers=admin, json={"value": False}
-        )
-        assert saved.status_code == 200, saved.text
+        # 1) 自有目录个人完全控制：管理员默认关闭后，个人仍可自行开启
+        for key in ("security.file_access_personal", "security.file_access_personal_write"):
+            assert client.put(
+                f"/api/admin/configs/{key}", headers=admin, json={"value": False}
+            ).status_code == 200
+        locked_self = client.get(
+            "/api/agent/file-access", headers=user_headers
+        ).json()["data"]
+        personal = _categories(locked_self)["personal"]
+        assert personal["owned"] is True
+        assert personal["user_read"] is False and personal["user_write"] is False
+        assert personal["locked_read"] is False and personal["locked_write"] is False
 
+        enabled = client.put(
+            "/api/agent/file-access",
+            headers=user_headers,
+            json={"personal": {"read": True, "write": True}},
+        )
+        assert enabled.status_code == 200, enabled.text
+        personal = _categories(enabled.json()["data"])["personal"]
+        assert personal["readable"] is True and personal["writable"] is True
+        assert "personal" in _folder_keys(enabled.json()["data"])
+
+        # 2) 共享目录为收缩模式：管理员关闭读取后个人不能自行开启
+        assert client.put(
+            "/api/admin/configs/security.file_access_company",
+            headers=admin,
+            json={"value": False},
+        ).status_code == 200
         locked = client.get("/api/agent/file-access", headers=user_headers).json()["data"]
-        personal = {item["key"]: item for item in locked["categories"]}["personal"]
-        assert personal["admin_allowed"] is False
-        assert personal["locked"] is True
-        assert personal["effective"] is False
-        assert "personal" not in {item["key"] for item in locked["folders"]}
+        company = _categories(locked)["company"]
+        assert company["locked_read"] is True
+        assert company["readable"] is False
+        # 仅关闭读取上限时保留写入（读写独立）；再关闭写入后目录完全移出可访问列表
+        assert company["writable"] is True
+        company_folder = next(
+            item for item in locked["folders"] if item["key"] == "company"
+        )
+        assert company_folder["access"] == "write_only"
 
         forbidden = client.put(
             "/api/agent/file-access",
             headers=user_headers,
-            json={"personal": True, "department": True, "company": True},
+            json={"company": {"read": True}},
         )
         assert forbidden.status_code == 403
         assert "管理员已关闭" in forbidden.json()["msg"]
+
+        assert client.put(
+            "/api/admin/configs/security.file_access_company_write",
+            headers=admin,
+            json={"value": False},
+        ).status_code == 200
+        no_company = client.get("/api/agent/file-access", headers=user_headers).json()["data"]
+        company = _categories(no_company)["company"]
+        assert company["readable"] is False and company["writable"] is False
+        assert "company" not in _folder_keys(no_company)
+
+        # 3) 系统文件夹：管理员可开放读取上限，个人写入不可越过上限
+        assert client.put(
+            "/api/admin/configs/security.file_access_system",
+            headers=admin,
+            json={"value": True},
+        ).status_code == 200
+        system_view = client.get(
+            "/api/agent/file-access", headers=user_headers
+        ).json()["data"]
+        system = _categories(system_view)["system"]
+        assert system["admin_read"] is True
+        assert system["admin_write"] is False
+        assert system["readable"] is True and system["writable"] is False
+        assert "system" in _folder_keys(system_view)
+        forbidden_write = client.put(
+            "/api/agent/file-access",
+            headers=user_headers,
+            json={"system": {"write": True}},
+        )
+        assert forbidden_write.status_code == 403
     finally:
-        client.post(f"/api/admin/configs/{key}/reset", headers=admin)
+        for key in keys:
+            client.post(f"/api/admin/configs/{key}/reset", headers=admin)
+        client.delete("/api/agent/file-access", headers=user_headers)
 
     # 未登录拒绝
     assert client.get("/api/agent/file-access").status_code == 401

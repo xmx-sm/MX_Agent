@@ -54,25 +54,43 @@ def _within(root: str, path: str) -> bool:
     return target == base or target.startswith(base + os.sep)
 
 
+def _accessible_folders_text(folders: list[dict] | None) -> str:
+    """格式化可访问文件夹清单，用于越权提示。"""
+    accessible = [
+        item for item in (folders or [])
+        if item.get("readable") or item.get("writable")
+    ]
+    if not accessible:
+        return "无（当前没有可访问的文件夹，请停止尝试文件操作）"
+    return "；".join(
+        f"{item.get('label') or item.get('key')}"
+        f"({item.get('access_label') or item.get('access')})：{item.get('path')}"
+        for item in accessible
+    )
+
+
 def _sandbox_tool_files(fn: Callable[..., Awaitable[Any]], write_roots: list[str],
-                        read_roots: list[str], default_mail_dir: bool = False
+                        read_roots: list[str], default_mail_dir: bool = False,
+                        default_mail_root: str | None = None,
+                        folders: list[dict] | None = None
                         ) -> Callable[..., Awaitable[Any]]:
-    """限制工具只能读写授权目录内的本地文件（个人工作区 + 公司/部门共享）。
+    """限制工具只能读写授权目录内的本地文件（工作区 + 已授权的个人/共享目录）。
 
     net / mail 组默认可用：
     - download / screenshot 的 save_path、邮件附件目录会写盘；
     - extract_pdf 的 pdf_path、邮件 attachments 会读本地文件。
     若不在服务端做路径约束，用户可以借这些参数覆盖 backend/.env 或读取源码。
 
-    写入允许在 write_roots（首项为个人工作区）；读取允许在 read_roots。
+    读写分别按 write_roots / read_roots 授权，二者由文件访问策略实时计算；
     所有根都在公司 tenant_{tid} 硬边界内，_within 按 realpath 防符号链接逃逸。
     """
-    workspace = write_roots[0]
 
     async def call(**kwargs):
         """执行工具前校验工作目录边界。"""
         if default_mail_dir and not kwargs.get("attachment_dir"):
-            kwargs["attachment_dir"] = os.path.join(workspace, "email_attachments")
+            base = default_mail_root or (write_roots[0] if write_roots else "")
+            if base:
+                kwargs["attachment_dir"] = os.path.join(base, "email_attachments")
         for key in ("save_path", "attachment_dir"):
             value = kwargs.get(key)
             if value in (None, ""):
@@ -81,7 +99,11 @@ def _sandbox_tool_files(fn: Callable[..., Awaitable[Any]], write_roots: list[str
                 return {
                     "code": 400,
                     "data": None,
-                    "message": f"错误：{key} 必须位于授权工作目录内",
+                    "message": (
+                        f"越权：禁止写入该文件夹或路径（{key}={value}）。"
+                        f"当前可访问的文件夹：{_accessible_folders_text(folders)}。"
+                        "请只在以上可访问文件夹内操作，不要继续尝试其他目录。"
+                    ),
                 }
         read_paths = [kwargs.get("pdf_path")]
         attachments = kwargs.get("attachments")
@@ -94,7 +116,11 @@ def _sandbox_tool_files(fn: Callable[..., Awaitable[Any]], write_roots: list[str
                 return {
                     "code": 400,
                     "data": None,
-                    "message": "错误：文件路径必须位于授权目录内（个人/公司/部门）",
+                    "message": (
+                        f"越权：禁止读取该文件夹或路径（{value}）。"
+                        f"当前可访问的文件夹：{_accessible_folders_text(folders)}。"
+                        "请只在以上可访问文件夹内操作，不要继续尝试其他目录。"
+                    ),
                 }
         params = inspect.signature(fn).parameters
         if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
@@ -356,6 +382,7 @@ async def async_build_toolkit(params: dict) -> Toolkit:
             workdir=workspace,
             read_roots=read_roots,
             write_roots=write_roots,
+            folders=file_policy["folders"],
         )
         readers = {
             "Read": lambda: Read(backend=backend),
@@ -484,12 +511,28 @@ async def async_build_toolkit(params: dict) -> Toolkit:
             "async_db_write_tools": (db_write, "数据库写入"),
         },
         "net": {
-            "async_req_tools": (_sandbox_tool_files(async_req_tools, write_roots, read_roots), "HTTP 请求/下载"),
-            "async_crawl_tools": (_sandbox_tool_files(async_crawl_tools, write_roots, read_roots), "网页抓取/截图"),
+            "async_req_tools": (
+                _sandbox_tool_files(
+                    async_req_tools, write_roots, read_roots,
+                    folders=file_policy["folders"],
+                ),
+                "HTTP 请求/下载",
+            ),
+            "async_crawl_tools": (
+                _sandbox_tool_files(
+                    async_crawl_tools, write_roots, read_roots,
+                    folders=file_policy["folders"],
+                ),
+                "网页抓取/截图",
+            ),
         },
         "mail": {
             "async_email_tools": (
-                _sandbox_tool_files(email_run, write_roots, read_roots, default_mail_dir=True),
+                _sandbox_tool_files(
+                    email_run, write_roots, read_roots,
+                    default_mail_dir=True, default_mail_root=workspace,
+                    folders=file_policy["folders"],
+                ),
                 "邮件收发",
             )
         },

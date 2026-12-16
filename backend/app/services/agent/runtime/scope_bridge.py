@@ -34,6 +34,11 @@ def dept_dir(tenant_id: str | None, department_id: str) -> Path:
     return tenant_root(tenant_id) / f"dept_{department_id}"
 
 
+def system_dir(tenant_id: str | None) -> Path:
+    """租户内系统共享文件目录（由超管/公司管理员维护）。"""
+    return tenant_root(tenant_id) / "system"
+
+
 def user_workspace(params: dict) -> str:
     """确保并返回用户工作目录。参数：user_id / tenant_id。"""
     path = user_root(params.get("tenant_id"), params["user_id"]) / "workspace"

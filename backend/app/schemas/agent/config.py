@@ -46,7 +46,14 @@ class UserAgentConfigIn(BaseModel):
     system_prompt: str = ""
 
 
+class FileAccessToggleIn(BaseModel):
+    read: bool | None = None
+    write: bool | None = None
+
+
 class UserFileAccessIn(BaseModel):
-    personal: bool | None = None
-    department: bool | None = None
-    company: bool | None = None
+    workspace: bool | FileAccessToggleIn | None = None
+    personal: bool | FileAccessToggleIn | None = None
+    department: bool | FileAccessToggleIn | None = None
+    company: bool | FileAccessToggleIn | None = None
+    system: bool | FileAccessToggleIn | None = None

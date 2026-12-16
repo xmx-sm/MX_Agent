@@ -24,10 +24,11 @@
           <div class="folder-main">
             <div class="folder-title">
               <b>{{ folder.label }}</b>
-              <el-tag size="small" :type="folder.writable ? 'success' : 'info'" effect="plain">
+              <el-tag size="small" :type="folder.access === 'read_only' ? 'info' : 'success'" effect="plain">
                 {{ folder.access_label }}
               </el-tag>
-              <el-tag v-if="folder.source === 'always'" size="small" type="info" effect="plain">始终开放</el-tag>
+              <el-tag v-if="folder.owned" size="small" type="warning" effect="plain">个人完全控制</el-tag>
+              <el-tag v-else size="small" type="info" effect="plain">管理员可收缩</el-tag>
             </div>
             <code>{{ folder.path }}</code>
           </div>
@@ -41,7 +42,10 @@
       <div class="section-head">
         <div>
           <h3 class="card-title">个人访问设置</h3>
-          <p class="muted">个人只能关闭管理员允许的文件夹，不能自行放开；恢复默认后将跟随管理员设置。</p>
+          <p class="muted">
+            只属于自己的文件夹（工作区、个人文件夹）可完全控制读写开关；
+            部门/公司/系统文件夹由管理员设置读写上限，个人只能继续关闭。恢复默认后跟随管理员设置。
+          </p>
         </div>
       </div>
       <div class="category-list">
@@ -49,20 +53,38 @@
           <div class="category-info">
             <div class="category-title">
               <b>{{ item.label }}</b>
-              <el-tag v-if="item.locked" size="small" type="danger" effect="plain">管理员已关闭</el-tag>
+              <el-tag v-if="item.owned" size="small" type="warning" effect="plain">个人完全控制</el-tag>
               <el-tag v-else-if="!item.available" size="small" type="info" effect="plain">{{ item.reason || '不可用' }}</el-tag>
-              <el-tag v-else-if="!form[item.key]" size="small" type="warning" effect="plain">个人已关闭</el-tag>
-              <el-tag v-else-if="item.effective" size="small" type="success" effect="plain">可访问</el-tag>
+              <el-tag v-else-if="!item.readable && !item.writable" size="small" type="warning" effect="plain">
+                {{ item.reason || '已关闭' }}
+              </el-tag>
+              <el-tag v-else size="small" type="success" effect="plain">
+                {{ item.readable && item.writable ? '读写' : item.readable ? '只读' : '仅写' }}
+              </el-tag>
             </div>
             <div class="muted category-desc">{{ item.description }}</div>
             <code v-if="item.path" class="category-path">{{ item.path }}</code>
           </div>
-          <el-switch
-            v-model="form[item.key]"
-            :disabled="item.locked || !item.available"
-            :loading="savingKey === item.key"
-            @change="save"
-          />
+          <div class="category-controls">
+            <div class="toggle-item">
+              <span class="toggle-label">读取</span>
+              <el-switch
+                v-model="form[item.key].read"
+                :disabled="!item.available || item.locked_read"
+                @change="save"
+              />
+              <span v-if="item.locked_read" class="muted toggle-hint">管理员已关闭</span>
+            </div>
+            <div class="toggle-item">
+              <span class="toggle-label">写入</span>
+              <el-switch
+                v-model="form[item.key].write"
+                :disabled="!item.available || item.locked_write"
+                @change="save"
+              />
+              <span v-if="item.locked_write" class="muted toggle-hint">管理员已关闭</span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="save-bar">
@@ -80,17 +102,24 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '../utils/api'
 
+const CATEGORY_KEYS = ['workspace', 'personal', 'department', 'company', 'system']
 const loading = ref(false)
 const saving = ref(false)
 const resetting = ref(false)
-const savingKey = ref('')
 const view = ref({ categories: [], folders: [], use_default: true, note: '' })
-const form = reactive({ personal: true, department: true, company: true })
+const form = reactive(
+  Object.fromEntries(CATEGORY_KEYS.map((key) => [key, { read: true, write: true }]))
+)
 
 function applyView(data) {
   view.value = data || view.value
+  for (const key of CATEGORY_KEYS) {
+    if (!form[key]) form[key] = { read: true, write: true }
+  }
   for (const item of view.value.categories || []) {
-    form[item.key] = item.admin_allowed ? item.user_enabled : false
+    if (!form[item.key]) form[item.key] = { read: true, write: true }
+    form[item.key].read = item.locked_read ? false : Boolean(item.user_read)
+    form[item.key].write = item.locked_write ? false : Boolean(item.user_write)
   }
 }
 
@@ -108,18 +137,27 @@ async function load() {
 async function save() {
   saving.value = true
   try {
-    const data = await api.put('/agent/file-access', {
-      personal: form.personal,
-      department: form.department,
-      company: form.company
-    })
+    const payload = {}
+    for (const item of view.value.categories || []) {
+      if (!item.available) continue
+      const entry = form[item.key] || { read: true, write: true }
+      if (item.owned) {
+        payload[item.key] = { read: Boolean(entry.read), write: Boolean(entry.write) }
+        continue
+      }
+      const pair = {}
+      // 管理员锁定的开关不提交，避免把“不可用”固化成本人的关闭偏好
+      if (!item.locked_read) pair.read = Boolean(entry.read)
+      if (!item.locked_write) pair.write = Boolean(entry.write)
+      if (Object.keys(pair).length) payload[item.key] = pair
+    }
+    const data = await api.put('/agent/file-access', payload)
     applyView(data)
     ElMessage.success('文件访问设置已保存')
   } catch {
     await load()
   } finally {
     saving.value = false
-    savingKey.value = ''
   }
 }
 
@@ -245,6 +283,30 @@ onMounted(load)
 .category-desc {
   font-size: 12px;
   margin-bottom: 6px;
+}
+
+.category-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  min-width: 150px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggle-label {
+  font-size: 12.5px;
+  color: #475569;
+  width: 32px;
+}
+
+.toggle-hint {
+  font-size: 11px;
 }
 
 .save-bar {
