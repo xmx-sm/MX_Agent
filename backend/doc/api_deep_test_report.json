@@ -1,48 +1,48 @@
 {
   "summary": {
-    "generated_at": "2026-12-16T21:21:05",
-    "total_routes": 237,
+    "generated_at": "2026-12-16T21:29:12",
+    "total_routes": 241,
     "skipped_valid": 17,
     "anomaly_count": 0,
     "scenario_count": 7,
     "scenario_failed": 0,
     "pytest_ok": true,
-    "pytest_summary": "77 passed in 6.33s",
+    "pytest_summary": "78 passed in 6.50s",
     "check_stats": {
       "valid": {
-        "total": 220,
+        "total": 224,
         "5xx": 0,
-        "ok": 220
+        "ok": 224
       },
       "no_auth": {
-        "total": 237,
+        "total": 241,
         "5xx": 0,
-        "ok": 237
+        "ok": 241
       },
       "invalid_token": {
-        "total": 237,
+        "total": 241,
         "5xx": 0,
-        "ok": 237
+        "ok": 241
       },
       "missing_required": {
-        "total": 51,
+        "total": 52,
         "5xx": 0,
-        "ok": 51
+        "ok": 52
       },
       "wrong_type": {
-        "total": 63,
+        "total": 64,
         "5xx": 0,
-        "ok": 63
+        "ok": 64
       },
       "invalid_json": {
-        "total": 92,
+        "total": 93,
         "5xx": 0,
-        "ok": 92
+        "ok": 93
       },
       "missing_path": {
-        "total": 102,
+        "total": 104,
         "5xx": 0,
-        "ok": 102
+        "ok": 104
       }
     }
   },
@@ -901,7 +901,7 @@
     {
       "method": "DELETE",
       "path": "/api/admin/tenants/{tenant_id}/members/{user_id}",
-      "url": "/api/admin/tenants/missing-tenant/members/8c87dbbf-67da-4e02-9cfa-d1e2df010552",
+      "url": "/api/admin/tenants/missing-tenant/members/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -930,7 +930,7 @@
     {
       "method": "POST",
       "path": "/api/admin/tenants/{tenant_id}/members/{user_id}/reset-password",
-      "url": "/api/admin/tenants/missing-tenant/members/8c87dbbf-67da-4e02-9cfa-d1e2df010552/reset-password",
+      "url": "/api/admin/tenants/missing-tenant/members/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/reset-password",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -1114,7 +1114,7 @@
     {
       "method": "PUT",
       "path": "/api/tenant/members/{user_id}/department",
-      "url": "/api/tenant/members/8c87dbbf-67da-4e02-9cfa-d1e2df010552/department",
+      "url": "/api/tenant/members/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/department",
       "checks": {
         "valid": {
           "status_code": 400,
@@ -1211,7 +1211,7 @@
     {
       "method": "PUT",
       "path": "/api/admin/tenants/{tenant_id}/members/{user_id}/department",
-      "url": "/api/admin/tenants/missing-tenant/members/8c87dbbf-67da-4e02-9cfa-d1e2df010552/department",
+      "url": "/api/admin/tenants/missing-tenant/members/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/department",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -1639,7 +1639,7 @@
     {
       "method": "PUT",
       "path": "/api/admin/users/{user_id}",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -1673,7 +1673,7 @@
     {
       "method": "DELETE",
       "path": "/api/admin/users/{user_id}",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -1702,7 +1702,7 @@
     {
       "method": "POST",
       "path": "/api/admin/users/{user_id}/reset-password",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/reset-password",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/reset-password",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -1833,7 +1833,7 @@
     {
       "method": "POST",
       "path": "/api/permissions/team/{user_id}/shrink",
-      "url": "/api/permissions/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/shrink",
+      "url": "/api/permissions/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/shrink",
       "checks": {
         "valid": {
           "status_code": 400,
@@ -1877,7 +1877,7 @@
     {
       "method": "GET",
       "path": "/api/admin/users/{user_id}/permissions",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/permissions",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/permissions",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -1906,7 +1906,7 @@
     {
       "method": "PUT",
       "path": "/api/admin/users/{user_id}/permissions",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/permissions",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/permissions",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2270,7 +2270,7 @@
     {
       "method": "POST",
       "path": "/api/admin/users/{user_id}/tools/approval-required",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tools/approval-required",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tools/approval-required",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2314,7 +2314,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/approval-required",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/approval-required",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/approval-required",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2382,7 +2382,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/narrow",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/narrow",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/narrow",
       "checks": {
         "valid": {
           "status_code": 400,
@@ -2426,7 +2426,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/bulk",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/bulk",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/bulk",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2460,7 +2460,7 @@
     {
       "method": "GET",
       "path": "/api/admin/users/{user_id}/tools",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tools",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tools",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2489,7 +2489,7 @@
     {
       "method": "PUT",
       "path": "/api/admin/users/{user_id}/tools",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tools",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tools",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2523,7 +2523,7 @@
     {
       "method": "POST",
       "path": "/api/admin/users/{user_id}/tools/bulk",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tools/bulk",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tools/bulk",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2557,7 +2557,7 @@
     {
       "method": "GET",
       "path": "/api/tools/team/{user_id}/credential-profiles",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/credential-profiles",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/credential-profiles",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2586,7 +2586,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/credential-profiles",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/credential-profiles",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/credential-profiles",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2620,7 +2620,7 @@
     {
       "method": "DELETE",
       "path": "/api/tools/team/{user_id}/credential-profiles/{profile_id}",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/credential-profiles/missing-id",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/credential-profiles/missing-id",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2649,7 +2649,7 @@
     {
       "method": "GET",
       "path": "/api/tools/team/{user_id}/mcps",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/mcps",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/mcps",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2678,7 +2678,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/mcps",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/mcps",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/mcps",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2722,7 +2722,7 @@
     {
       "method": "DELETE",
       "path": "/api/tools/team/{user_id}/mcps/{mcp_id}",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/mcps/87fcfc92-cdfa-47ca-82d8-57640f005d00",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/mcps/b2125d9b-1574-4a4f-b635-d015c2cdbba2",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2896,7 +2896,7 @@
     {
       "method": "DELETE",
       "path": "/api/admin/mcps/{mcp_id}",
-      "url": "/api/admin/mcps/87fcfc92-cdfa-47ca-82d8-57640f005d00",
+      "url": "/api/admin/mcps/b2125d9b-1574-4a4f-b635-d015c2cdbba2",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -2925,7 +2925,7 @@
     {
       "method": "POST",
       "path": "/api/tools/team/{user_id}/tighten",
-      "url": "/api/tools/team/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tighten",
+      "url": "/api/tools/team/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tighten",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3055,7 +3055,7 @@
     {
       "method": "POST",
       "path": "/api/admin/users/{user_id}/tools/reset",
-      "url": "/api/admin/users/8c87dbbf-67da-4e02-9cfa-d1e2df010552/tools/reset",
+      "url": "/api/admin/users/b75166ac-6c5c-4d86-8fd2-d903bddc4ce2/tools/reset",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3210,7 +3210,7 @@
     {
       "method": "GET",
       "path": "/api/bots/{bot_id}",
-      "url": "/api/bots/198d7080-f04c-4aab-8f62-d150777f8722",
+      "url": "/api/bots/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -3239,7 +3239,7 @@
     {
       "method": "PATCH",
       "path": "/api/bots/{bot_id}",
-      "url": "/api/bots/198d7080-f04c-4aab-8f62-d150777f8722",
+      "url": "/api/bots/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -3273,7 +3273,7 @@
     {
       "method": "DELETE",
       "path": "/api/bots/{bot_id}",
-      "url": "/api/bots/198d7080-f04c-4aab-8f62-d150777f8722",
+      "url": "/api/bots/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -3302,7 +3302,7 @@
     {
       "method": "POST",
       "path": "/api/bots/{bot_id}/rotate-secret",
-      "url": "/api/bots/198d7080-f04c-4aab-8f62-d150777f8722/rotate-secret",
+      "url": "/api/bots/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/rotate-secret",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3331,7 +3331,7 @@
     {
       "method": "POST",
       "path": "/api/public/bots/{bot_id}/webhook",
-      "url": "/api/public/bots/198d7080-f04c-4aab-8f62-d150777f8722/webhook",
+      "url": "/api/public/bots/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/webhook",
       "checks": {
         "valid": {
           "skipped": true,
@@ -3359,7 +3359,7 @@
     {
       "method": "PATCH",
       "path": "/api/bots/scoped/{bot_id}",
-      "url": "/api/bots/scoped/198d7080-f04c-4aab-8f62-d150777f8722",
+      "url": "/api/bots/scoped/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3393,7 +3393,7 @@
     {
       "method": "DELETE",
       "path": "/api/bots/scoped/{bot_id}",
-      "url": "/api/bots/scoped/198d7080-f04c-4aab-8f62-d150777f8722",
+      "url": "/api/bots/scoped/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3422,7 +3422,7 @@
     {
       "method": "GET",
       "path": "/api/bots/scoped/{bot_id}/identities",
-      "url": "/api/bots/scoped/198d7080-f04c-4aab-8f62-d150777f8722/identities",
+      "url": "/api/bots/scoped/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/identities",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3451,7 +3451,7 @@
     {
       "method": "POST",
       "path": "/api/bots/scoped/{bot_id}/identities",
-      "url": "/api/bots/scoped/198d7080-f04c-4aab-8f62-d150777f8722/identities",
+      "url": "/api/bots/scoped/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/identities",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3500,7 +3500,7 @@
     {
       "method": "DELETE",
       "path": "/api/bots/scoped/{bot_id}/identities/{identity_id}",
-      "url": "/api/bots/scoped/198d7080-f04c-4aab-8f62-d150777f8722/identities/missing-identity",
+      "url": "/api/bots/scoped/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/identities/missing-identity",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3553,7 +3553,7 @@
     {
       "method": "POST",
       "path": "/api/admin/bot-workers/{bot_id}/start",
-      "url": "/api/admin/bot-workers/198d7080-f04c-4aab-8f62-d150777f8722/start",
+      "url": "/api/admin/bot-workers/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/start",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3582,7 +3582,7 @@
     {
       "method": "POST",
       "path": "/api/admin/bot-workers/{bot_id}/stop",
-      "url": "/api/admin/bot-workers/198d7080-f04c-4aab-8f62-d150777f8722/stop",
+      "url": "/api/admin/bot-workers/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/stop",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -3611,7 +3611,7 @@
     {
       "method": "POST",
       "path": "/api/admin/bot-workers/{bot_id}/restart",
-      "url": "/api/admin/bot-workers/198d7080-f04c-4aab-8f62-d150777f8722/restart",
+      "url": "/api/admin/bot-workers/6f9f99cf-8299-40a2-9ec1-98cce9a9acd1/restart",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -4202,7 +4202,7 @@
     {
       "method": "PATCH",
       "path": "/api/agent/conversations/{conversation_id}",
-      "url": "/api/agent/conversations/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/conversations/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -4246,7 +4246,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/conversations/{conversation_id}",
-      "url": "/api/agent/conversations/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/conversations/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -4275,7 +4275,7 @@
     {
       "method": "POST",
       "path": "/api/agent/conversations/{conversation_id}/branch",
-      "url": "/api/agent/conversations/583e6a9c-3f49-485a-8640-318a5a3df022/branch",
+      "url": "/api/agent/conversations/dcb3e86b-4eee-40e2-888a-536ff0656662/branch",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -4319,7 +4319,7 @@
     {
       "method": "GET",
       "path": "/api/agent/conversations/{conversation_id}/messages",
-      "url": "/api/agent/conversations/583e6a9c-3f49-485a-8640-318a5a3df022/messages",
+      "url": "/api/agent/conversations/dcb3e86b-4eee-40e2-888a-536ff0656662/messages",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -4348,7 +4348,7 @@
     {
       "method": "GET",
       "path": "/api/agent/chat/resume/{conversation_id}",
-      "url": "/api/agent/chat/resume/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/chat/resume/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "skipped": true,
@@ -4550,7 +4550,7 @@
     {
       "method": "PUT",
       "path": "/api/agent/knowledge/libraries/{library_id}",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -4584,7 +4584,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/knowledge/libraries/{library_id}",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -4613,7 +4613,7 @@
     {
       "method": "POST",
       "path": "/api/agent/knowledge/libraries/{library_id}/rebuild",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/rebuild",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/rebuild",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -4642,7 +4642,7 @@
     {
       "method": "POST",
       "path": "/api/agent/knowledge/libraries/{library_id}/test",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/test",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/test",
       "checks": {
         "valid": {
           "skipped": true,
@@ -5024,7 +5024,7 @@
     {
       "method": "GET",
       "path": "/api/agent/knowledge/libraries/{library_id}/shares",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/shares",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/shares",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5053,7 +5053,7 @@
     {
       "method": "POST",
       "path": "/api/agent/knowledge/libraries/{library_id}/shares",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/shares",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/shares",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5087,7 +5087,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/knowledge/libraries/{library_id}/shares/{target_user_id}",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/shares/missing-id",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/shares/missing-id",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5116,7 +5116,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/knowledge/libraries/{library_id}/shares/id/{share_id}",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/shares/id/missing-id",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/shares/id/missing-id",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5145,7 +5145,7 @@
     {
       "method": "POST",
       "path": "/api/agent/knowledge/libraries/{library_id}/parse-pending",
-      "url": "/api/agent/knowledge/libraries/f51cc9a2-3005-478f-b790-d8d3f89d1b51/parse-pending",
+      "url": "/api/agent/knowledge/libraries/72462eca-d9b0-47aa-8bb5-5ad0931a24be/parse-pending",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5357,7 +5357,7 @@
     {
       "method": "PATCH",
       "path": "/api/agent/skills/{skill_id}",
-      "url": "/api/agent/skills/3101a1e5-ac07-43e9-bc62-f6cac0b20292",
+      "url": "/api/agent/skills/889867c8-7cb4-4eba-b18f-ad413b9ee5d9",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -5391,7 +5391,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/skills/{skill_id}",
-      "url": "/api/agent/skills/3101a1e5-ac07-43e9-bc62-f6cac0b20292",
+      "url": "/api/agent/skills/889867c8-7cb4-4eba-b18f-ad413b9ee5d9",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -5488,7 +5488,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/subagents/{subagent_id}",
-      "url": "/api/agent/subagents/d0f87a69-6ae5-4a7e-87e5-dfcdae5224a6",
+      "url": "/api/agent/subagents/c9f0a2af-11d7-472a-a4d0-0dca10ea56bd",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -5580,7 +5580,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/mcps/{mcp_id}",
-      "url": "/api/agent/mcps/87fcfc92-cdfa-47ca-82d8-57640f005d00",
+      "url": "/api/agent/mcps/b2125d9b-1574-4a4f-b635-d015c2cdbba2",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -5831,7 +5831,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/a2a/peers/{peer_id}",
-      "url": "/api/agent/a2a/peers/5560352c-39e0-4109-971c-1ca277576491",
+      "url": "/api/agent/a2a/peers/312ef720-6662-41cd-a43e-559040df8dd7",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -5860,7 +5860,7 @@
     {
       "method": "POST",
       "path": "/api/agent/a2a/peers/{peer_id}/rotate",
-      "url": "/api/agent/a2a/peers/5560352c-39e0-4109-971c-1ca277576491/rotate",
+      "url": "/api/agent/a2a/peers/312ef720-6662-41cd-a43e-559040df8dd7/rotate",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5889,7 +5889,7 @@
     {
       "method": "GET",
       "path": "/api/agent/a2a/peers/{peer_id}/key",
-      "url": "/api/agent/a2a/peers/5560352c-39e0-4109-971c-1ca277576491/key",
+      "url": "/api/agent/a2a/peers/312ef720-6662-41cd-a43e-559040df8dd7/key",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -5918,7 +5918,7 @@
     {
       "method": "POST",
       "path": "/api/agent/a2a/peers/{peer_id}/test",
-      "url": "/api/agent/a2a/peers/5560352c-39e0-4109-971c-1ca277576491/test",
+      "url": "/api/agent/a2a/peers/312ef720-6662-41cd-a43e-559040df8dd7/test",
       "checks": {
         "valid": {
           "skipped": true,
@@ -6249,7 +6249,7 @@
     {
       "method": "POST",
       "path": "/api/agent/roundtable/continue/{conversation_id}",
-      "url": "/api/agent/roundtable/continue/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/roundtable/continue/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -6278,7 +6278,7 @@
     {
       "method": "GET",
       "path": "/api/agent/roundtable/resume/{conversation_id}",
-      "url": "/api/agent/roundtable/resume/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/roundtable/resume/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "skipped": true,
@@ -6306,7 +6306,7 @@
     {
       "method": "POST",
       "path": "/api/agent/roundtable/finish/{conversation_id}",
-      "url": "/api/agent/roundtable/finish/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/roundtable/finish/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -6446,7 +6446,7 @@
     {
       "method": "POST",
       "path": "/api/agent/roundtable/start/{conversation_id}",
-      "url": "/api/agent/roundtable/start/583e6a9c-3f49-485a-8640-318a5a3df022",
+      "url": "/api/agent/roundtable/start/dcb3e86b-4eee-40e2-888a-536ff0656662",
       "checks": {
         "valid": {
           "status_code": 404,
@@ -6543,7 +6543,7 @@
     {
       "method": "POST",
       "path": "/api/agent/scheduled-jobs/{job_id}/toggle",
-      "url": "/api/agent/scheduled-jobs/44687d07-0fa7-4d61-a2c3-85e6c73f16c0/toggle",
+      "url": "/api/agent/scheduled-jobs/29029c30-333c-4c94-a362-4576b75b5ac3/toggle",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -6587,7 +6587,7 @@
     {
       "method": "POST",
       "path": "/api/agent/scheduled-jobs/{job_id}/run-now",
-      "url": "/api/agent/scheduled-jobs/44687d07-0fa7-4d61-a2c3-85e6c73f16c0/run-now",
+      "url": "/api/agent/scheduled-jobs/29029c30-333c-4c94-a362-4576b75b5ac3/run-now",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -6616,7 +6616,7 @@
     {
       "method": "DELETE",
       "path": "/api/agent/scheduled-jobs/{job_id}",
-      "url": "/api/agent/scheduled-jobs/44687d07-0fa7-4d61-a2c3-85e6c73f16c0",
+      "url": "/api/agent/scheduled-jobs/29029c30-333c-4c94-a362-4576b75b5ac3",
       "checks": {
         "valid": {
           "status_code": 200,
@@ -7253,6 +7253,127 @@
           "status_code": 400,
           "code": 400,
           "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/invoke/async",
+      "url": "/api/agent/invoke/async",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "missing_required": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "input：Field required"
+        },
+        "wrong_type:input": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "input：Input should be a valid string"
+        },
+        "invalid_json": {
+          "status_code": 400,
+          "code": 400,
+          "msg": "1：JSON decode error"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/invoke/tasks",
+      "url": "/api/agent/invoke/tasks",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/invoke/tasks/{task_id}",
+      "url": "/api/agent/invoke/tasks/missing-id",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "missing_path": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        }
+      },
+      "anomalies": [],
+      "skipped_valid": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/invoke/tasks/{task_id}/cancel",
+      "url": "/api/agent/invoke/tasks/missing-id/cancel",
+      "checks": {
+        "valid": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "no_auth": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "invalid_token": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
+        },
+        "missing_path": {
+          "status_code": 401,
+          "code": 401,
+          "msg": "缺少 X-Api-Key"
         }
       },
       "anomalies": [],

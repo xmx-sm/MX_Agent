@@ -4,6 +4,7 @@ from app.models.agent import (
     A2AInvocation,
     A2APeer,
     A2ASessionMap,
+    AgentAsyncTask,
     AgentAttachment,
     AgentConversation,
     AgentMessage,
@@ -46,6 +47,7 @@ from app.models.system import Menu, RolePermission, SystemConfig, TenantConfig, 
 
 __all__ = [
     "AgentConversation",
+    "AgentAsyncTask",
     "AgentMessage",
     "AgentModelCall",
     "AgentAttachment",

@@ -61,6 +61,7 @@ from app.schemas.agent import (
     StructuredProfileIn,
     ApiKeyCreateIn,
     AgentInvokeIn,
+    AgentAsyncInvokeIn,
 )
 from app.schemas.integrations import BotCreateIn, BotUpdateIn, EmailSendIn
 from app.schemas.system import ConfigUpdateIn, MenuCreateIn, MenuPrefIn, MenuReorderIn, MenuUpdateIn
@@ -74,6 +75,7 @@ __all__ = [
     "StructuredProfileIn",
     "ApiKeyCreateIn",
     "AgentInvokeIn",
+    "AgentAsyncInvokeIn",
     "LoginIn",
     "LoginSelectIn",
     "RefreshIn",

@@ -223,6 +223,7 @@
           <h3 class="section-title">独立 API Key</h3>
           <p class="muted">
             供外部系统调用 <code>POST /api/agent/invoke</code>（Header: <code>X-Api-Key</code>）；
+            事件驱动可调用 <code>POST /api/agent/invoke/async</code>（返回 task_id，支持查询/取消/回调）。
             可绑定一个结构化输出快照，也可在请求中覆盖开关、字段或按快照名指定。
           </p>
         </div>

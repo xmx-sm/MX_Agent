@@ -11,6 +11,7 @@ from app.schemas.agent.collaboration import (
 )
 from app.schemas.agent.config import (
     AgentInvokeIn,
+    AgentAsyncInvokeIn,
     ApiKeyCreateIn,
     ModelFetchIn,
     ModelTestIn,
@@ -55,6 +56,7 @@ __all__ = [
     "StructuredProfileIn",
     "ApiKeyCreateIn",
     "AgentInvokeIn",
+    "AgentAsyncInvokeIn",
     "KnowledgeSearchIn",
     "LibraryCreateIn",
     "LibraryUpdateIn",

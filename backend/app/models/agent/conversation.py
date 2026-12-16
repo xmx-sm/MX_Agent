@@ -94,6 +94,34 @@ class AgentToolConfirmation(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class AgentAsyncTask(Base):
+    """外部 API Key 异步调用任务（事件驱动/轮询/回调）。"""
+
+    __tablename__ = "agent_async_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    api_key_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
+    profile_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    input: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    result: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    callback_url: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    callback_status: Mapped[str] = mapped_column(String(20), nullable=False, default="")
+    callback_error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False, default="", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+
 class AgentAttachment(Base):
     """对话附件。"""
 

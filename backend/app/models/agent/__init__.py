@@ -10,6 +10,7 @@ from app.models.agent.collaboration import (
 )
 from app.models.agent.config import StructuredOutputProfile, UserAgentConfig
 from app.models.agent.conversation import (
+    AgentAsyncTask,
     AgentAttachment,
     AgentConversation,
     AgentMessage,
@@ -28,6 +29,7 @@ from app.models.agent.roundtable import ModelPreset, RoundtableConfig, Roundtabl
 
 __all__ = [
     "AgentConversation",
+    "AgentAsyncTask",
     "AgentMessage",
     "AgentAttachment",
     "AgentModelCall",

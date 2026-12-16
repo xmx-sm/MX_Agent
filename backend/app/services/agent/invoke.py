@@ -1,4 +1,4 @@
-"""外部系统经独立 API Key 调用 Agent（支持结构化输出覆盖）。"""
+"""外部系统经独立 API Key 调用 Agent（支持结构化输出覆盖；同步/异步共用准备逻辑）。"""
 
 from __future__ import annotations
 
@@ -18,15 +18,12 @@ from app.services.agent.structured_profiles import (
 )
 
 
-async def async_invoke_agent(params: dict) -> dict:
-    """使用 X-Api-Key 调用 Agent。
-
-    参数：session（bypass 会话）/ api_key / data（AgentInvokeIn）。
-    """
-    session: AsyncSession = params["session"]
-    data: dict = params.get("data") or {}
+async def _prepare_invoke(
+    session: AsyncSession, api_key: str, data: dict
+) -> dict:
+    """鉴权并解析一次外部调用的参数（同步/异步接口共用）。"""
     resolved = await async_resolve_api_key(
-        {"session": session, "api_key": params.get("api_key") or ""}
+        {"session": session, "api_key": api_key}
     )
     if resolved is None:
         raise ApiError("API Key 无效或已撤销", code=401)
@@ -105,11 +102,69 @@ async def async_invoke_agent(params: dict) -> dict:
     fields = normalize_fields(fields_raw) if enabled else []
     if enabled and not fields:
         raise ApiError("启用结构化输出时至少需要配置一个字段")
+    return {
+        "key_row": key_row,
+        "user": user,
+        "text": text,
+        "profile": profile,
+        "model_override": model_override,
+        "enabled": enabled,
+        "fields": fields,
+        "tools_enabled": bool(data.get("tools_enabled", False)),
+        "conversation_id": data.get("conversation_id"),
+    }
 
+
+def _turn_params(prepared: dict, conversation_id: str) -> dict:
+    params = {
+        "user_id": prepared["user"].id,
+        "conversation_id": conversation_id,
+        "content": prepared["text"],
+        "tools_enabled": bool(prepared.get("tools_enabled", False)),
+        "source": "api",
+        "structured_output_enabled": prepared["enabled"],
+        "structured_output_fields": prepared["fields"],
+        "include_final_content": True,
+    }
+    if prepared.get("model_override"):
+        params["llm_override"] = prepared["model_override"]
+    return params
+
+
+def _result_payload(prepared: dict, conversation_id: str, result: dict) -> dict:
+    profile = prepared.get("profile") or {}
+    enabled = bool(prepared.get("enabled"))
+    structured_output = result.get("structured_output")
+    structured_error = result.get("structured_error") or ""
+    if enabled and structured_output is None:
+        raise ApiError(
+            f"模型未返回合法结构化输出：{structured_error or '解析失败'}",
+            code=422,
+        )
+    return {
+        "conversation_id": conversation_id,
+        "content": result.get("content") or "",
+        "structured_output": structured_output,
+        "structured_error": structured_error,
+        "profile_id": profile.get("id") if profile else "",
+    }
+
+
+async def async_invoke_agent(params: dict) -> dict:
+    """使用 X-Api-Key 同步调用 Agent。
+
+    参数：session（bypass 会话）/ api_key / data（AgentInvokeIn）。
+    """
+    session: AsyncSession = params["session"]
+    data: dict = params.get("data") or {}
+    prepared = await _prepare_invoke(session, params.get("api_key") or "", data)
+    user = prepared["user"]
+    profile = prepared["profile"]
+    text = prepared["text"]
+    selected_profile_id = profile.get("id") if profile else ""
     tokens = set_context(user.tenant_id, bool(user.is_platform_admin))
     try:
-        conversation_id = data.get("conversation_id")
-        selected_profile_id = profile.get("id") if profile else ""
+        conversation_id = prepared.get("conversation_id")
         if conversation_id:
             conv = await session.get(AgentConversation, conversation_id)
             if conv is None or conv.user_id != user.id:
@@ -128,36 +183,13 @@ async def async_invoke_agent(params: dict) -> dict:
             await session.commit()
             await session.refresh(conv)
             conversation_id = conv.id
-        turn_params = {
-            "user_id": user.id,
-            "conversation_id": conversation_id,
-            "content": text,
-            "tools_enabled": bool(data.get("tools_enabled", False)),
-            "source": "api",
-            "structured_output_enabled": enabled,
-            "structured_output_fields": fields,
-            "include_final_content": True,
-        }
-        if model_override:
-            turn_params["llm_override"] = model_override
         try:
-            result = await async_run_turn(turn_params)
+            result = await async_run_turn(_turn_params(prepared, conversation_id))
         except Exception as exc:  # noqa: BLE001
             raise ApiError(f"Agent 执行失败：{exc}") from exc
-        if enabled and result.get("structured_output") is None:
-            raise ApiError(
-                f"模型未返回合法结构化输出：{result.get('structured_error') or '解析失败'}",
-                code=422,
-            )
-        return {
-            "conversation_id": conversation_id,
-            "content": result.get("content") or "",
-            "structured_output": result.get("structured_output"),
-            "structured_error": result.get("structured_error") or "",
-            "profile_id": profile.get("id") if profile else "",
-        }
+        return _result_payload(prepared, conversation_id, result)
     finally:
         reset_context(tokens)
 
 
-__all__ = ["async_invoke_agent"]
+__all__ = ["async_invoke_agent", "_prepare_invoke", "_turn_params", "_result_payload"]

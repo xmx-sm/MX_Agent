@@ -1091,7 +1091,7 @@
   {
     "method": "DELETE",
     "path": "/api/tools/team/{user_id}/mcps/{mcp_id}",
-    "url": "/api/tools/team/missing-user/mcps/5cb6b2aa-9e8c-4959-9dc2-61d1b7db90bf",
+    "url": "/api/tools/team/missing-user/mcps/e131ebf8-c655-44e3-b5e7-07775febac7f",
     "status_code": 404,
     "code": 404,
     "msg": "用户不存在",
@@ -1161,7 +1161,7 @@
   {
     "method": "DELETE",
     "path": "/api/admin/mcps/{mcp_id}",
-    "url": "/api/admin/mcps/5cb6b2aa-9e8c-4959-9dc2-61d1b7db90bf",
+    "url": "/api/admin/mcps/e131ebf8-c655-44e3-b5e7-07775febac7f",
     "status_code": 404,
     "code": 404,
     "msg": "系统 MCP 不存在",
@@ -1263,7 +1263,7 @@
     "msg": "success",
     "data": {
       "type": "array",
-      "length": 21,
+      "length": 22,
       "item_keys": [
         "created_at",
         "enabled",
@@ -1333,7 +1333,7 @@
   {
     "method": "GET",
     "path": "/api/bots/{bot_id}",
-    "url": "/api/bots/c88347da-6909-4d24-97ce-ecf385b440f3",
+    "url": "/api/bots/4116b26d-ed3e-48bf-8f1d-e5ab3e507316",
     "status_code": 200,
     "code": 200,
     "msg": "success",
@@ -1358,7 +1358,7 @@
   {
     "method": "PATCH",
     "path": "/api/bots/{bot_id}",
-    "url": "/api/bots/c88347da-6909-4d24-97ce-ecf385b440f3",
+    "url": "/api/bots/4116b26d-ed3e-48bf-8f1d-e5ab3e507316",
     "status_code": 200,
     "code": 200,
     "msg": "success",
@@ -1383,7 +1383,7 @@
   {
     "method": "DELETE",
     "path": "/api/bots/{bot_id}",
-    "url": "/api/bots/c88347da-6909-4d24-97ce-ecf385b440f3",
+    "url": "/api/bots/4116b26d-ed3e-48bf-8f1d-e5ab3e507316",
     "status_code": 200,
     "code": 200,
     "msg": "机器人已删除",
@@ -1394,7 +1394,7 @@
   {
     "method": "POST",
     "path": "/api/bots/{bot_id}/rotate-secret",
-    "url": "/api/bots/c88347da-6909-4d24-97ce-ecf385b440f3/rotate-secret",
+    "url": "/api/bots/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/rotate-secret",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1411,7 +1411,7 @@
   {
     "method": "PATCH",
     "path": "/api/bots/scoped/{bot_id}",
-    "url": "/api/bots/scoped/c88347da-6909-4d24-97ce-ecf385b440f3",
+    "url": "/api/bots/scoped/4116b26d-ed3e-48bf-8f1d-e5ab3e507316",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1422,7 +1422,7 @@
   {
     "method": "DELETE",
     "path": "/api/bots/scoped/{bot_id}",
-    "url": "/api/bots/scoped/c88347da-6909-4d24-97ce-ecf385b440f3",
+    "url": "/api/bots/scoped/4116b26d-ed3e-48bf-8f1d-e5ab3e507316",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1433,7 +1433,7 @@
   {
     "method": "GET",
     "path": "/api/bots/scoped/{bot_id}/identities",
-    "url": "/api/bots/scoped/c88347da-6909-4d24-97ce-ecf385b440f3/identities",
+    "url": "/api/bots/scoped/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/identities",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1444,7 +1444,7 @@
   {
     "method": "POST",
     "path": "/api/bots/scoped/{bot_id}/identities",
-    "url": "/api/bots/scoped/c88347da-6909-4d24-97ce-ecf385b440f3/identities",
+    "url": "/api/bots/scoped/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/identities",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1455,7 +1455,7 @@
   {
     "method": "DELETE",
     "path": "/api/bots/scoped/{bot_id}/identities/{identity_id}",
-    "url": "/api/bots/scoped/c88347da-6909-4d24-97ce-ecf385b440f3/identities/x",
+    "url": "/api/bots/scoped/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/identities/x",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1479,7 +1479,7 @@
   {
     "method": "POST",
     "path": "/api/admin/bot-workers/{bot_id}/start",
-    "url": "/api/admin/bot-workers/c88347da-6909-4d24-97ce-ecf385b440f3/start",
+    "url": "/api/admin/bot-workers/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/start",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1490,7 +1490,7 @@
   {
     "method": "POST",
     "path": "/api/admin/bot-workers/{bot_id}/stop",
-    "url": "/api/admin/bot-workers/c88347da-6909-4d24-97ce-ecf385b440f3/stop",
+    "url": "/api/admin/bot-workers/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/stop",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1501,7 +1501,7 @@
   {
     "method": "POST",
     "path": "/api/admin/bot-workers/{bot_id}/restart",
-    "url": "/api/admin/bot-workers/c88347da-6909-4d24-97ce-ecf385b440f3/restart",
+    "url": "/api/admin/bot-workers/4116b26d-ed3e-48bf-8f1d-e5ab3e507316/restart",
     "status_code": 404,
     "code": 404,
     "msg": "机器人不存在",
@@ -1860,7 +1860,7 @@
   {
     "method": "PATCH",
     "path": "/api/agent/conversations/{conversation_id}",
-    "url": "/api/agent/conversations/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/conversations/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 200,
     "code": 200,
     "msg": "会话已重命名",
@@ -1875,7 +1875,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/conversations/{conversation_id}",
-    "url": "/api/agent/conversations/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/conversations/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 200,
     "code": 200,
     "msg": "会话已删除",
@@ -1886,7 +1886,7 @@
   {
     "method": "POST",
     "path": "/api/agent/conversations/{conversation_id}/branch",
-    "url": "/api/agent/conversations/9ede80a5-db96-4787-bd61-d122a96bf39f/branch",
+    "url": "/api/agent/conversations/764d63b3-dc7f-4189-be08-6302953e7862/branch",
     "status_code": 404,
     "code": 404,
     "msg": "会话不存在",
@@ -1897,7 +1897,7 @@
   {
     "method": "GET",
     "path": "/api/agent/conversations/{conversation_id}/messages",
-    "url": "/api/agent/conversations/9ede80a5-db96-4787-bd61-d122a96bf39f/messages",
+    "url": "/api/agent/conversations/764d63b3-dc7f-4189-be08-6302953e7862/messages",
     "status_code": 404,
     "code": 404,
     "msg": "会话不存在",
@@ -1908,7 +1908,7 @@
   {
     "method": "GET",
     "path": "/api/agent/chat/resume/{conversation_id}",
-    "url": "/api/agent/chat/resume/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/chat/resume/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 200,
     "code": null,
     "msg": null,
@@ -1988,7 +1988,7 @@
   {
     "method": "PUT",
     "path": "/api/agent/knowledge/libraries/{library_id}",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92",
     "status_code": 200,
     "code": 200,
     "msg": "向量库已更新",
@@ -2016,7 +2016,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/knowledge/libraries/{library_id}",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92",
     "status_code": 200,
     "code": 200,
     "msg": "向量库已删除",
@@ -2027,7 +2027,7 @@
   {
     "method": "POST",
     "path": "/api/agent/knowledge/libraries/{library_id}/rebuild",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/rebuild",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/rebuild",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2184,7 +2184,7 @@
   {
     "method": "GET",
     "path": "/api/agent/knowledge/libraries/{library_id}/shares",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/shares",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/shares",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2195,7 +2195,7 @@
   {
     "method": "POST",
     "path": "/api/agent/knowledge/libraries/{library_id}/shares",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/shares",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/shares",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2206,7 +2206,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/knowledge/libraries/{library_id}/shares/{target_user_id}",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/shares/missing-user",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/shares/missing-user",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2217,7 +2217,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/knowledge/libraries/{library_id}/shares/id/{share_id}",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/shares/id/x",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/shares/id/x",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2228,7 +2228,7 @@
   {
     "method": "POST",
     "path": "/api/agent/knowledge/libraries/{library_id}/parse-pending",
-    "url": "/api/agent/knowledge/libraries/b0b4f5ef-a7c4-4c72-b6e3-1891d80e6baf/parse-pending",
+    "url": "/api/agent/knowledge/libraries/d87dadec-9b8e-4070-a5d9-6032514d9f92/parse-pending",
     "status_code": 404,
     "code": 404,
     "msg": "向量库不存在",
@@ -2325,7 +2325,7 @@
   {
     "method": "PATCH",
     "path": "/api/agent/skills/{skill_id}",
-    "url": "/api/agent/skills/d68b5a9c-4e16-4c30-b281-d548c227bb2e",
+    "url": "/api/agent/skills/8e72f6e8-5af6-4cbb-99aa-0e006e92c711",
     "status_code": 200,
     "code": 200,
     "msg": "success",
@@ -2340,7 +2340,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/skills/{skill_id}",
-    "url": "/api/agent/skills/d68b5a9c-4e16-4c30-b281-d548c227bb2e",
+    "url": "/api/agent/skills/8e72f6e8-5af6-4cbb-99aa-0e006e92c711",
     "status_code": 200,
     "code": 200,
     "msg": "技能已删除",
@@ -2412,7 +2412,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/subagents/{subagent_id}",
-    "url": "/api/agent/subagents/90fc4ba5-b359-4d96-afd7-48f5807037ee",
+    "url": "/api/agent/subagents/eda7cc9a-dbcf-43a4-a32a-2c2e04cdb0df",
     "status_code": 200,
     "code": 200,
     "msg": "子智能体已删除",
@@ -2459,7 +2459,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/mcps/{mcp_id}",
-    "url": "/api/agent/mcps/5cb6b2aa-9e8c-4959-9dc2-61d1b7db90bf",
+    "url": "/api/agent/mcps/e131ebf8-c655-44e3-b5e7-07775febac7f",
     "status_code": 200,
     "code": 200,
     "msg": "MCP 已删除",
@@ -2581,7 +2581,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/a2a/peers/{peer_id}",
-    "url": "/api/agent/a2a/peers/2b608e77-2833-46a7-bd5d-3262791771cc",
+    "url": "/api/agent/a2a/peers/4bedcece-fc7b-4a83-b4f4-f82f8e42037b",
     "status_code": 200,
     "code": 200,
     "msg": "已删除",
@@ -2592,7 +2592,7 @@
   {
     "method": "POST",
     "path": "/api/agent/a2a/peers/{peer_id}/rotate",
-    "url": "/api/agent/a2a/peers/2b608e77-2833-46a7-bd5d-3262791771cc/rotate",
+    "url": "/api/agent/a2a/peers/4bedcece-fc7b-4a83-b4f4-f82f8e42037b/rotate",
     "status_code": 404,
     "code": 404,
     "msg": "伙伴不存在",
@@ -2603,7 +2603,7 @@
   {
     "method": "GET",
     "path": "/api/agent/a2a/peers/{peer_id}/key",
-    "url": "/api/agent/a2a/peers/2b608e77-2833-46a7-bd5d-3262791771cc/key",
+    "url": "/api/agent/a2a/peers/4bedcece-fc7b-4a83-b4f4-f82f8e42037b/key",
     "status_code": 404,
     "code": 404,
     "msg": "伙伴不存在",
@@ -2726,7 +2726,7 @@
   {
     "method": "POST",
     "path": "/api/agent/roundtable/continue/{conversation_id}",
-    "url": "/api/agent/roundtable/continue/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/roundtable/continue/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 404,
     "code": 404,
     "msg": "圆桌会话不存在",
@@ -2737,7 +2737,7 @@
   {
     "method": "GET",
     "path": "/api/agent/roundtable/resume/{conversation_id}",
-    "url": "/api/agent/roundtable/resume/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/roundtable/resume/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 200,
     "code": null,
     "msg": null,
@@ -2746,7 +2746,7 @@
   {
     "method": "POST",
     "path": "/api/agent/roundtable/finish/{conversation_id}",
-    "url": "/api/agent/roundtable/finish/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/roundtable/finish/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 404,
     "code": 404,
     "msg": "圆桌会话不存在",
@@ -2805,7 +2805,7 @@
   {
     "method": "POST",
     "path": "/api/agent/roundtable/start/{conversation_id}",
-    "url": "/api/agent/roundtable/start/9ede80a5-db96-4787-bd61-d122a96bf39f",
+    "url": "/api/agent/roundtable/start/764d63b3-dc7f-4189-be08-6302953e7862",
     "status_code": 404,
     "code": 404,
     "msg": "圆桌会话不存在",
@@ -2861,7 +2861,7 @@
   {
     "method": "POST",
     "path": "/api/agent/scheduled-jobs/{job_id}/toggle",
-    "url": "/api/agent/scheduled-jobs/8444f332-7175-44b8-bd36-abbe311a68f5/toggle",
+    "url": "/api/agent/scheduled-jobs/cf5dd043-f519-4e51-989b-69d6876ca811/toggle",
     "status_code": 200,
     "code": 200,
     "msg": "success",
@@ -2894,7 +2894,7 @@
   {
     "method": "POST",
     "path": "/api/agent/scheduled-jobs/{job_id}/run-now",
-    "url": "/api/agent/scheduled-jobs/8444f332-7175-44b8-bd36-abbe311a68f5/run-now",
+    "url": "/api/agent/scheduled-jobs/cf5dd043-f519-4e51-989b-69d6876ca811/run-now",
     "status_code": 200,
     "code": 200,
     "msg": "已提交执行",
@@ -2909,7 +2909,7 @@
   {
     "method": "DELETE",
     "path": "/api/agent/scheduled-jobs/{job_id}",
-    "url": "/api/agent/scheduled-jobs/8444f332-7175-44b8-bd36-abbe311a68f5",
+    "url": "/api/agent/scheduled-jobs/cf5dd043-f519-4e51-989b-69d6876ca811",
     "status_code": 200,
     "code": 200,
     "msg": "已删除",
@@ -3073,7 +3073,7 @@
     "msg": "success",
     "data": {
       "type": "array",
-      "length": 12,
+      "length": 13,
       "item_keys": [
         "created_at",
         "id",
@@ -3192,6 +3192,50 @@
     "method": "POST",
     "path": "/api/agent/invoke",
     "url": "/api/agent/invoke",
+    "status_code": 401,
+    "code": 401,
+    "msg": "缺少 X-Api-Key",
+    "data": {
+      "type": "null"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/agent/invoke/async",
+    "url": "/api/agent/invoke/async",
+    "status_code": 401,
+    "code": 401,
+    "msg": "缺少 X-Api-Key",
+    "data": {
+      "type": "null"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/agent/invoke/tasks",
+    "url": "/api/agent/invoke/tasks",
+    "status_code": 401,
+    "code": 401,
+    "msg": "缺少 X-Api-Key",
+    "data": {
+      "type": "null"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/agent/invoke/tasks/{task_id}",
+    "url": "/api/agent/invoke/tasks/x",
+    "status_code": 401,
+    "code": 401,
+    "msg": "缺少 X-Api-Key",
+    "data": {
+      "type": "null"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/agent/invoke/tasks/{task_id}/cancel",
+    "url": "/api/agent/invoke/tasks/x/cancel",
     "status_code": 401,
     "code": 401,
     "msg": "缺少 X-Api-Key",

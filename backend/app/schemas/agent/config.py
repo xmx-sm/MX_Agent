@@ -84,6 +84,11 @@ class AgentInvokeIn(BaseModel):
     tools_enabled: bool = False
 
 
+class AgentAsyncInvokeIn(AgentInvokeIn):
+    callback_url: str = ""
+    idempotency_key: str = ""
+
+
 class FileAccessToggleIn(BaseModel):
     read: bool | None = None
     write: bool | None = None

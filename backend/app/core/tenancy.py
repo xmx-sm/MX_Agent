@@ -38,6 +38,7 @@ TENANT_TABLES: tuple[str, ...] = (
     "structured_output_profiles",
     "user_scheduled_jobs",
     "agent_conversations",
+    "agent_async_tasks",
     "agent_messages",
     "agent_model_calls",
     "agent_tool_confirmations",
