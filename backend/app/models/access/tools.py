@@ -122,6 +122,7 @@ class ToolCredentialProfile(Base):
     category: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    ai_readable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     config_data: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

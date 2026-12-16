@@ -31,7 +31,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>
@@ -45,14 +45,18 @@
               <el-input
                 v-if="!useDefault"
                 v-model="profileDescription"
-                placeholder="备注（供 AI 选择配置时参考）"
+                placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
-                style="width: 240px"
+                style="width: 220px"
               />
+              <div v-if="!useDefault" class="ai-readable-switch">
+                <span class="muted">允许 AI 读取</span>
+                <el-switch v-model="aiReadable" />
+              </div>
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
             </p>
           </div>
 
@@ -119,7 +123,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>
@@ -133,14 +137,18 @@
               <el-input
                 v-if="!useDefault"
                 v-model="profileDescription"
-                placeholder="备注（供 AI 选择配置时参考）"
+                placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
-                style="width: 240px"
+                style="width: 220px"
               />
+              <div v-if="!useDefault" class="ai-readable-switch">
+                <span class="muted">允许 AI 读取</span>
+                <el-switch v-model="aiReadable" />
+              </div>
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
             </p>
           </div>
 
@@ -213,7 +221,7 @@
                 <el-option
                   v-for="item in profiles"
                   :key="item.id"
-                  :label="item.description ? `${item.name}（${item.description}）` : `${item.name}（${profileSummary(item)}）`"
+                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
                   :value="item.id"
                 />
               </el-select>
@@ -227,14 +235,18 @@
               <el-input
                 v-if="!useDefault"
                 v-model="profileDescription"
-                placeholder="备注（供 AI 选择配置时参考）"
+                placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
-                style="width: 240px"
+                style="width: 220px"
               />
+              <div v-if="!useDefault" class="ai-readable-switch">
+                <span class="muted">允许 AI 读取</span>
+                <el-switch v-model="aiReadable" />
+              </div>
               <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可保存多份命名配置（如邮箱1、数据库1），下拉切换后立即设为当前默认；子智能体也可单独选择某份凭证配置。
+              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
             </p>
           </div>
 
@@ -337,6 +349,7 @@ const profiles = ref([])
 const selectedProfileId = ref('')
 const profileName = ref('')
 const profileDescription = ref('')
+const aiReadable = ref(true)
 const workspace = ref({})
 const form = reactive({
   smtp_host: '',
@@ -388,6 +401,7 @@ async function load() {
     const selected = profiles.value.find((item) => item.id === selectedProfileId.value)
     profileName.value = selected?.name || (data.use_default ? '' : `配置${profiles.value.length + 1}`)
     profileDescription.value = selected?.description || ''
+    aiReadable.value = selected?.ai_readable !== false
     if (useDefault.value) {
       Object.assign(form, data.system)
     } else if (selected) {
@@ -420,6 +434,7 @@ async function onProfileSelect(profileId) {
   selectedProfileId.value = profileId
   profileName.value = found.name
   profileDescription.value = found.description || ''
+  aiReadable.value = found.ai_readable !== false
   Object.assign(form, { ...view.value.system, ...(found.config || {}) })
   try {
     await api.put(`/agent/tool-config/${activeTab.value}`, {
@@ -438,6 +453,7 @@ function newProfile() {
   selectedProfileId.value = ''
   profileName.value = `配置${profiles.value.length + 1}`
   profileDescription.value = ''
+  aiReadable.value = true
   const initial = { ...(view.value.system || {}) }
   initial.password = ''
   initial.api_key = ''
@@ -467,10 +483,6 @@ async function save() {
     ElMessage.warning('请填写凭证配置名称，例如 邮箱1 / 数据库1')
     return
   }
-  if (!useDefault.value && !String(profileDescription.value || '').trim()) {
-    ElMessage.warning('请填写凭证配置备注，AI 会据此选择合适的配置')
-    return
-  }
   saving.value = true
   try {
     if (useDefault.value) {
@@ -482,6 +494,7 @@ async function save() {
         category: activeTab.value,
         name: String(profileName.value || '').trim(),
         description: String(profileDescription.value || '').trim(),
+        ai_readable: Boolean(aiReadable.value),
         config: { ...form },
         set_default: true
       })
@@ -691,6 +704,14 @@ async function copyWorkspace() {
 
 .credential-tip {
   margin: 8px 0 0;
+  font-size: 12px;
+}
+
+
+.ai-readable-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
 }
 

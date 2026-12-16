@@ -319,9 +319,10 @@ function modelProfileLabel(row) {
 function credentialLabel(item) {
   const cfg = item.config || {}
   const remark = item.description ? ` · ${item.description}` : ''
-  if (item.category === 'email') return `${item.name}${remark}（${cfg.host_user || cfg.smtp_host || '未填写'}）`
-  if (item.category === 'db') return `${item.name}${remark}（${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}）`.trim()
-  return `${item.name}${remark}（${cfg.model || cfg.provider || ''}）`
+  const aiMark = item.ai_readable === false ? ' [AI不可见]' : ''
+  if (item.category === 'email') return `${item.name}${remark}（${cfg.host_user || cfg.smtp_host || '未填写'}）${aiMark}`
+  if (item.category === 'db') return `${item.name}${remark}（${cfg.db_type || 'db'} ${cfg.host || cfg.path || ''}）${aiMark}`.trim()
+  return `${item.name}${remark}（${cfg.model || cfg.provider || ''}）${aiMark}`
 }
 
 function credentialTags(row) {

@@ -85,6 +85,7 @@ def test_multiple_credential_profiles_and_selection(client):
             "category": "email",
             "name": "邮箱2",
             "description": "财务邮箱，用于接收发票",
+            "ai_readable": False,
             "config": {
                 "smtp_host": "smtp2.example.com",
                 "smtp_port": 587,
@@ -97,6 +98,7 @@ def test_multiple_credential_profiles_and_selection(client):
     assert p2.status_code == 200, p2.text
     email2 = p2.json()["data"]
     assert email2["is_default"] is False
+    assert email2["ai_readable"] is False
 
     listed = client.get(
         "/api/agent/credential-profiles",
@@ -105,7 +107,9 @@ def test_multiple_credential_profiles_and_selection(client):
     ).json()["data"]
     assert [item["name"] for item in listed] == ["邮箱1", "邮箱2"]
     assert listed[0]["is_default"] is True
+    assert listed[0]["ai_readable"] is True
     assert listed[1]["is_default"] is False
+    assert listed[1]["ai_readable"] is False
 
     view = client.get("/api/agent/tool-config/email", headers=headers).json()["data"]
     assert view["use_default"] is False
@@ -204,19 +208,19 @@ def test_multiple_credential_profiles_and_selection(client):
         == "text-embedding-3-small"
     )
 
-    # 备份配置必须有备注；缺少备注被拒绝
-    assert (
-        client.post(
-            "/api/agent/credential-profiles",
-            headers=headers,
-            json={
-                "category": "email",
-                "name": "无备注",
-                "config": {"smtp_host": "smtp.example.com", "host_user": "x@example.com"},
-            },
-        ).status_code
-        == 400
+    # 备注不是必填；AI 读取开关默认开启
+    no_remark = client.post(
+        "/api/agent/credential-profiles",
+        headers=headers,
+        json={
+            "category": "email",
+            "name": "无备注",
+            "config": {"smtp_host": "smtp.example.com", "host_user": "x@example.com"},
+        },
     )
+    assert no_remark.status_code == 200, no_remark.text
+    assert no_remark.json()["data"]["description"] == ""
+    assert no_remark.json()["data"]["ai_readable"] is True
 
     # 其他用户不可删除/选择/引用
     assert (
@@ -454,12 +458,21 @@ def test_profile_hint_exposes_remarks_for_ai_selection():
                 "id": "p1",
                 "name": "邮箱1",
                 "description": "工作邮箱，用于给客户发合同",
+                "ai_readable": True,
                 "is_default": True,
             },
             {
                 "id": "p2",
                 "name": "邮箱2",
                 "description": "财务邮箱，用于接收发票",
+                "ai_readable": True,
+                "is_default": False,
+            },
+            {
+                "id": "p3",
+                "name": "私有邮箱",
+                "description": "不开放给AI读取的邮箱",
+                "ai_readable": False,
                 "is_default": False,
             },
         ]
@@ -469,3 +482,5 @@ def test_profile_hint_exposes_remarks_for_ai_selection():
     assert "财务邮箱，用于接收发票" in hint
     assert "credential_profile" in hint
     assert "[默认]" in hint
+    assert "私有邮箱" not in hint
+    assert "不开放给AI读取的邮箱" not in hint

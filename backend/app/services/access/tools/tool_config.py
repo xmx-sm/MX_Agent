@@ -143,6 +143,7 @@ def _profile_public(row: ToolCredentialProfile, selected_id: str = "") -> dict:
         "category": row.category,
         "name": row.name,
         "description": row.description or "",
+        "ai_readable": bool(getattr(row, "ai_readable", True)),
         "config": _mask(row.category, cfg),
         "source": row.source or "user",
         "is_default": bool(selected_id and row.id == selected_id),
@@ -275,8 +276,6 @@ async def async_save_profile(params: dict) -> dict:
     if len(name) > 100:
         raise ApiError("凭证配置名称不能超过 100 个字符")
     description = str(data.get("description") or "").strip()
-    if not description:
-        raise ApiError("凭证配置备注不能为空（供 AI 选择配置时识别用途）")
     if len(description) > 500:
         raise ApiError("凭证配置备注不能超过 500 个字符")
     row = None
@@ -301,10 +300,14 @@ async def async_save_profile(params: dict) -> dict:
     existing_cfg = _load_json(row.config_data) if row is not None else {}
     config = _validate_config(category, data.get("config") or {}, {**system, **existing_cfg})
     if row is None:
-        row = ToolCredentialProfile(user_id=user.id, category=category, name=name)
+        row = ToolCredentialProfile(
+            user_id=user.id, category=category, name=name, ai_readable=True
+        )
         session.add(row)
     row.name = name
     row.description = description
+    if data.get("ai_readable") is not None:
+        row.ai_readable = bool(data.get("ai_readable"))
     row.config_data = json.dumps(config, ensure_ascii=False)
     row.source = "ai" if str(data.get("source") or "") == "ai" else "user"
     await session.flush()

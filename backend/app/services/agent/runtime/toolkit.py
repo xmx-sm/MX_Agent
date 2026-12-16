@@ -74,11 +74,12 @@ def _accessible_folders_text(folders: list[dict] | None) -> str:
 
 
 def _profile_hint(profiles: list[dict], default_profile_id: str = "") -> str:
-    """构建可供模型选择的凭证配置提示（名称/ID + 备注）。"""
-    if not profiles:
-        return "当前未保存自定义凭证配置，将使用系统默认或个人默认配置。"
+    """构建可供模型选择的凭证配置提示（仅包含允许 AI 读取的配置）。"""
+    visible = [item for item in profiles if item.get("ai_readable", True)]
+    if not visible:
+        return "当前没有向 AI 开放的凭证配置，将使用系统默认或个人默认配置。"
     lines = ["候选凭证配置（调用时传 credential_profile=配置名称或ID，不传则使用默认配置）："]
-    for item in profiles:
+    for item in visible:
         is_default = (
             item.get("id") == default_profile_id
             if default_profile_id
@@ -410,13 +411,16 @@ async def async_build_toolkit(params: dict) -> Toolkit:
         async with AsyncSessionLocal() as tool_session:
             profile_id = bound_id
             if raw:
-                profiles = await async_list_tool_profiles(
+                all_profiles = await async_list_tool_profiles(
                     {
                         "session": tool_session,
                         "user_id": user.id,
                         "category": category,
                     }
                 )
+                profiles = [
+                    item for item in all_profiles if item.get("ai_readable", True)
+                ]
                 match = next((item for item in profiles if item["id"] == raw), None)
                 if match is None:
                     match = next(
