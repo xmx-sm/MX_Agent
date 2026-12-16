@@ -71,6 +71,7 @@ async def async_list_conversations(params: dict) -> list[dict]:
             "super_agent_member_id": row.super_agent_member_id,
             "parent_conversation_id": row.parent_conversation_id,
             "roundtable_id": row.roundtable_id,
+            "profile_id": getattr(row, "profile_id", "") or "",
             "created_at": row.created_at.isoformat() if row.created_at else None,
             "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         }
@@ -92,6 +93,7 @@ async def async_create_conversation(params: dict) -> dict:
         super_agent_member_id=params.get("super_agent_member_id"),
         parent_conversation_id=params.get("parent_conversation_id"),
         roundtable_id=params.get("roundtable_id"),
+        profile_id=str(params.get("profile_id") or ""),
     )
     session.add(row)
     await session.commit()
@@ -99,6 +101,7 @@ async def async_create_conversation(params: dict) -> dict:
     return {
         "id": row.id,
         "title": row.title,
+        "profile_id": getattr(row, "profile_id", "") or "",
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }

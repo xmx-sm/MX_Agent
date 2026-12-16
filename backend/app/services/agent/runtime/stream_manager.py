@@ -50,6 +50,7 @@ def _generator(state: "_State"):
             "conversation_id": state.conversation_id,
             "content": state.content,
             "attachment_ids": state.attachment_ids,
+            "profile_id": state.profile_id,
         }
     )
 
@@ -60,6 +61,7 @@ class _State:
     user_id: str
     content: str = ""
     attachment_ids: list[str] = field(default_factory=list)
+    profile_id: str | None = None
     kind: str = "chat"
     mode: str = "auto"
     max_rounds: int | None = None
@@ -100,6 +102,7 @@ async def _build_state(params: dict) -> _State:
         user_id=params["user_id"],
         content=params.get("content") or "",
         attachment_ids=params.get("attachment_ids") or [],
+        profile_id=params.get("profile_id"),
         kind=str(params.get("kind") or "chat"),
         mode=str(params.get("mode") or "auto"),
         max_rounds=params.get("max_rounds"),

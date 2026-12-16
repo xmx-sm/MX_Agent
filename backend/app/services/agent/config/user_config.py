@@ -69,9 +69,9 @@ def _load_fields(raw: Any) -> list[dict[str, Any]]:
 
 
 async def _apply_profile(session: AsyncSession, user: User, cfg: dict[str, Any]) -> dict[str, Any]:
-    """应用当前选中的结构化输出快照（模型参数 + 字段）。"""
+    """应用当前选中的自定义配置快照（模型参数 + 可选结构化字段）。"""
     profile_id = str(cfg.get("structured_output_profile_id") or "").strip()
-    if not cfg.get("structured_output_enabled") or not profile_id:
+    if not profile_id:
         return cfg
     profile = await async_resolve_structured_profile(
         {"session": session, "user_id": user.id, "profile_id": profile_id}
@@ -91,7 +91,8 @@ async def _apply_profile(session: AsyncSession, user: User, cfg: dict[str, Any])
         cfg["reasoning_effort"] = profile.get("reasoning_effort") or "medium"
         if profile.get("system_prompt"):
             cfg["system_prompt"] = profile["system_prompt"]
-    cfg["structured_output_fields"] = profile.get("fields") or []
+    if profile.get("fields"):
+        cfg["structured_output_fields"] = profile["fields"]
     cfg["structured_output_profile_id"] = profile["id"]
     cfg["structured_output_profile_name"] = profile["name"]
     return cfg
@@ -106,6 +107,7 @@ async def async_effective(params: dict) -> dict[str, Any]:
     user: User = params["user"]
     system = await async_system_defaults({"session": session})
     row = await session.get(UserAgentConfig, user.id)
+    apply_profile = bool(params.get("apply_profile", True))
     if row is None or row.use_system_default:
         cfg = {**system, "source": "system"}
         if row is not None:
@@ -115,7 +117,7 @@ async def async_effective(params: dict) -> dict[str, Any]:
             cfg["structured_output_enabled"] = bool(row.structured_output_enabled)
             cfg["structured_output_fields"] = _load_fields(row.structured_output_fields)
             cfg["structured_output_profile_id"] = row.structured_output_profile_id or ""
-        return await _apply_profile(session, user, cfg)
+        return await _apply_profile(session, user, cfg) if apply_profile else cfg
     cfg = {
         "provider": row.provider or system["provider"],
         "base_url": row.base_url,
@@ -135,7 +137,7 @@ async def async_effective(params: dict) -> dict[str, Any]:
         "system_prompt": row.system_prompt or system["system_prompt"],
         "source": "user",
     }
-    return await _apply_profile(session, user, cfg)
+    return await _apply_profile(session, user, cfg) if apply_profile else cfg
 
 
 async def async_view(params: dict) -> dict[str, Any]:
@@ -221,15 +223,16 @@ async def async_save(params: dict) -> dict[str, Any]:
                 raise ApiError("结构化配置快照不存在")
         row.structured_output_profile_id = profile_id
     if row.structured_output_enabled:
+        stored_fields = _load_fields(row.structured_output_fields)
         if row.structured_output_profile_id:
             selected = await async_resolve_structured_profile(
                 {"session": session, "user_id": user.id, "profile_id": row.structured_output_profile_id}
             )
             if selected is None:
                 raise ApiError("结构化配置快照不存在")
-            if not selected.get("fields"):
-                raise ApiError("所选结构化配置快照尚未配置输出字段")
-        elif not _load_fields(row.structured_output_fields):
+            if not selected.get("fields") and not stored_fields:
+                raise ApiError("启用结构化输出时至少需要配置输出字段（临时字段或快照字段）")
+        elif not stored_fields:
             raise ApiError("启用结构化输出时至少需要配置一个字段")
     if not use_default:
         api_key = str(data.get("api_key") or "")

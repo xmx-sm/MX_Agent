@@ -189,6 +189,7 @@ async def chat_stream(
             "conversation_id": body.conversation_id,
             "content": body.content,
             "attachment_ids": body.attachment_ids,
+            "profile_id": body.profile_id,
         }
     )
     if not started:

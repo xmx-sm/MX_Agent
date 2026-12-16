@@ -236,7 +236,7 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  async function send({ text, attachmentIds = [], attachments = [] }) {
+  async function send({ text, attachmentIds = [], attachments = [], profileId = null }) {
     if (streaming.value || !currentId.value) return
     const myId = currentId.value
     activeConvId = myId
@@ -267,7 +267,8 @@ export const useChatStore = defineStore('chat', () => {
         body: JSON.stringify({
           conversation_id: currentId.value,
           content: text,
-          attachment_ids: attachmentIds
+          attachment_ids: attachmentIds,
+          ...(profileId !== null ? { profile_id: profileId } : {})
         }),
         signal: controller.signal
       })

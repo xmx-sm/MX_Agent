@@ -439,6 +439,32 @@ def test_structured_output_profiles_and_key_binding(client):
         == 400
     )
 
+    # 对话中可为会话选择/切换配置快照并持久化 profile_id
+    conv_resp = client.post(
+        "/api/agent/conversations", headers=headers, json={"title": "切换快照"}
+    )
+    assert conv_resp.status_code == 200, conv_resp.text
+    conv_id = conv_resp.json()["data"]["id"]
+    stream1 = client.post(
+        "/api/agent/chat/stream",
+        headers=headers,
+        json={"conversation_id": conv_id, "content": "你好", "profile_id": p2_data["id"]},
+    )
+    assert stream1.status_code == 200, stream1.text
+    convs = client.get("/api/agent/conversations", headers=headers).json()["data"]
+    target = next(item for item in convs if item["id"] == conv_id)
+    assert target["profile_id"] == p2_data["id"]
+    # 切回默认配置（profile_id=""）
+    stream2 = client.post(
+        "/api/agent/chat/stream",
+        headers=headers,
+        json={"conversation_id": conv_id, "content": "再试一次", "profile_id": ""},
+    )
+    assert stream2.status_code == 200, stream2.text
+    convs = client.get("/api/agent/conversations", headers=headers).json()["data"]
+    target = next(item for item in convs if item["id"] == conv_id)
+    assert target["profile_id"] == ""
+
     # 删除当前快照后，配置保存/使用会提示快照不存在
     assert (
         client.delete(

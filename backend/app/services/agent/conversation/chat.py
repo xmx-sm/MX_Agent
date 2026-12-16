@@ -31,6 +31,7 @@ from app.services.agent.structured_output import (
 )
 from app.services.config.service import async_get_config
 from app.services.agent.config.user_config import async_effective
+from app.services.agent.structured_profiles import async_resolve_structured_profile
 from app.services.access.security.guard import _redact_text, async_guard_input
 from app.services.access.security.prompt import async_build_security_prompt
 
@@ -88,12 +89,17 @@ def _enabled_tools(view: dict, tool_filter: Any = None) -> set[str]:
 
 
 async def _load_llm(
-    session, user: User, override: dict | None = None
+    session,
+    user: User,
+    override: dict | None = None,
+    profile_id: str | None = None,
 ) -> tuple[dict, str, bool, dict]:
     """内部辅助函数：_load_llm。
-    参数：session / user / override。
+    参数：session / user / override / profile_id（对话中临时选择的自定义配置快照）。
     """
-    cfg = await async_effective({"session": session, "user": user})
+    cfg = await async_effective(
+        {"session": session, "user": user, "apply_profile": profile_id is None}
+    )
     cfg["video_support"] = bool(
         await async_get_config({"session": session, "key": "ai.video_support", "default": False})
     )
@@ -105,6 +111,37 @@ async def _load_llm(
     )
     if override:
         cfg.update(override)
+    if profile_id is not None:
+        pid = str(profile_id or "").strip()
+        if pid:
+            profile = await async_resolve_structured_profile(
+                {"session": session, "user_id": user.id, "profile_id": pid}
+            )
+            if profile is None:
+                raise ValueError("配置快照不存在或已删除")
+            if profile.get("model") and profile.get("base_url"):
+                cfg.update(
+                    {
+                        "provider": profile.get("provider") or "openai-compatible",
+                        "base_url": profile["base_url"],
+                        "api_key": profile.get("api_key") or "",
+                        "model": profile["model"],
+                        "temperature": profile.get("temperature", cfg.get("temperature", 0.7)),
+                        "max_tokens": profile.get("max_tokens", cfg.get("max_tokens", 4096)),
+                        "context_window": profile.get(
+                            "context_window", cfg.get("context_window", 131072)
+                        ),
+                        "think": bool(profile.get("think", False)),
+                        "thinking_budget": int(profile.get("thinking_budget", 0) or 0),
+                        "reasoning_effort": profile.get("reasoning_effort") or "medium",
+                    }
+                )
+                if profile.get("system_prompt"):
+                    cfg["system_prompt"] = profile["system_prompt"]
+            if profile.get("fields"):
+                cfg["structured_output_fields"] = profile["fields"]
+            cfg["structured_output_profile_id"] = profile["id"]
+            cfg["structured_output_profile_name"] = profile["name"]
     model = str(cfg.get("model") or "")
     base_url = str(cfg.get("base_url") or "")
     if not model:
@@ -160,6 +197,7 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
     tools_enabled = bool(params.get("tools_enabled", True))
     subagent_lifecycle = ""
     source = str(params.get("source") or "web")
+    profile_id = params.get("profile_id")
     member_override = params.get("member_override")
     extra_tool_groups = params.get("extra_tool_groups") or []
     speaker = params.get("speaker")
@@ -189,6 +227,18 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         if conv is None or conv.user_id != user_id:
             yield _sse("error", {"error": "会话不存在"})
             return
+        if profile_id is not None:
+            pid = str(profile_id or "").strip()
+            if pid:
+                chosen = await async_resolve_structured_profile(
+                    {"session": session, "user_id": user.id, "profile_id": pid}
+                )
+                if chosen is None:
+                    yield _sse("error", {"error": "配置快照不存在或已删除"})
+                    return
+            if (getattr(conv, "profile_id", "") or "") != pid:
+                conv.profile_id = pid
+                await session.commit()
         if params.get("require_roundtable") and conv.origin != "roundtable":
             yield _sse("error", {"error": "会话不是圆桌会话"})
             return
@@ -270,7 +320,7 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
             if isinstance(params.get("llm_override"), dict):
                 load_override.update(params["llm_override"])
             llm, user_prompt, memory_enabled, structured_cfg = await _load_llm(
-                session, user, load_override or None
+                session, user, load_override or None, profile_id
             )
             if params.get("structured_output_enabled") is not None:
                 structured_cfg["enabled"] = bool(params.get("structured_output_enabled"))
@@ -715,6 +765,8 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         "conversation_id": conversation_id,
         "message_id": assistant.id,
     }
+    if profile_id is not None:
+        done["profile_id"] = str(profile_id or "")
     if params.get("include_final_content"):
         done["content"] = final_text
     if structured_cfg.get("enabled") and structured_cfg.get("fields"):
@@ -747,6 +799,8 @@ async def async_run_turn(params: dict) -> dict:
         payload["structured_output_fields"] = params.get("structured_output_fields")
     if isinstance(params.get("llm_override"), dict):
         payload["llm_override"] = params["llm_override"]
+    if params.get("profile_id") is not None:
+        payload["profile_id"] = params.get("profile_id")
     if params.get("include_final_content") is not None:
         payload["include_final_content"] = params.get("include_final_content")
     done_data: dict = {}

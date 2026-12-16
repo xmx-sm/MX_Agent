@@ -222,6 +222,7 @@ async def init_db() -> None:
                 ("parent_conversation_id", "VARCHAR(36)"),
                 ("roundtable_id", "VARCHAR(36)"),
                 ("roundtable_state", "TEXT NOT NULL DEFAULT '{}'"),
+                ("profile_id", "VARCHAR(36) NOT NULL DEFAULT ''"),
             ):
                 await conn.execute(
                     text(

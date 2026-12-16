@@ -23,6 +23,7 @@ class AgentConversation(Base):
     parent_conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     roundtable_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     roundtable_state: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    profile_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now

@@ -48,7 +48,30 @@
         <div class="chat-title">{{ currentConversation?.title || 'AI 对话' }}</div>
         <el-tag v-if="currentOrigin" size="small" effect="plain">{{ currentOrigin }}</el-tag>
         <el-tag v-if="stats" size="small" effect="plain">Tokens {{ stats.total_tokens }}</el-tag>
-        <el-tag size="small" effect="plain">{{ modelLabel }}</el-tag>
+        <el-select
+          v-if="!currentIsRoundtable"
+          v-model="selectedProfileId"
+          size="small"
+          class="profile-select"
+          :disabled="streaming"
+          placeholder="选择配置快照"
+        >
+          <el-option label="默认配置（跟随个人设置）" value="" />
+          <el-option
+            v-for="item in profiles"
+            :key="item.id"
+            :label="`${item.name}${item.model ? ' · ' + item.model : '（继承当前模型）'}`"
+            :value="item.id"
+          />
+        </el-select>
+        <el-tag v-if="selectedProfileModel" size="small" effect="plain">{{ selectedProfileModel }}</el-tag>
+        <el-button
+          v-if="!currentIsRoundtable"
+          size="small"
+          text
+          class="profile-manage"
+          @click="router.push('/agent-settings')"
+        >管理快照</el-button>
       </header>
 
       <div ref="listRef" class="message-list">
@@ -245,7 +268,20 @@ const pendingAttachments = ref([])
 const listRef = ref(null)
 const originFilter = ref('chat')
 const rtMode = ref('auto')
+const profiles = ref([])
+const selectedProfileId = ref('')
 const currentIsRoundtable = computed(() => currentConversation.value?.origin === 'roundtable')
+const selectedProfile = computed(() =>
+  profiles.value.find((item) => item.id === selectedProfileId.value) || null
+)
+const selectedProfileModel = computed(() => selectedProfile.value?.model || '')
+async function loadProfiles() {
+  try {
+    profiles.value = await api.get('/agent/structured-profiles')
+  } catch {
+    profiles.value = []
+  }
+}
 const hasDiscussion = computed(() => messages.value.some((m) => m.role === 'assistant' && m.speaker))
 
 const CHAT_TABS = [
@@ -299,7 +335,6 @@ function tabCount(value) {
 
 const currentOrigin = computed(() => originLabel(currentConversation.value))
 
-const modelLabel = computed(() => 'AI')
 const toolList = (msg) => chat.toolList(msg)
 
 function formatToolInput(input) {
@@ -474,7 +509,8 @@ async function send() {
   await chat.send({
     text,
     attachmentIds: attachments.map((file) => file.id),
-    attachments
+    attachments,
+    profileId: selectedProfileId.value
   })
 }
 
@@ -566,6 +602,20 @@ watch(
 )
 
 watch(
+  () => [currentId.value, currentConversation.value?.profile_id || ''],
+  ([cid, pid], old) => {
+    if (!cid) {
+      selectedProfileId.value = ''
+      return
+    }
+    if (!old || old[0] !== cid) {
+      selectedProfileId.value = pid
+    }
+  },
+  { immediate: true }
+)
+
+watch(
   () => route.query.origin,
   (value) => {
     originFilter.value = normalizeOriginFilter(value)
@@ -592,6 +642,7 @@ watch(
 
 onMounted(async () => {
   window.addEventListener('resize', onResize)
+  await loadProfiles()
   await loadConversations()
   chat.loadStats()
 })
@@ -721,6 +772,15 @@ onBeforeUnmount(() => {
   margin-left: 4px;
   font-size: 11px;
   color: #6b7280;
+}
+
+.profile-select {
+  width: 190px;
+  flex: none;
+}
+
+.profile-manage {
+  flex: none;
 }
 
 .chat-head {

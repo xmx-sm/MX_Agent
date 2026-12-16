@@ -124,10 +124,11 @@
     <div class="panel structured-panel" v-loading="profilesLoading">
       <div class="panel-head">
         <div>
-          <h3 class="section-title">结构化输出快照</h3>
+          <h3 class="section-title">自定义配置快照（配置1 / 配置2 ...）</h3>
           <p class="muted">
-            可保存多份「字段 + 模型」快照，不同模型做不同的事情；Web 对话使用当前启用的快照，
-            外部 API Key 也可绑定快照或调用时按快照名指定。不选快照时使用下方临时字段与当前模型。
+            保存多份自己的模型配置快照（可附带输出字段），不同模型做不同的事情；
+            Web 对话可在对话页顶部随时切换使用哪份快照，外部 API Key 也可绑定快照或按名称指定。
+            不选快照时使用主配置模型与下方临时字段。
           </p>
         </div>
         <el-button type="primary" plain @click="openCreateProfile">+ 新建快照</el-button>
@@ -138,8 +139,8 @@
       </el-form-item>
 
       <el-form-item label="当前使用的快照">
-        <el-select v-model="form.structured_output_profile_id" clearable placeholder="不使用快照（自定义临时字段）" style="width: 100%">
-          <el-option label="不使用快照（自定义临时字段）" value="" />
+        <el-select v-model="form.structured_output_profile_id" clearable placeholder="不使用快照（使用主配置模型）" style="width: 100%">
+          <el-option label="不使用快照（使用主配置模型）" value="" />
           <el-option
             v-for="item in profiles"
             :key="item.id"
@@ -262,7 +263,7 @@
       <el-form label-position="top">
         <div class="form-grid">
           <el-form-item label="快照名称">
-            <el-input v-model="profileForm.name" placeholder="例如：合同信息抽取" maxlength="100" />
+            <el-input v-model="profileForm.name" placeholder="例如：配置1、配置2、合同抽取" maxlength="100" />
           </el-form-item>
           <el-form-item label="说明">
             <el-input v-model="profileForm.description" placeholder="用途说明（可选）" maxlength="500" />
@@ -462,11 +463,11 @@ function validateStructuredFields() {
       ElMessage.warning('所选结构化配置快照不存在，请重新选择')
       return false
     }
-    if (!currentProfile.value.fields?.length) {
-      ElMessage.warning('所选结构化配置快照尚未配置输出字段，请先编辑快照')
+    if (!currentProfile.value.fields?.length && !(form.structured_output_fields || []).length) {
+      ElMessage.warning('启用结构化输出时至少需要配置输出字段（快照字段或下方临时字段）')
       return false
     }
-    return true
+    return validateFields(form.structured_output_fields, '结构化输出')
   }
   const fields = form.structured_output_fields || []
   if (!fields.length) {
@@ -496,7 +497,7 @@ async function loadProfiles() {
 function openCreateProfile() {
   editingProfileId.value = ''
   Object.assign(profileForm, {
-    name: '',
+    name: `配置${profiles.value.length + 1}`,
     description: '',
     provider: form.provider || 'openai-compatible',
     base_url: '',

@@ -109,16 +109,20 @@ async def async_invoke_agent(params: dict) -> dict:
     tokens = set_context(user.tenant_id, bool(user.is_platform_admin))
     try:
         conversation_id = data.get("conversation_id")
+        selected_profile_id = profile.get("id") if profile else ""
         if conversation_id:
             conv = await session.get(AgentConversation, conversation_id)
             if conv is None or conv.user_id != user.id:
                 raise ApiError("会话不存在", code=404)
+            conv.profile_id = selected_profile_id
+            await session.commit()
         else:
             conv = AgentConversation(
                 user_id=user.id,
                 title=f"API 调用 · {text[:24]}",
                 origin="api",
                 tenant_id=user.tenant_id,
+                profile_id=selected_profile_id,
             )
             session.add(conv)
             await session.commit()
