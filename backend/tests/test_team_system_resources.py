@@ -173,8 +173,20 @@ def test_leader_can_manage_assigned_mcp_and_credentials_but_not_personal(
         == 404
     )
 
-    # 子账号当前生效配置是上级分配并设为默认的配置
+    # 上级配置的凭证仅作为下级可选配置，不强制设为下级默认（选择权归下级）
     sub_view = client.get("/api/agent/tool-config/email", headers=sub_headers).json()["data"]
+    assert sub_view["use_default"] is True
+    assert sub_view["profile_id"] == ""
+    assert sub_view["effective"]["smtp_host"] != "smtp-leader.example.com"
+
+    # 下级自己去选择上级分配的凭证
+    chosen = client.put(
+        "/api/agent/tool-config/email",
+        headers=sub_headers,
+        json={"use_default": False, "profile_id": assigned_cred_data["id"]},
+    )
+    assert chosen.status_code == 200, chosen.text
+    sub_view = chosen.json()["data"]
     assert sub_view["profile_id"] == assigned_cred_data["id"]
     assert sub_view["profile_name"] == "上级邮箱1"
     assert sub_view["effective"]["smtp_host"] == "smtp-leader.example.com"
@@ -290,6 +302,25 @@ def test_system_default_multiple_credentials_and_mcps(client, monkeypatch):
     assert switched.status_code == 200, switched.text
     view2 = client.get("/api/agent/tool-config/email", headers=user_headers).json()["data"]
     assert view2["effective"]["smtp_host"] == "smtp-sys2.example.com"
+
+    # 下级可以自行选择使用哪份系统默认可读凭证（不是系统默认那份也可以选）
+    picked = client.put(
+        "/api/agent/tool-config/email",
+        headers=user_headers,
+        json={"use_default": False, "profile_id": sys1_data["id"]},
+    )
+    assert picked.status_code == 200, picked.text
+    picked_data = picked.json()["data"]
+    assert picked_data["profile_id"] == sys1_data["id"]
+    assert picked_data["effective"]["smtp_host"] == "smtp-sys1.example.com"
+    # 下级改回跟随系统默认
+    back_default = client.put(
+        "/api/agent/tool-config/email",
+        headers=user_headers,
+        json={"use_default": True},
+    )
+    assert back_default.status_code == 200
+    assert back_default.json()["data"]["effective"]["smtp_host"] == "smtp-sys2.example.com"
 
     # 超管创建多个系统默认 MCP
     sys_mcp1 = client.post(

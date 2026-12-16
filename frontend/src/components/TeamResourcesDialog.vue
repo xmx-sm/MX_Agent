@@ -82,8 +82,8 @@
         </div>
         <div class="form-grid">
           <el-form-item label="允许 AI 读取选择"><el-switch v-model="credForm.ai_readable" /></el-form-item>
-          <el-form-item label="设为下级默认配置"><el-switch v-model="credForm.set_default" /></el-form-item>
         </div>
+        <p class="muted">配置后仅出现在下级的可选凭证列表中，是否选择使用由下级自己决定。</p>
         <template v-if="credCategory === 'email'">
           <div class="form-grid">
             <el-form-item label="SMTP 服务器"><el-input v-model="credForm.smtp_host" /></el-form-item>
@@ -221,7 +221,7 @@ function emptyCredConfig() {
   }
 }
 function emptyCred() {
-  return { id: '', name: '', description: '', ai_readable: true, set_default: false, ...emptyCredConfig() }
+  return { id: '', name: '', description: '', ai_readable: true, ...emptyCredConfig() }
 }
 function emptyMcpForm() {
   return {
@@ -279,7 +279,7 @@ function openEditCredential(row) {
   Object.assign(credForm, emptyCred(), row.config || {})
   Object.assign(credForm, {
     id: row.id, name: row.name, description: row.description || '',
-    ai_readable: row.ai_readable !== false, set_default: Boolean(row.is_default)
+    ai_readable: row.ai_readable !== false
   })
   credDialog.value = true
 }
@@ -309,7 +309,7 @@ async function saveCredential() {
     await api.post(`/tools/team/${props.target.id}/credential-profiles`, {
       id: credForm.id || '', category: credCategory.value,
       name: String(credForm.name || '').trim(), description: String(credForm.description || '').trim(),
-      ai_readable: Boolean(credForm.ai_readable), set_default: Boolean(credForm.set_default),
+      ai_readable: Boolean(credForm.ai_readable),
       config: credPayload()
     })
     ElMessage.success('下级凭证配置已保存')

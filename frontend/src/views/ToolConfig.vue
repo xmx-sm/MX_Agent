@@ -28,35 +28,45 @@
                 @change="onProfileSelect"
               >
                 <el-option label="使用系统默认" value="" />
-                <el-option
-                  v-for="item in profiles"
-                  :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
-                  :value="item.id"
-                />
+                <el-option-group v-if="systemProfiles.length" label="系统默认凭证（超管配置，可自行选择使用）">
+                  <el-option
+                    v-for="item in systemProfiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, true)"
+                    :value="item.id"
+                  />
+                </el-option-group>
+                <el-option-group label="我的 / 上级分配凭证">
+                  <el-option
+                    v-for="item in profiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, false)"
+                    :value="item.id"
+                  />
+                </el-option-group>
               </el-select>
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
                 style="width: 170px"
               />
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileDescription"
                 placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
                 style="width: 220px"
               />
-              <div v-if="!useDefault" class="ai-readable-switch">
+              <div v-if="!useDefault && !selectedIsSystem" class="ai-readable-switch">
                 <span class="muted">允许 AI 读取</span>
                 <el-switch v-model="aiReadable" />
               </div>
-              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+              <el-button v-if="selectedProfileId && !selectedIsSystem" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
+              可添加多份个人凭证配置（备注选填）；上级分配的凭证和超管配置的系统默认证凭也会出现在上方下拉中，由你自行选择是否使用；「允许 AI 读取」开启后 AI 可在工具调用时按名称或备注选择该配置。
             </p>
           </div>
 
@@ -64,6 +74,15 @@
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
           </el-radio-group>
+
+          <el-alert
+            v-if="selectedIsSystem && !useDefault"
+            type="info"
+            :closable="false"
+            show-icon
+            class="sys-profile-note"
+            title="当前选用的是系统默认凭证（由超管配置），仅可选择使用，不能在此修改；如需自定义请新建个人配置。"
+          />
 
           <div v-if="useDefault" class="system-info">
             <div class="info-grid">
@@ -74,7 +93,7 @@
             </div>
           </div>
 
-          <el-form v-else label-position="top">
+          <el-form v-else :disabled="selectedIsSystem" label-position="top">
             <div class="form-grid">
               <el-form-item label="SMTP 服务器"><el-input v-model="form.smtp_host" placeholder="smtp.example.com" /></el-form-item>
               <el-form-item label="SMTP 端口"><el-input-number v-model="form.smtp_port" :min="1" :max="65535" /></el-form-item>
@@ -120,35 +139,45 @@
                 @change="onProfileSelect"
               >
                 <el-option label="使用系统默认" value="" />
-                <el-option
-                  v-for="item in profiles"
-                  :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
-                  :value="item.id"
-                />
+                <el-option-group v-if="systemProfiles.length" label="系统默认凭证（超管配置，可自行选择使用）">
+                  <el-option
+                    v-for="item in systemProfiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, true)"
+                    :value="item.id"
+                  />
+                </el-option-group>
+                <el-option-group label="我的 / 上级分配凭证">
+                  <el-option
+                    v-for="item in profiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, false)"
+                    :value="item.id"
+                  />
+                </el-option-group>
               </el-select>
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
                 style="width: 170px"
               />
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileDescription"
                 placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
                 style="width: 220px"
               />
-              <div v-if="!useDefault" class="ai-readable-switch">
+              <div v-if="!useDefault && !selectedIsSystem" class="ai-readable-switch">
                 <span class="muted">允许 AI 读取</span>
                 <el-switch v-model="aiReadable" />
               </div>
-              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+              <el-button v-if="selectedProfileId && !selectedIsSystem" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
+              可添加多份个人凭证配置（备注选填）；上级分配的凭证和超管配置的系统默认证凭也会出现在上方下拉中，由你自行选择是否使用；「允许 AI 读取」开启后 AI 可在工具调用时按名称或备注选择该配置。
             </p>
           </div>
 
@@ -156,6 +185,15 @@
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
           </el-radio-group>
+
+          <el-alert
+            v-if="selectedIsSystem && !useDefault"
+            type="info"
+            :closable="false"
+            show-icon
+            class="sys-profile-note"
+            title="当前选用的是系统默认凭证（由超管配置），仅可选择使用，不能在此修改；如需自定义请新建个人配置。"
+          />
 
           <div v-if="useDefault" class="system-info">
             <div class="info-grid">
@@ -166,7 +204,7 @@
             </div>
           </div>
 
-          <el-form v-else label-position="top">
+          <el-form v-else :disabled="selectedIsSystem" label-position="top">
             <div class="form-grid">
               <el-form-item label="数据库类型">
                 <el-select v-model="form.db_type" style="width: 100%">
@@ -218,35 +256,45 @@
                 @change="onProfileSelect"
               >
                 <el-option label="使用系统默认" value="" />
-                <el-option
-                  v-for="item in profiles"
-                  :key="item.id"
-                  :label="`${item.name}${item.description ? '（' + item.description + '）' : '（' + profileSummary(item) + '）'}${item.scope === 'assigned' ? ' [上级分配]' : ''}${item.ai_readable === false ? ' [AI不可见]' : ''}`"
-                  :value="item.id"
-                />
+                <el-option-group v-if="systemProfiles.length" label="系统默认凭证（超管配置，可自行选择使用）">
+                  <el-option
+                    v-for="item in systemProfiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, true)"
+                    :value="item.id"
+                  />
+                </el-option-group>
+                <el-option-group label="我的 / 上级分配凭证">
+                  <el-option
+                    v-for="item in profiles"
+                    :key="item.id"
+                    :label="profileOptionLabel(item, false)"
+                    :value="item.id"
+                  />
+                </el-option-group>
               </el-select>
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileName"
                 placeholder="配置名称，如 邮箱1"
                 maxlength="100"
                 style="width: 170px"
               />
               <el-input
-                v-if="!useDefault"
+                v-if="!useDefault && !selectedIsSystem"
                 v-model="profileDescription"
                 placeholder="备注（选填，供 AI/自己识别用途）"
                 maxlength="500"
                 style="width: 220px"
               />
-              <div v-if="!useDefault" class="ai-readable-switch">
+              <div v-if="!useDefault && !selectedIsSystem" class="ai-readable-switch">
                 <span class="muted">允许 AI 读取</span>
                 <el-switch v-model="aiReadable" />
               </div>
-              <el-button v-if="selectedProfileId" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
+              <el-button v-if="selectedProfileId && !selectedIsSystem" size="small" type="danger" plain @click="removeProfile">删除当前配置</el-button>
             </div>
             <p class="muted credential-tip">
-              可添加多份凭证配置（备注选填）；「允许 AI 读取」开启后主智能体/子智能体可在工具调用时按名称或备注选择该配置，关闭后仅手动使用。
+              可添加多份个人凭证配置（备注选填）；上级分配的凭证和超管配置的系统默认证凭也会出现在上方下拉中，由你自行选择是否使用；「允许 AI 读取」开启后 AI 可在工具调用时按名称或备注选择该配置。
             </p>
           </div>
 
@@ -254,6 +302,15 @@
             <el-radio-button :value="true">使用系统默认</el-radio-button>
             <el-radio-button :value="false">自定义配置</el-radio-button>
           </el-radio-group>
+
+          <el-alert
+            v-if="selectedIsSystem && !useDefault"
+            type="info"
+            :closable="false"
+            show-icon
+            class="sys-profile-note"
+            title="当前选用的是系统默认凭证（由超管配置），仅可选择使用，不能在此修改；如需自定义请新建个人配置。"
+          />
 
           <div v-if="useDefault" class="system-info">
             <div class="info-grid">
@@ -264,7 +321,7 @@
             </div>
           </div>
 
-          <el-form v-else label-position="top">
+          <el-form v-else :disabled="selectedIsSystem" label-position="top">
             <div class="form-grid">
               <el-form-item label="服务商">
                 <el-input v-model="form.provider" placeholder="openai-compatible" />
@@ -321,13 +378,16 @@
         <router-link to="/tool-settings?tab=super">超级智能体模型</router-link>
         <router-link to="/agent-knowledge">知识库 / 向量模型</router-link>
         <router-link to="/tool-settings?tab=subagents">子智能体模型</router-link>
+        <router-link v-if="auth.hasPermission('permissions.team')" to="/team/permissions">为下级配置凭证 / MCP</router-link>
+        <router-link v-if="auth.isSuperAdmin" :to="{ path: '/admin/agent', query: { tab: 'system-credentials' } }">超管系统默认凭证</router-link>
+        <router-link v-if="auth.isSuperAdmin" :to="{ path: '/admin/agent', query: { tab: 'system-mcps' } }">超管系统默认 MCP</router-link>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../utils/api'
@@ -336,8 +396,10 @@ import SuperAgentPanel from './SuperAgent.vue'
 import SkillsPanel from './Skills.vue'
 import McpPanel from './McpSettings.vue'
 import FileAccessPanel from '../components/FileAccessPanel.vue'
+import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
+const auth = useAuthStore()
 const activeTab = ref('email')
 const loading = ref(false)
 const saving = ref(false)
@@ -346,6 +408,7 @@ const testing = ref(false)
 const useDefault = ref(true)
 const view = ref({ system: {}, user: {}, effective: {} })
 const profiles = ref([])
+const systemProfiles = ref([])
 const selectedProfileId = ref('')
 const profileName = ref('')
 const profileDescription = ref('')
@@ -389,6 +452,18 @@ function profileSummary(item) {
   return cfg.model || cfg.provider || '未填写'
 }
 
+const selectedIsSystem = computed(() =>
+  systemProfiles.value.some((item) => item.id === selectedProfileId.value)
+)
+
+function profileOptionLabel(item, isSystem) {
+  const desc = item.description ? `（${item.description}）` : `（${profileSummary(item)}）`
+  const prefix = isSystem ? '[系统] ' : ''
+  const scope = item.scope === 'assigned' ? ' [上级分配]' : ''
+  const ai = item.ai_readable === false ? ' [AI不可见]' : ''
+  return `${prefix}${item.name}${desc}${scope}${ai}`
+}
+
 async function load() {
   if (!['email', 'db', 'embedding'].includes(activeTab.value)) return
   loading.value = true
@@ -397,8 +472,12 @@ async function load() {
     view.value = data
     useDefault.value = data.use_default
     profiles.value = data.profiles || []
+    systemProfiles.value = data.system_profiles || []
     selectedProfileId.value = data.profile_id || ''
-    const selected = profiles.value.find((item) => item.id === selectedProfileId.value)
+    const selected = [...profiles.value, ...systemProfiles.value].find(
+      (item) => item.id === selectedProfileId.value
+    )
+    selectedProfileId.value = selected ? selected.id : (selectedProfileId.value || '')
     profileName.value = selected?.name || (data.use_default ? '' : `配置${profiles.value.length + 1}`)
     profileDescription.value = selected?.description || ''
     aiReadable.value = selected?.ai_readable !== false
@@ -428,7 +507,7 @@ async function onProfileSelect(profileId) {
     }
     return
   }
-  const found = profiles.value.find((item) => item.id === profileId)
+  const found = [...profiles.value, ...systemProfiles.value].find((item) => item.id === profileId)
   if (!found) return
   useDefault.value = false
   selectedProfileId.value = profileId
@@ -441,7 +520,7 @@ async function onProfileSelect(profileId) {
       use_default: false,
       profile_id: profileId
     })
-    ElMessage.success(`已切换到「${found.name}」`)
+    ElMessage.success(`已选择「${found.name}」`)
     await load()
   } catch {
     /* ignore */
@@ -479,6 +558,10 @@ async function removeProfile() {
 }
 
 async function save() {
+  if (!useDefault.value && selectedIsSystem.value) {
+    ElMessage.info('当前选用的是系统默认凭证（由超管配置），无需在此保存；如需自定义请选择其他配置或新建')
+    return
+  }
   if (!useDefault.value && !String(profileName.value || '').trim()) {
     ElMessage.warning('请填写凭证配置名称，例如 邮箱1 / 数据库1')
     return
@@ -713,6 +796,11 @@ async function copyWorkspace() {
   align-items: center;
   gap: 6px;
   font-size: 12px;
+}
+
+
+.sys-profile-note {
+  margin-bottom: 12px;
 }
 
 </style>

@@ -465,10 +465,17 @@ async def async_select_profile(params: dict) -> dict:
         record.profile_id = ""
     else:
         profile = await _get_profile_row(session, user.id, profile_id)
-        if profile is None or profile.category != category:
-            raise ApiError("凭证配置不存在", code=404)
+        if profile is not None:
+            if profile.category != category:
+                raise ApiError("凭证配置不存在", code=404)
+            selected_id = profile.id
+        else:
+            sys_profile = await _get_system_profile_row(session, profile_id)
+            if sys_profile is None or sys_profile.category != category:
+                raise ApiError("凭证配置不存在", code=404)
+            selected_id = sys_profile.id
         record.use_default = False
-        record.profile_id = profile.id
+        record.profile_id = selected_id
     record.source = "user"
     await session.commit()
     return await async_view(
@@ -502,10 +509,17 @@ async def async_save(params: dict) -> dict[str, Any]:
             record.profile_id = ""
         else:
             profile = await _get_profile_row(session, user.id, profile_id)
-            if profile is None or profile.category != category:
-                raise ApiError("凭证配置不存在", code=404)
+            if profile is not None:
+                if profile.category != category:
+                    raise ApiError("凭证配置不存在", code=404)
+                selected_id = profile.id
+            else:
+                sys_profile = await _get_system_profile_row(session, profile_id)
+                if sys_profile is None or sys_profile.category != category:
+                    raise ApiError("凭证配置不存在", code=404)
+                selected_id = sys_profile.id
             record.use_default = False
-            record.profile_id = profile.id
+            record.profile_id = selected_id
         record.source = "ai" if str(data.get("source") or "") == "ai" else "user"
         await session.commit()
         return await async_view(
@@ -835,21 +849,6 @@ async def async_save_assigned_profile(params: dict) -> dict:
         row.ai_readable = bool(data.get("ai_readable"))
     row.config_data = json.dumps(config, ensure_ascii=False)
     row.source = "leader"
-    await session.flush()
-    if data.get("set_default"):
-        record = await _get_row(session, target.id, category)
-        if record is None:
-            record = UserToolConfig(
-                user_id=target.id,
-                category=category,
-                use_default=False,
-                profile_id=row.id,
-                config_data="{}",
-            )
-            session.add(record)
-        record.use_default = False
-        record.profile_id = row.id
-        record.source = "leader"
     await session.commit()
     await session.refresh(row)
     record = await _get_row(session, target.id, category)

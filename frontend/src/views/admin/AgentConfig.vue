@@ -184,6 +184,7 @@
 <script setup>
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch, ElMessage } from 'element-plus'
+import { useRoute } from 'vue-router'
 import api from '../../utils/api'
 import ToolPolicyPanel from '../../components/ToolPolicyPanel.vue'
 import SystemCredentialPanel from '../../components/SystemCredentialPanel.vue'
@@ -230,7 +231,9 @@ const ConfigControl = defineComponent({
   }
 })
 
-const activeTab = ref('chat')
+const route = useRoute()
+const initialTab = String(route.query.tab || '')
+const activeTab = ref(['chat', 'embedding', 'scope', 'tools', 'system-credentials', 'system-mcps'].includes(initialTab) ? initialTab : 'chat')
 const openChat = ref(['model', 'generation'])
 const openEmbedding = ref(['model', 'params'])
 const openScope = ref([])
