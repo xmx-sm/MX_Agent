@@ -216,7 +216,7 @@ const form = reactive({
   imap_host: '',
   imap_port: 993,
   from_address: '',
-  from_name: 'Agent Scope',
+  from_name: 'MX_Agent',
   use_tls: true,
   db_type: 'postgresql',
   host: '',

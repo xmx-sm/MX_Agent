@@ -64,7 +64,7 @@ import api from '../utils/api'
 const auth = useAuthStore()
 const router = useRouter()
 const stats = ref(null)
-const siteName = import.meta.env.VITE_APP_TITLE || 'Agent Scope Platform'
+const siteName = import.meta.env.VITE_APP_TITLE || 'MX_Agent'
 
 const roleLabels = { super_admin: '超级管理员', admin: '管理员', user: '普通用户' }
 const roleLabel = computed(() => roleLabels[auth.user?.role] || '用户')

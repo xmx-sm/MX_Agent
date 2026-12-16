@@ -1,12 +1,12 @@
-# Agent Scope
+# MX_Agent
 
 **Enterprise Agent Runtime & Integration Platform**
 
 让企业现有业务系统具备 AI Agent 能力，以 AI 为统一智能入口，而不要求员工改变原有的使用习惯、也不绑定单一 AI 客户端。
 
-Agent Scope 是面向企业的 Agent 运行与协作平台，以统一 **Agent Runtime**（基于 [AgentScope](https://github.com/agentscope-ai/agentscope) 的 `scope/` 框架）为核心，上层为 FastAPI 后端 + Vue 3 前端。通过集中式身份认证、分级权限治理、工具调用与 A2A 伙伴机制，把企业现有业务系统、数据资源与外部 AI Agent 连接起来。**支持私有化部署与 B2B 多租户 SaaS 两种形态。**
+MX_Agent 是面向企业的 Agent 运行与协作平台，以统一 **Agent Runtime**（`scope/` 框架）为核心，上层为 FastAPI 后端 + Vue 3 前端。通过集中式身份认证、分级权限治理、工具调用与 A2A 伙伴机制，把企业现有业务系统、数据资源与外部 AI Agent 连接起来。**支持私有化部署与 B2B 多租户 SaaS 两种形态。**
 
-> 当前版本：`v0.33.4` ｜ 遇到问题请联系：mingxin0108@139.com
+> 当前版本：`v0.33.17` ｜ 遇到问题请联系：mingxin0108@139.com
 
 ## 核心设计理念
 

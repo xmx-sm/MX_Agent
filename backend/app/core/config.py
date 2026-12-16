@@ -21,7 +21,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Agent Scope Platform"
+    app_name: str = "MX_Agent"
     app_env: str = "dev"
     host: str = "0.0.0.0"
     port: int = 8000
@@ -64,8 +64,8 @@ class Settings(BaseSettings):
     # A2A_PUBLIC_URL 为公网可访问的根地址，例如 https://example.com/agent_scope
     a2a_standard_enabled: bool = False
     a2a_public_url: str = ""
-    a2a_agent_name: str = "Agent Scope"
-    a2a_agent_description: str = "Agent Scope 标准 A2A 智能体"
+    a2a_agent_name: str = "MX_Agent"
+    a2a_agent_description: str = "MX_Agent 标准 A2A 智能体"
 
     @property
     def cors_origin_list(self) -> list[str]:

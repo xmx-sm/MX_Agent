@@ -52,7 +52,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const formRef = ref()
 const loading = ref(false)
-const site = reactive({ site_name: 'Agent Scope', allow_register: true })
+const site = reactive({ site_name: 'MX_Agent', allow_register: true })
 const form = reactive({ username: '', nickname: '', tenant_name: '', email: '', password: '', confirm: '' })
 
 const rules = {

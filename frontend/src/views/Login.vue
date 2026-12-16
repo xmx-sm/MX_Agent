@@ -72,7 +72,7 @@ const auth = useAuthStore()
 
 const formRef = ref()
 const loading = ref(false)
-const site = reactive({ site_name: 'Agent Scope', site_description: '', allow_register: true })
+const site = reactive({ site_name: 'MX_Agent', site_description: '', allow_register: true })
 const form = reactive({ account: '', password: '' })
 const picker = reactive({ visible: false, token: '', tenants: [] })
 
@@ -105,7 +105,7 @@ onMounted(async () => {
   try {
     const data = await api.get('/public/site')
     Object.assign(site, data)
-    document.title = data.site_name || 'Agent Scope Platform'
+    document.title = data.site_name || 'MX_Agent'
   } catch {
     /* 后端未启动时保持默认文案 */
   }

@@ -1,6 +1,6 @@
 {
-  "name": "agent-scope-frontend",
-  "version": "0.26.0",
+  "name": "mx-agent-frontend",
+  "version": "0.33.17",
   "private": true,
   "type": "module",
   "scripts": {
