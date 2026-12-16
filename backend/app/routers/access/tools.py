@@ -4,13 +4,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.deps import CurrentUser, SuperAdmin, ok, require_permission
+from app.core.deps import ApiError, CurrentUser, SuperAdmin, ok, require_permission
 from app.core.tools import TOOL_GROUPS
 from app.models import User
 from app.schemas import (
     ToolApprovalDecisionIn,
     ToolApprovalRequestIn,
     ToolApprovalRequiredIn,
+    ToolBulkIn,
     ToolNarrowIn,
     ToolPolicyIn,
     ToolSetIn,
@@ -49,6 +50,38 @@ async def narrow_mine(
         }
     )
     return ok(data, "工具权限已更新")
+
+
+@router.post("/tools/mine/bulk")
+async def bulk_mine_tools(
+    body: ToolBulkIn, user: CurrentUser, db: AsyncSession = Depends(get_db)
+):
+    """本人一键开启/关闭所有工具可使用或所有工具需审批。"""
+    scope = str(body.scope or "").strip()
+    if scope == "available":
+        data = await tool_command.async_bulk_narrow_tools(
+            {
+                "session": db,
+                "actor": user,
+                "target_id": user.id,
+                "enabled": body.enabled,
+            }
+        )
+        message = "已一键开启所有工具" if body.enabled else "已一键关闭所有工具"
+    elif scope == "approval":
+        data = await tool_command.async_bulk_set_approval(
+            {
+                "session": db,
+                "target": user,
+                "require_approval": body.enabled,
+                "source": "self",
+                "actor_id": user.id,
+            }
+        )
+        message = "已一键开启所有审批" if body.enabled else "已一键关闭个人审批要求"
+    else:
+        raise ApiError("scope 只支持 available / approval")
+    return ok(data, message)
 
 
 @router.post("/tools/mine/approval-required")
@@ -192,6 +225,49 @@ async def narrow_team(
     return ok(data, "下级工具权限已更新")
 
 
+@router.post("/tools/team/{user_id}/bulk")
+async def bulk_team_tools(
+    user_id: str,
+    body: ToolBulkIn,
+    user: User = Depends(require_permission("permissions.team")),
+    db: AsyncSession = Depends(get_db),
+):
+    """上级一键开启/关闭下级所有工具可使用或所有工具需审批。"""
+    from app.services.account.user.tree import async_is_descendant
+
+    target = await async_get_user_or_404({"session": db, "user_id": user_id})
+    if user.role != "super_admin" and user.id != target.id:
+        if not await async_is_descendant(
+            {"session": db, "ancestor_id": user.id, "target_id": target.id}
+        ):
+            raise ApiError("只能管理自己的下属", code=403)
+    scope = str(body.scope or "").strip()
+    if scope == "available":
+        data = await tool_command.async_bulk_narrow_tools(
+            {
+                "session": db,
+                "actor": user,
+                "target_id": target.id,
+                "enabled": body.enabled,
+            }
+        )
+        message = "已一键开启所有工具" if body.enabled else "已一键关闭所有工具"
+    elif scope == "approval":
+        data = await tool_command.async_bulk_set_approval(
+            {
+                "session": db,
+                "target": target,
+                "require_approval": body.enabled,
+                "source": "leader",
+                "actor_id": user.id,
+            }
+        )
+        message = "已一键开启所有审批" if body.enabled else "已一键关闭审批要求"
+    else:
+        raise ApiError("scope 只支持 available / approval")
+    return ok(data, message)
+
+
 @router.get("/admin/users/{user_id}/tools")
 async def user_tools(user_id: str, _: SuperAdmin, db: AsyncSession = Depends(get_db)):
     target = await async_get_user_or_404({"session": db, "user_id": user_id})
@@ -212,6 +288,45 @@ async def set_user_tools(
         }
     )
     return ok(data, "工具权限已保存")
+
+
+@router.post("/admin/users/{user_id}/tools/bulk")
+async def bulk_user_tools(
+    user_id: str,
+    body: ToolBulkIn,
+    operator: SuperAdmin,
+    db: AsyncSession = Depends(get_db),
+):
+    """超管一键开启/关闭某用户所有工具可使用或所有工具需审批。"""
+    target = await async_get_user_or_404({"session": db, "user_id": user_id})
+    scope = str(body.scope or "").strip()
+    if scope == "available":
+        data = await tool_command.async_set_tools(
+            {
+                "session": db,
+                "target": target,
+                "data": {
+                    "mode": "all" if body.enabled else "custom",
+                    "items": [],
+                },
+                "operator_id": operator.id,
+            }
+        )
+        message = "已一键开启所有工具" if body.enabled else "已一键关闭所有工具"
+    elif scope == "approval":
+        data = await tool_command.async_bulk_set_approval(
+            {
+                "session": db,
+                "target": target,
+                "require_approval": body.enabled,
+                "source": "superadmin",
+                "actor_id": operator.id,
+            }
+        )
+        message = "已一键开启所有审批" if body.enabled else "已一键关闭审批要求"
+    else:
+        raise ApiError("scope 只支持 available / approval")
+    return ok(data, message)
 
 
 @router.post("/tools/team/{user_id}/tighten")

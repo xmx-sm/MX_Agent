@@ -623,3 +623,144 @@ async def async_set_self_tool_approval(params: dict) -> dict:
             "actor_id": params["user"].id,
         }
     )
+
+
+async def async_bulk_narrow_tools(params: dict) -> dict:
+    """批量开启/关闭工具可使用（本人/上级收窄，只能恢复自己收窄的工具）。
+
+    参数：session / actor / target_id / enabled
+    """
+    session: AsyncSession = params["session"]
+    actor: User = params["actor"]
+    target_id: str = str(params.get("target_id") or "")
+    enabled = bool(params.get("enabled"))
+    if target_id != actor.id:
+        if actor.role != "super_admin" and not await async_is_descendant(
+            {"session": session, "ancestor_id": actor.id, "target_id": target_id}
+        ):
+            raise ApiError("只能管理自己的下属", code=403)
+    target = await session.get(User, target_id)
+    if target is None:
+        raise ApiError("用户不存在", code=404)
+    view = await async_tool_view({"session": session, "user": target})
+    rows = (
+        await session.execute(
+            select(UserToolPermission).where(UserToolPermission.user_id == target.id)
+        )
+    ).scalars().all()
+    row_map = {(row.tool_group, row.tool_name): row for row in rows}
+
+    async def _restore_owned(row: UserToolPermission) -> None:
+        if row.granted_by != actor.id:
+            return
+        if row.require_approval:
+            row.enabled = True
+            row.granted_by = None
+        else:
+            await session.delete(row)
+
+    for group in view["groups"]:
+        group_name = group["name"]
+        if enabled:
+            group_row = row_map.get((group_name, ""))
+            if group_row is not None and not group_row.enabled:
+                await _restore_owned(group_row)
+        for tool in group["tools"]:
+            key = (group_name, tool["name"])
+            row = row_map.get(key)
+            if enabled:
+                if row is not None and not row.enabled:
+                    await _restore_owned(row)
+            else:
+                if not tool["granted"]:
+                    continue
+                if row is None:
+                    session.add(
+                        UserToolPermission(
+                            user_id=target.id,
+                            tool_group=group_name,
+                            tool_name=tool["name"],
+                            enabled=False,
+                            granted_by=actor.id,
+                        )
+                    )
+                else:
+                    row.enabled = False
+                    row.granted_by = actor.id
+    await add_audit(
+        {
+            "session": session,
+            "user_id": target.id,
+            "actor_id": actor.id,
+            "action": "bulk_grant_tool" if enabled else "bulk_narrow_tool",
+            "after": snapshot({"enabled": enabled}),
+        }
+    )
+    await session.commit()
+    return await async_tool_view({"session": session, "user": target})
+
+
+async def async_bulk_set_approval(params: dict) -> dict:
+    """批量设置所有工具是否需要审批（按层级来源独立记录，不改变可使用授权）。
+
+    参数：session / target / require_approval / source（superadmin/leader/self）/ actor_id
+    """
+    session: AsyncSession = params["session"]
+    target: User = params["target"]
+    required = bool(params.get("require_approval"))
+    source = str(params.get("source") or "superadmin")
+    if source not in ("superadmin", "leader", "self"):
+        raise ApiError("不支持的审批层级")
+    view = await async_tool_view({"session": session, "user": target})
+    granted_map = {
+        (group["name"], tool["name"]): bool(tool["granted"])
+        for group in view["groups"]
+        for tool in group["tools"]
+    }
+    rows = (
+        await session.execute(
+            select(UserToolPermission).where(UserToolPermission.user_id == target.id)
+        )
+    ).scalars().all()
+    row_map = {(row.tool_group, row.tool_name): row for row in rows}
+    if not required:
+        # 清理组级审批行上的当前层级来源，避免遗留组级要求
+        for (group_name, tool_name), row in list(row_map.items()):
+            if not tool_name:
+                _set_approval_sources(row, source, False)
+    for group in TOOL_GROUPS:
+        group_name = group["name"]
+        for tool in group["tools"]:
+            tool_name = tool["name"]
+            key = (group_name, tool_name)
+            row = row_map.get(key)
+            if required:
+                if row is None:
+                    row = UserToolPermission(
+                        user_id=target.id,
+                        tool_group=group_name,
+                        tool_name=tool_name,
+                        enabled=granted_map.get(key, False),
+                        require_approval=False,
+                        approval_status="approved",
+                        approval_sources="{}",
+                        granted_by=None,
+                    )
+                    session.add(row)
+                _set_approval_sources(row, source, True)
+            elif row is not None:
+                _set_approval_sources(row, source, False)
+    await add_audit(
+        {
+            "session": session,
+            "user_id": target.id,
+            "actor_id": params.get("actor_id") or target.id,
+            "action": "bulk_set_approval",
+            "after": json.dumps(
+                {"require_approval": required, "source": source},
+                ensure_ascii=False,
+            ),
+        }
+    )
+    await session.commit()
+    return await async_tool_view({"session": session, "user": target})

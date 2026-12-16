@@ -312,3 +312,127 @@ def test_default_policy_supports_approval_switch(client):
                 "approvals": original.get("default_approvals") or [],
             },
         )
+
+
+def test_bulk_enable_disable_all_tools_and_approvals(client):
+    admin = _admin_headers(client)
+    user_id, user_headers = _create_user(client, admin)
+
+    def all_tools(view: dict) -> list[dict]:
+        return [
+            tool
+            for group in view["groups"]
+            for tool in group["tools"]
+        ]
+
+    # 超管一键开启所有审批
+    marked = client.post(
+        f"/api/admin/users/{user_id}/tools/bulk",
+        headers=admin,
+        json={"scope": "approval", "enabled": True},
+    )
+    assert marked.status_code == 200, marked.text
+    view = marked.json()["data"]
+    tools = all_tools(view)
+    assert tools and all(tool["require_approval"] for tool in tools)
+    assert all(tool["approval_sources"].get("superadmin") for tool in tools)
+    assert all(tool["available"] for tool in tools)
+
+    # 一键关闭所有工具可使用：全部不可用，但审批要求保留
+    closed = client.post(
+        f"/api/admin/users/{user_id}/tools/bulk",
+        headers=admin,
+        json={"scope": "available", "enabled": False},
+    )
+    assert closed.status_code == 200, closed.text
+    view = closed.json()["data"]
+    assert view["mode"] == "custom"
+    assert view["enabled_count"] == 0
+    assert all(not tool["available"] for tool in all_tools(view))
+    assert all(tool["require_approval"] for tool in all_tools(view))
+
+    # 一键开启所有工具可使用：全部可用，审批要求仍保留
+    opened = client.post(
+        f"/api/admin/users/{user_id}/tools/bulk",
+        headers=admin,
+        json={"scope": "available", "enabled": True},
+    )
+    assert opened.status_code == 200, opened.text
+    view = opened.json()["data"]
+    assert view["mode"] == "all"
+    assert view["enabled_count"] == view["total_count"]
+    assert all(tool["available"] for tool in all_tools(view))
+    assert all(tool["require_approval"] for tool in all_tools(view))
+
+    # 超管一键关闭所有审批
+    cleared = client.post(
+        f"/api/admin/users/{user_id}/tools/bulk",
+        headers=admin,
+        json={"scope": "approval", "enabled": False},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert all(not tool["require_approval"] for tool in all_tools(cleared.json()["data"]))
+
+    # 本人一键关闭/开启所有工具、审批
+    self_closed = client.post(
+        "/api/tools/mine/bulk",
+        headers=user_headers,
+        json={"scope": "available", "enabled": False},
+    )
+    assert self_closed.status_code == 200, self_closed.text
+    assert all(not tool["available"] for tool in all_tools(self_closed.json()["data"]))
+    self_opened = client.post(
+        "/api/tools/mine/bulk",
+        headers=user_headers,
+        json={"scope": "available", "enabled": True},
+    )
+    assert self_opened.status_code == 200, self_opened.text
+    assert all(tool["available"] for tool in all_tools(self_opened.json()["data"]))
+    self_appr_on = client.post(
+        "/api/tools/mine/bulk",
+        headers=user_headers,
+        json={"scope": "approval", "enabled": True},
+    )
+    assert self_appr_on.status_code == 200, self_appr_on.text
+    assert all(
+        tool["require_approval"] and tool["approval_sources"].get("self")
+        for tool in all_tools(self_appr_on.json()["data"])
+    )
+    self_appr_off = client.post(
+        "/api/tools/mine/bulk",
+        headers=user_headers,
+        json={"scope": "approval", "enabled": False},
+    )
+    assert self_appr_off.status_code == 200, self_appr_off.text
+    assert all(not tool["require_approval"] for tool in all_tools(self_appr_off.json()["data"]))
+
+    # 上级批量审批接口
+    leader_on = client.post(
+        f"/api/tools/team/{user_id}/bulk",
+        headers=admin,
+        json={"scope": "approval", "enabled": True},
+    )
+    assert leader_on.status_code == 200, leader_on.text
+    assert all(
+        tool["require_approval"] and tool["approval_sources"].get("leader")
+        for tool in all_tools(leader_on.json()["data"])
+    )
+    leader_off = client.post(
+        f"/api/tools/team/{user_id}/bulk",
+        headers=admin,
+        json={"scope": "approval", "enabled": False},
+    )
+    assert leader_off.status_code == 200, leader_off.text
+    assert all(not tool["require_approval"] for tool in all_tools(leader_off.json()["data"]))
+
+    # 非法 scope
+    assert (
+        client.post(
+            "/api/tools/mine/bulk",
+            headers=user_headers,
+            json={"scope": "bad", "enabled": True},
+        ).status_code
+        == 400
+    )
+
+    client.delete(f"/api/admin/users/{user_id}", headers=admin)

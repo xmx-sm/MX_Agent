@@ -13,6 +13,19 @@
           : '新用户只可使用下方开启「可使用」的工具/工具组；「需审批」独立生效。' }}
       </p>
 
+      <div class="bulk-bar">
+        <div class="bulk-group">
+          <span class="bulk-title">工具可使用</span>
+          <el-button size="small" @click="enableAllTools">一键开启所有</el-button>
+          <el-button size="small" @click="disableAllTools">一键关闭所有</el-button>
+        </div>
+        <div class="bulk-group">
+          <span class="bulk-title">工具审批</span>
+          <el-button size="small" @click="enableAllApprovals">一键开启所有</el-button>
+          <el-button size="small" @click="disableAllApprovals">一键关闭所有</el-button>
+        </div>
+      </div>
+
       <div class="tool-groups">
         <div v-for="group in groups" :key="group.name" class="tool-group">
           <div class="tool-group-head">
@@ -154,6 +167,28 @@ async function load() {
   }
 }
 
+function enableAllTools() {
+  mode.value = 'all'
+  selectAll()
+}
+
+function disableAllTools() {
+  mode.value = 'custom'
+  selected.value = new Set()
+}
+
+function enableAllApprovals() {
+  const next = new Set()
+  for (const group of groups.value) {
+    for (const tool of group.tools || []) next.add(key(group.name, tool.name))
+  }
+  selectedApprovals.value = next
+}
+
+function disableAllApprovals() {
+  selectedApprovals.value = new Set()
+}
+
 async function save() {
   const items = []
   if (mode.value === 'custom') {
@@ -280,4 +315,29 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
 }
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bulk-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
 </style>

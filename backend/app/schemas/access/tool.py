@@ -19,6 +19,13 @@ class ToolNarrowIn(BaseModel):
     enabled: bool = False
 
 
+class ToolBulkIn(BaseModel):
+    """批量设置工具可使用/需审批：scope=available|approval。"""
+
+    scope: str = "available"
+    enabled: bool = True
+
+
 class ToolPolicyIn(BaseModel):
     new_user_mode: str = "all"
     items: list[ToolItemIn] = Field(default_factory=list)

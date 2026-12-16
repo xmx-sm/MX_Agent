@@ -9,6 +9,7 @@ from app.schemas.access import (
     CredentialProfileIn,
     ToolItemIn,
     ToolNarrowIn,
+    ToolBulkIn,
     ToolPolicyIn,
     ToolSetIn,
 )
@@ -107,6 +108,7 @@ __all__ = [
     "ToolItemIn",
     "ToolSetIn",
     "ToolNarrowIn",
+    "ToolBulkIn",
     "ToolConfigIn",
     "CredentialProfileIn",
     "ToggleIn",

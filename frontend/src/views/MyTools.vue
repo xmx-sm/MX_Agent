@@ -16,6 +16,18 @@
     </div>
 
     <div class="panel" v-loading="loading">
+      <div class="bulk-bar">
+        <div class="bulk-group">
+          <span class="bulk-title">工具可使用</span>
+          <el-button size="small" :loading="bulkKey === 'available:on'" @click="bulk('available', true)">一键开启所有</el-button>
+          <el-button size="small" :loading="bulkKey === 'available:off'" @click="bulk('available', false)">一键关闭所有</el-button>
+        </div>
+        <div class="bulk-group">
+          <span class="bulk-title">工具审批</span>
+          <el-button size="small" :loading="bulkKey === 'approval:on'" @click="bulk('approval', true)">一键开启所有</el-button>
+          <el-button size="small" :loading="bulkKey === 'approval:off'" @click="bulk('approval', false)">一键关闭所有</el-button>
+        </div>
+      </div>
       <div v-for="group in groups" :key="group.name" class="tool-group">
         <div class="tool-group-head">
           <b>{{ group.label }}</b>
@@ -65,6 +77,7 @@ import api from '../utils/api'
 
 const loading = ref(false)
 const savingKey = ref('')
+const bulkKey = ref('')
 const requestingKey = ref('')
 const groups = ref([])
 
@@ -147,6 +160,20 @@ async function toggleApproval(group, tool, checked) {
     /* ignore */
   } finally {
     savingKey.value = ''
+  }
+}
+
+async function bulk(scope, enabled) {
+  bulkKey.value = `${scope}:${enabled ? 'on' : 'off'}`
+  try {
+    const data = await api.post('/tools/mine/bulk', { scope, enabled })
+    groups.value = data.groups || []
+    if (scope === 'available') ElMessage.success(enabled ? '已一键开启所有工具' : '已一键关闭所有工具')
+    else ElMessage.success(enabled ? '已一键开启所有审批' : '已一键关闭个人审批要求')
+  } catch {
+    /* ignore */
+  } finally {
+    bulkKey.value = ''
   }
 }
 
@@ -237,4 +264,29 @@ onMounted(load)
   color: #475569;
   white-space: nowrap;
 }
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bulk-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
 </style>

@@ -52,6 +52,18 @@
 
     <el-dialog v-model="dialogVisible" title="收窄下级 AI 工具" :width="isMobile ? '94%' : '620px'">
       <div v-if="target" class="adjust-body">
+        <div class="bulk-bar">
+          <div class="bulk-group">
+            <span class="bulk-title">工具可使用</span>
+            <el-button size="small" :loading="savingKey === 'bulk:available:on'" @click="bulkTeam('available', true)">一键开启所有</el-button>
+            <el-button size="small" :loading="savingKey === 'bulk:available:off'" @click="bulkTeam('available', false)">一键关闭所有</el-button>
+          </div>
+          <div class="bulk-group">
+            <span class="bulk-title">工具审批</span>
+            <el-button size="small" :loading="savingKey === 'bulk:approval:on'" @click="bulkTeam('approval', true)">一键开启所有</el-button>
+            <el-button size="small" :loading="savingKey === 'bulk:approval:off'" @click="bulkTeam('approval', false)">一键关闭所有</el-button>
+          </div>
+        </div>
         <p class="muted">
           正在调整：<b>{{ target.nickname }}</b>。关闭后该工具对下级立即不可用；重新打开只能恢复到超管授权范围。
         </p>
@@ -182,6 +194,32 @@ async function tighten(member) {
     /* ignore */
   } finally {
     tighteningId.value = ''
+  }
+}
+
+function applyTargetView(view) {
+  target.value = {
+    ...target.value,
+    mode: view.mode,
+    enabled_count: view.enabled_count,
+    total_count: view.total_count,
+    groups: view.groups
+  }
+  const index = members.value.findIndex((item) => item.id === target.value.id)
+  if (index >= 0) members.value[index] = target.value
+}
+
+async function bulkTeam(scope, enabled) {
+  savingKey.value = `bulk:${scope}:${enabled ? 'on' : 'off'}`
+  try {
+    const view = await api.post(`/tools/team/${target.value.id}/bulk`, { scope, enabled })
+    applyTargetView(view)
+    if (scope === 'available') ElMessage.success(enabled ? '已一键开启所有工具' : '已一键关闭所有工具')
+    else ElMessage.success(enabled ? '已一键开启所有审批' : '已一键关闭审批要求')
+  } catch {
+    /* ignore */
+  } finally {
+    savingKey.value = ''
   }
 }
 
@@ -401,4 +439,29 @@ onMounted(load)
     flex-wrap: wrap;
   }
 }
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bulk-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
 </style>

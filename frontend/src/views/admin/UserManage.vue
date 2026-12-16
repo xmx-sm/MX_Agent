@@ -156,6 +156,19 @@
             : '仅开启「可使用」的工具/工具组对用户可用；「需审批」独立生效，不影响授权范围。' }}
         </p>
 
+        <div class="bulk-bar">
+          <div class="bulk-group">
+            <span class="bulk-title">工具可使用</span>
+            <el-button size="small" :loading="bulkKey === 'available:on'" @click="bulkPermissions('available', true)">一键开启所有</el-button>
+            <el-button size="small" :loading="bulkKey === 'available:off'" @click="bulkPermissions('available', false)">一键关闭所有</el-button>
+          </div>
+          <div class="bulk-group">
+            <span class="bulk-title">工具审批</span>
+            <el-button size="small" :loading="bulkKey === 'approval:on'" @click="bulkPermissions('approval', true)">一键开启所有</el-button>
+            <el-button size="small" :loading="bulkKey === 'approval:off'" @click="bulkPermissions('approval', false)">一键关闭所有</el-button>
+          </div>
+        </div>
+
         <div class="tool-groups">
           <div v-for="group in toolDetail.groups" :key="group.name" class="tool-group">
             <div class="tool-group-head">
@@ -266,6 +279,7 @@ const selectedTools = ref(new Set())
 const permSaving = ref(false)
 const permResetting = ref(false)
 const approvalKey = ref('')
+const bulkKey = ref('')
 
 const resetVisible = ref(false)
 const resetTarget = ref(null)
@@ -468,6 +482,26 @@ async function openPermission(row) {
     else readToolSelection(data)
   } catch {
     permissionVisible.value = false
+  }
+}
+
+async function bulkPermissions(scope, enabled) {
+  bulkKey.value = `${scope}:${enabled ? 'on' : 'off'}`
+  try {
+    const data = await api.post(
+      `/admin/users/${permissionTarget.value.id}/tools/bulk`,
+      { scope, enabled }
+    )
+    toolDetail.value = data
+    toolMode.value = data.mode || toolMode.value
+    if (toolMode.value === 'all') selectAllTools()
+    else readToolSelection(data)
+    if (scope === 'available') ElMessage.success(enabled ? '已一键开启所有工具' : '已一键关闭所有工具')
+    else ElMessage.success(enabled ? '已一键开启所有审批' : '已一键关闭审批要求')
+  } catch {
+    /* ignore */
+  } finally {
+    bulkKey.value = ''
   }
 }
 
@@ -894,4 +928,29 @@ onMounted(() => {
     justify-content: center;
   }
 }
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bulk-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
 </style>
