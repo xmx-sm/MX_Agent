@@ -58,6 +58,12 @@ const routes = [
         meta: { title: '工具配置', permission: 'ai.use' }
       },
       {
+        path: 'agent-async-tasks',
+        name: 'AgentAsyncTasks',
+        component: () => import('../views/AsyncTasks.vue'),
+        meta: { title: '异步调用任务', permission: 'ai.use' }
+      },
+      {
         path: 'agent-knowledge',
         name: 'AgentKnowledge',
         component: () => import('../views/Knowledge.vue'),

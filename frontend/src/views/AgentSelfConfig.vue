@@ -227,7 +227,10 @@
             可绑定一个结构化输出快照，也可在请求中覆盖开关、字段或按快照名指定。
           </p>
         </div>
-        <el-button type="primary" @click="openCreateKey">创建 API Key</el-button>
+        <div class="api-key-actions">
+          <router-link to="/agent-async-tasks" class="async-task-link">查看异步任务</router-link>
+          <el-button type="primary" @click="openCreateKey">创建 API Key</el-button>
+        </div>
       </div>
 
       <el-alert
@@ -251,6 +254,16 @@
         <el-table-column label="绑定快照" min-width="140">
           <template #default="{ row }">{{ profileName(row.profile_id) }}</template>
         </el-table-column>
+        <el-table-column label="作用域 / 限流" min-width="170">
+          <template #default="{ row }">
+            <el-tag v-if="!row.allow_tools" size="small" type="warning" effect="plain" class="policy-tag">禁用工具</el-tag>
+            <el-tag v-if="!row.allow_structured_output" size="small" type="warning" effect="plain" class="policy-tag">禁用结构化</el-tag>
+            <el-tag v-if="row.rate_limit_per_minute" size="small" effect="plain" class="policy-tag">{{ row.rate_limit_per_minute }}/分钟</el-tag>
+            <el-tag v-if="(row.allowed_tools || []).length" size="small" effect="plain" class="policy-tag">限定工具</el-tag>
+            <el-tag v-if="(row.allowed_profile_ids || []).length" size="small" effect="plain" class="policy-tag">限定快照</el-tag>
+            <span v-if="row.allow_tools && row.allow_structured_output && !row.rate_limit_per_minute && !(row.allowed_tools || []).length && !(row.allowed_profile_ids || []).length" class="muted">无限制</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.is_active ? 'success' : 'info'" effect="plain">
@@ -260,8 +273,9 @@
         </el-table-column>
         <el-table-column prop="last_used_at" label="最近使用" width="180" />
         <el-table-column prop="created_at" label="创建时间" width="180" />
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
+            <el-button link type="primary" @click="openEditKey(row)">编辑</el-button>
             <el-button link type="primary" @click="rotateKey(row)">轮换</el-button>
             <el-button link type="danger" @click="revokeKey(row)">撤销</el-button>
           </template>
@@ -346,7 +360,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="keyDialogVisible" title="创建独立 API Key" :width="isMobile ? '92%' : '460px'">
+    <el-dialog v-model="keyDialogVisible" :title="keyForm.id ? '编辑独立 API Key' : '创建独立 API Key'" :width="isMobile ? '92%' : '500px'">
       <el-form label-position="top">
         <el-form-item label="Key 名称">
           <el-input v-model="keyForm.name" placeholder="例如：CRM 系统调用" maxlength="100" />
@@ -357,10 +371,27 @@
             <el-option v-for="item in profiles" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
+        <div class="form-grid">
+          <el-form-item label="允许调用工具">
+            <el-switch v-model="keyForm.allow_tools" />
+          </el-form-item>
+          <el-form-item label="允许结构化输出">
+            <el-switch v-model="keyForm.allow_structured_output" />
+          </el-form-item>
+        </div>
+        <el-form-item label="限定可用工具（选填，逗号分隔；留空表示不额外限制）">
+          <el-input v-model="keyForm.allowed_tools_text" placeholder="例如 async_email_tools, db 或 mail:async_email_tools" />
+        </el-form-item>
+        <el-form-item label="限定可用快照ID（选填，逗号分隔；留空表示不限制）">
+          <el-input v-model="keyForm.allowed_profile_ids_text" placeholder="例如 快照ID1, 快照ID2" />
+        </el-form-item>
+        <el-form-item label="独立限流（每分钟调用次数，0 表示不限制）">
+          <el-input-number v-model="keyForm.rate_limit_per_minute" :min="0" :max="100000" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="keyDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="keyCreating" @click="createKey">创建</el-button>
+        <el-button type="primary" :loading="keyCreating" @click="createKey">{{ keyForm.id ? '保存修改' : '创建' }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -378,7 +409,16 @@ const keyCreating = ref(false)
 const apiKeys = ref([])
 const newKey = ref('')
 const keyDialogVisible = ref(false)
-const keyForm = reactive({ name: '', profile_id: '' })
+const keyForm = reactive({
+  id: '',
+  name: '',
+  profile_id: '',
+  allow_tools: true,
+  allowed_tools_text: '',
+  allow_structured_output: true,
+  allowed_profile_ids_text: '',
+  rate_limit_per_minute: 0
+})
 const profilesLoading = ref(false)
 const profiles = ref([])
 const profileDialogVisible = ref(false)
@@ -630,22 +670,62 @@ async function loadApiKeys() {
   }
 }
 
+function splitList(text) {
+  return String(text || '')
+    .split(/[,，\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
 function openCreateKey() {
-  keyForm.name = ''
-  keyForm.profile_id = ''
+  Object.assign(keyForm, {
+    id: '',
+    name: '',
+    profile_id: '',
+    allow_tools: true,
+    allowed_tools_text: '',
+    allow_structured_output: true,
+    allowed_profile_ids_text: '',
+    rate_limit_per_minute: 0
+  })
+  keyDialogVisible.value = true
+}
+
+function openEditKey(row) {
+  Object.assign(keyForm, {
+    id: row.id,
+    name: row.name || '',
+    profile_id: row.profile_id || '',
+    allow_tools: row.allow_tools !== false,
+    allowed_tools_text: (row.allowed_tools || []).join(', '),
+    allow_structured_output: row.allow_structured_output !== false,
+    allowed_profile_ids_text: (row.allowed_profile_ids || []).join(', '),
+    rate_limit_per_minute: Number(row.rate_limit_per_minute || 0)
+  })
   keyDialogVisible.value = true
 }
 
 async function createKey() {
   keyCreating.value = true
   try {
-    const data = await api.post('/agent/api-keys', {
+    const payload = {
       name: keyForm.name.trim() || '外部调用',
-      profile_id: keyForm.profile_id || ''
-    })
-    newKey.value = data.key
+      profile_id: keyForm.profile_id || '',
+      allow_tools: Boolean(keyForm.allow_tools),
+      allowed_tools: splitList(keyForm.allowed_tools_text),
+      allow_structured_output: Boolean(keyForm.allow_structured_output),
+      allowed_profile_ids: splitList(keyForm.allowed_profile_ids_text),
+      rate_limit_per_minute: Number(keyForm.rate_limit_per_minute || 0)
+    }
+    if (keyForm.id) {
+      await api.patch(`/agent/api-keys/${keyForm.id}`, payload)
+      ElMessage.success('API Key 作用域已更新')
+    } else {
+      const data = await api.post('/agent/api-keys', payload)
+      newKey.value = data.key
+      ElMessage.success('API Key 已创建，请保存明文')
+    }
     keyDialogVisible.value = false
-    ElMessage.success('API Key 已创建，请保存明文')
     await loadApiKeys()
   } catch {
     /* ignore */
@@ -1036,4 +1116,27 @@ onMounted(() => {
 .ai-notice {
   margin-bottom: 12px;
 }
+
+.api-key-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.async-task-link {
+  font-size: 12px;
+  color: var(--app-primary);
+  text-decoration: none;
+}
+
+.async-task-link:hover {
+  text-decoration: underline;
+}
+
+.policy-tag {
+  margin-right: 4px;
+  margin-bottom: 2px;
+}
+
 </style>

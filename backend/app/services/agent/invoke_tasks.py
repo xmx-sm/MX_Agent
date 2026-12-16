@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import hmac
 import json
+import secrets
 from datetime import datetime, timezone
 
 import httpx
@@ -17,6 +21,9 @@ from app.services.agent.api_keys import async_resolve_api_key
 from app.services.agent.conversation.chat import async_run_turn
 from app.services.agent.invoke import _prepare_invoke, _result_payload, _turn_params
 
+_CALLBACK_MAX_ATTEMPTS = 3
+_CALLBACK_BACKOFF_SECONDS = (1.0, 2.0)
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -30,9 +37,9 @@ def _load_obj(raw: str | None) -> dict:
         return {}
 
 
-def _public_task(row: AgentAsyncTask) -> dict:
+def _public_task(row: AgentAsyncTask, include_secret: bool = False) -> dict:
     result = _load_obj(row.result)
-    return {
+    data = {
         "task_id": row.id,
         "status": row.status,
         "conversation_id": row.conversation_id or "",
@@ -44,10 +51,14 @@ def _public_task(row: AgentAsyncTask) -> dict:
         "callback_url": row.callback_url or "",
         "callback_status": row.callback_status or "",
         "callback_error": row.callback_error or "",
+        "callback_attempts": int(getattr(row, "callback_attempts", 0) or 0),
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "started_at": row.started_at.isoformat() if row.started_at else None,
         "finished_at": row.finished_at.isoformat() if row.finished_at else None,
     }
+    if include_secret:
+        data["callback_secret"] = row.callback_secret or ""
+    return data
 
 
 async def _validate_callback_url(
@@ -103,6 +114,7 @@ async def async_submit_async_task(params: dict) -> dict:
     callback_url = await _validate_callback_url(
         session, user, str(data.get("callback_url") or "")
     )
+    callback_secret = secrets.token_urlsafe(32) if callback_url else ""
     profile = prepared.get("profile")
     row = AgentAsyncTask(
         user_id=user.id,
@@ -111,6 +123,7 @@ async def async_submit_async_task(params: dict) -> dict:
         status="pending",
         input=prepared["text"],
         callback_url=callback_url,
+        callback_secret=callback_secret,
         idempotency_key=idem,
     )
     session.add(row)
@@ -123,39 +136,65 @@ async def async_submit_async_task(params: dict) -> dict:
         "is_platform_admin": bool(user.is_platform_admin),
         "text": prepared["text"],
         "tools_enabled": bool(prepared.get("tools_enabled", False)),
+        "toolkit_tool_filter": prepared.get("toolkit_tool_filter"),
         "model_override": prepared.get("model_override") or {},
         "enabled": bool(prepared.get("enabled")),
         "fields": prepared.get("fields") or [],
         "profile_id": (profile.get("id") if profile else "") or "",
         "conversation_id": prepared.get("conversation_id"),
         "callback_url": callback_url,
+        "callback_secret": callback_secret,
     }
-    return {"task": _public_task(row), "dispatch": dispatch}
+    return {"task": _public_task(row, include_secret=True), "dispatch": dispatch}
 
 
-async def _send_callback(url: str, payload: dict) -> None:
-    """向外部回调地址发送任务结果（POST JSON）。"""
+def _sign_callback_body(secret: str, body: bytes) -> str:
+    digest = hmac.new(
+        str(secret or "").encode("utf-8"), body, hashlib.sha256
+    ).hexdigest()
+    return f"sha256={digest}"
+
+
+async def _send_callback(url: str, payload: dict, secret: str = "") -> None:
+    """向外部回调地址发送任务结果（POST JSON + HMAC-SHA256 签名）。"""
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if secret:
+        headers["X-MX-Signature"] = _sign_callback_body(secret, body)
     async with httpx.AsyncClient(timeout=10) as client:
-        response = await client.post(url, json=payload)
+        response = await client.post(url, content=body, headers=headers)
         response.raise_for_status()
 
 
-async def _finish_task_callback(task_id: str, callback_url: str, payload: dict) -> None:
+async def _finish_task_callback(
+    task_id: str, callback_url: str, payload: dict, secret: str = ""
+) -> None:
     if not callback_url:
         return
-    status = "sent"
+    status = "failed"
     error = ""
-    try:
-        await _send_callback(callback_url, payload)
-    except Exception as exc:  # noqa: BLE001
-        status = "failed"
-        error = str(exc)[:1000]
+    attempts = 0
+    for attempt in range(1, _CALLBACK_MAX_ATTEMPTS + 1):
+        attempts = attempt
+        try:
+            await _send_callback(callback_url, payload, secret)
+            status = "sent"
+            error = ""
+            break
+        except Exception as exc:  # noqa: BLE001
+            error = str(exc)[:1000]
+            if attempt < _CALLBACK_MAX_ATTEMPTS:
+                backoff = _CALLBACK_BACKOFF_SECONDS[
+                    min(attempt - 1, len(_CALLBACK_BACKOFF_SECONDS) - 1)
+                ]
+                await asyncio.sleep(backoff)
     async with AsyncSessionLocal() as session:
         row = await session.get(AgentAsyncTask, task_id)
         if row is None:
             return
         row.callback_status = status
         row.callback_error = error
+        row.callback_attempts = attempts
         await session.commit()
 
 
@@ -168,6 +207,7 @@ async def run_async_task(params: dict) -> None:
     final_status = ""
     final_payload: dict = {}
     callback_url = str(params.get("callback_url") or "")
+    callback_secret = str(params.get("callback_secret") or "")
     try:
         async with AsyncSessionLocal() as session:
             row = await session.get(AgentAsyncTask, task_id)
@@ -223,6 +263,8 @@ async def run_async_task(params: dict) -> None:
             }
             if prepared["model_override"]:
                 turn_params["llm_override"] = prepared["model_override"]
+            if params.get("toolkit_tool_filter") is not None:
+                turn_params["toolkit_tool_filter"] = params.get("toolkit_tool_filter")
             result = await async_run_turn(turn_params)
             payload = _result_payload(
                 {
@@ -270,7 +312,7 @@ async def run_async_task(params: dict) -> None:
     finally:
         reset_context(tokens)
     if final_status and callback_url:
-        await _finish_task_callback(task_id, callback_url, final_payload)
+        await _finish_task_callback(task_id, callback_url, final_payload, callback_secret)
 
 
 async def _resolve_task(
@@ -337,10 +379,59 @@ async def async_cancel_async_task(params: dict) -> dict:
     return _public_task(row)
 
 
+async def async_list_my_async_tasks(params: dict) -> list[dict]:
+    """当前登录用户查看自己的异步任务（前端页面用）。参数：session / user / limit"""
+    session: AsyncSession = params["session"]
+    user = params["user"]
+    try:
+        limit = max(1, min(int(params.get("limit") or 20), 100))
+    except (TypeError, ValueError):
+        limit = 20
+    rows = (
+        await session.execute(
+            select(AgentAsyncTask)
+            .where(AgentAsyncTask.user_id == user.id)
+            .order_by(AgentAsyncTask.created_at.desc())
+            .limit(limit)
+        )
+    ).scalars().all()
+    return [_public_task(row) for row in rows]
+
+
+async def async_get_my_async_task(params: dict) -> dict:
+    """当前登录用户查看单个异步任务。参数：session / user / task_id"""
+    session: AsyncSession = params["session"]
+    user = params["user"]
+    row = await session.get(AgentAsyncTask, str(params.get("task_id") or ""))
+    if row is None or row.user_id != user.id:
+        raise ApiError("任务不存在", code=404)
+    return _public_task(row)
+
+
+async def async_cancel_my_async_task(params: dict) -> dict:
+    """当前登录用户取消自己的未结束任务。参数：session / user / task_id"""
+    session: AsyncSession = params["session"]
+    user = params["user"]
+    row = await session.get(AgentAsyncTask, str(params.get("task_id") or ""))
+    if row is None or row.user_id != user.id:
+        raise ApiError("任务不存在", code=404)
+    if row.status in ("succeeded", "failed", "cancelled"):
+        raise ApiError("任务已结束，不能取消", code=400)
+    row.status = "cancelled"
+    row.error = "已取消"
+    row.finished_at = _now()
+    await session.commit()
+    await session.refresh(row)
+    return _public_task(row)
+
+
 __all__ = [
     "async_submit_async_task",
     "run_async_task",
     "async_get_async_task",
     "async_list_async_tasks",
     "async_cancel_async_task",
+    "async_list_my_async_tasks",
+    "async_get_my_async_task",
+    "async_cancel_my_async_task",
 ]

@@ -113,6 +113,8 @@ class AgentAsyncTask(Base):
     callback_url: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
     callback_status: Mapped[str] = mapped_column(String(20), nullable=False, default="")
     callback_error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    callback_secret: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    callback_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False, default="", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

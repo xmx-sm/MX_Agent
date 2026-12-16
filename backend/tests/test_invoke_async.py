@@ -100,8 +100,8 @@ def test_async_invoke_task_lifecycle_callback_idempotency_and_isolation(
     async def fake_validate_callback(session, user, url):
         return str(url or "")
 
-    async def fake_send_callback(url, payload):
-        callback_calls.append((url, payload))
+    async def fake_send_callback(url, payload, secret=""):
+        callback_calls.append((url, payload, secret))
 
     monkeypatch.setattr("app.services.agent.invoke_tasks.async_run_turn", fake_run_turn)
     monkeypatch.setattr(
@@ -125,6 +125,7 @@ def test_async_invoke_task_lifecycle_callback_idempotency_and_isolation(
     task = submitted.json()["data"]
     task_id = task["task_id"]
     assert task["status"] in ("pending", "running", "succeeded")
+    assert task.get("callback_secret")
 
     done = _wait_task(client, key, task_id)
     assert done["status"] == "succeeded", done
@@ -140,8 +141,9 @@ def test_async_invoke_task_lifecycle_callback_idempotency_and_isolation(
             break
         time.sleep(0.05)
     assert callback_calls, "回调未触发"
-    callback_url, callback_payload = callback_calls[0]
+    callback_url, callback_payload, callback_secret = callback_calls[0]
     assert callback_url == "https://callback.example.com/hook"
+    assert callback_secret == task["callback_secret"]
     assert callback_payload["status"] == "succeeded"
     assert callback_payload["task_id"] == task_id
     assert callback_payload["result"]["content"] == "异步完成"
@@ -174,6 +176,20 @@ def test_async_invoke_task_lifecycle_callback_idempotency_and_isolation(
         == 400
     )
 
+    # 登录用户在前端接口也能查看自己的异步任务，其他用户不可见
+    my_tasks = client.get("/api/agent/async-tasks", headers=headers).json()["data"]
+    assert any(item["task_id"] == task_id for item in my_tasks)
+    my_task = client.get(f"/api/agent/async-tasks/{task_id}", headers=headers).json()["data"]
+    assert my_task["status"] == "succeeded"
+    assert (
+        client.get(f"/api/agent/async-tasks/{task_id}", headers=other_headers).status_code
+        == 404
+    )
+    assert (
+        client.post(f"/api/agent/async-tasks/{task_id}/cancel", headers=headers).status_code
+        == 400
+    )
+
     # 失败任务记录失败原因
     async def failing_run_turn(params):
         raise RuntimeError("模拟失败")
@@ -188,6 +204,49 @@ def test_async_invoke_task_lifecycle_callback_idempotency_and_isolation(
     failed = _wait_task(client, key, failed_submit.json()["data"]["task_id"])
     assert failed["status"] == "failed"
     assert "模拟失败" in failed["error"]
+
+    # 回调失败重试：第一次失败、第二次成功，记录尝试次数与 sent 状态
+    from app.services.agent import invoke_tasks as task_service
+
+    monkeypatch.setattr(task_service, "_CALLBACK_BACKOFF_SECONDS", (0, 0))
+    monkeypatch.setattr("app.services.agent.invoke_tasks.async_run_turn", fake_run_turn)
+    retry_calls = []
+
+    async def flaky_callback(url, payload, secret=""):
+        retry_calls.append((url, payload, secret))
+        if len(retry_calls) == 1:
+            raise RuntimeError("first callback failed")
+
+    monkeypatch.setattr("app.services.agent.invoke_tasks._send_callback", flaky_callback)
+    retry_submit = client.post(
+        "/api/agent/invoke/async",
+        headers={"X-Api-Key": key},
+        json={
+            "input": "重试回调事件",
+            "callback_url": "https://callback.example.com/retry",
+            "idempotency_key": "evt-retry",
+        },
+    )
+    assert retry_submit.status_code == 200, retry_submit.text
+    retry_id = retry_submit.json()["data"]["task_id"]
+    _wait_task(client, key, retry_id)
+    for _ in range(60):
+        detail = client.get(
+            f"/api/agent/invoke/tasks/{retry_id}", headers={"X-Api-Key": key}
+        ).json()["data"]
+        if detail.get("callback_status") == "sent":
+            break
+        time.sleep(0.05)
+    assert detail["callback_status"] == "sent"
+    assert detail["callback_attempts"] == 2
+    assert len(retry_calls) == 2
+
+    # 回调签名：同一 secret/body 生成稳定 sha256= 签名
+    body = b'{"task_id":"x","status":"succeeded"}'
+    sig1 = task_service._sign_callback_body("secret-a", body)
+    sig2 = task_service._sign_callback_body("secret-a", body)
+    sig3 = task_service._sign_callback_body("secret-b", body)
+    assert sig1.startswith("sha256=") and sig1 == sig2 and sig1 != sig3
 
     client.delete(f"/api/admin/users/{user_id}", headers=admin)
     client.delete(f"/api/admin/users/{other_id}", headers=admin)

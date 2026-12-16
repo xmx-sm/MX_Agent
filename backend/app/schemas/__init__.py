@@ -60,6 +60,7 @@ from app.schemas.agent import (
     UserFileAccessIn,
     StructuredProfileIn,
     ApiKeyCreateIn,
+    ApiKeyUpdateIn,
     AgentInvokeIn,
     AgentAsyncInvokeIn,
 )
@@ -74,6 +75,7 @@ __all__ = [
     "UserFileAccessIn",
     "StructuredProfileIn",
     "ApiKeyCreateIn",
+    "ApiKeyUpdateIn",
     "AgentInvokeIn",
     "AgentAsyncInvokeIn",
     "LoginIn",

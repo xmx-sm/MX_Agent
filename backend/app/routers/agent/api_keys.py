@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import ApiError, CurrentUser, get_bypass_db, ok, require_permission
 from app.models import User
-from app.schemas import AgentAsyncInvokeIn, AgentInvokeIn, ApiKeyCreateIn, StructuredProfileIn
+from app.schemas import (
+    AgentAsyncInvokeIn,
+    AgentInvokeIn,
+    ApiKeyCreateIn,
+    ApiKeyUpdateIn,
+    StructuredProfileIn,
+)
 from app.services.agent import api_keys as api_key_service
 from app.services.agent import invoke as invoke_service
 from app.services.agent import invoke_tasks as invoke_task_service
@@ -77,6 +83,26 @@ async def create_api_key(
     )
 
 
+@router.patch("/api-keys/{key_id}")
+async def update_api_key(
+    key_id: str,
+    body: ApiKeyUpdateIn,
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await api_key_service.async_update_api_key(
+            {
+                "session": db,
+                "user": user,
+                "key_id": key_id,
+                "data": body.model_dump(exclude_unset=True),
+            }
+        ),
+        "API Key 已更新",
+    )
+
+
 @router.post("/api-keys/{key_id}/rotate")
 async def rotate_api_key(
     key_id: str,
@@ -102,6 +128,49 @@ async def revoke_api_key(
             {"session": db, "user": user, "key_id": key_id}
         ),
         "API Key 已撤销",
+    )
+
+
+@router.get("/async-tasks")
+async def list_my_async_tasks(
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+    limit: int = 20,
+):
+    """前端查看当前用户的异步调用任务列表。"""
+    return ok(
+        await invoke_task_service.async_list_my_async_tasks(
+            {"session": db, "user": user, "limit": limit}
+        )
+    )
+
+
+@router.get("/async-tasks/{task_id}")
+async def get_my_async_task(
+    task_id: str,
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+):
+    """前端查看单个异步任务详情。"""
+    return ok(
+        await invoke_task_service.async_get_my_async_task(
+            {"session": db, "user": user, "task_id": task_id}
+        )
+    )
+
+
+@router.post("/async-tasks/{task_id}/cancel")
+async def cancel_my_async_task(
+    task_id: str,
+    user: User = Depends(require_permission("ai.use")),
+    db: AsyncSession = Depends(get_db),
+):
+    """前端取消自己的未结束异步任务。"""
+    return ok(
+        await invoke_task_service.async_cancel_my_async_task(
+            {"session": db, "user": user, "task_id": task_id}
+        ),
+        "任务已取消",
     )
 
 

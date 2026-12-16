@@ -194,6 +194,20 @@ async def init_db() -> None:
                     "profile_id VARCHAR(36) NOT NULL DEFAULT ''"
                 )
             )
+            for column, ddl in (
+                ("profile_id", "VARCHAR(36) NOT NULL DEFAULT ''"),
+                ("allow_tools", "BOOLEAN NOT NULL DEFAULT TRUE"),
+                ("allowed_tools", "TEXT NOT NULL DEFAULT '[]'"),
+                ("allow_structured_output", "BOOLEAN NOT NULL DEFAULT TRUE"),
+                ("allowed_profile_ids", "TEXT NOT NULL DEFAULT '[]'"),
+                ("rate_limit_per_minute", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS "
+                        f"{column} {ddl}"
+                    )
+                )
             await conn.execute(
                 text(
                     "ALTER TABLE tool_credential_profiles ADD COLUMN IF NOT EXISTS "
@@ -230,6 +244,16 @@ async def init_db() -> None:
                     "created_by VARCHAR(36) NOT NULL DEFAULT ''"
                 )
             )
+            for column, ddl in (
+                ("callback_secret", "VARCHAR(128) NOT NULL DEFAULT ''"),
+                ("callback_attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE agent_async_tasks ADD COLUMN IF NOT EXISTS "
+                        f"{column} {ddl}"
+                    )
+                )
             await conn.execute(
                 text(
                     "ALTER TABLE user_subagents ADD COLUMN IF NOT EXISTS "

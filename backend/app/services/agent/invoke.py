@@ -8,7 +8,10 @@ from app.core.deps import ApiError
 from app.core.tenancy import reset_context, set_context
 from app.models import AgentConversation
 from app.services.access.permissions.evaluate import async_effective_permissions
-from app.services.agent.api_keys import async_resolve_api_key
+from app.services.agent.api_keys import (
+    async_check_api_key_rate_limit,
+    async_resolve_api_key,
+)
 from app.services.agent.config.user_config import async_effective
 from app.services.agent.conversation.chat import async_run_turn
 from app.services.agent.structured_output import normalize_fields
@@ -28,6 +31,7 @@ async def _prepare_invoke(
     if resolved is None:
         raise ApiError("API Key 无效或已撤销", code=401)
     key_row, user = resolved
+    await async_check_api_key_rate_limit({"key_row": key_row})
     if user.role != "super_admin":
         perms = await async_effective_permissions({"session": session, "user": user})
         if "ai.use" not in perms:
@@ -99,9 +103,48 @@ async def _prepare_invoke(
             if data.get("fields") is not None
             else effective.get("structured_output_fields") or []
         )
+    if enabled and not bool(getattr(key_row, "allow_structured_output", True)):
+        raise ApiError("该 API Key 未开放结构化输出权限", code=403)
     fields = normalize_fields(fields_raw) if enabled else []
     if enabled and not fields:
         raise ApiError("启用结构化输出时至少需要配置一个字段")
+
+    tools_enabled = bool(data.get("tools_enabled", False))
+    if tools_enabled and not bool(getattr(key_row, "allow_tools", True)):
+        raise ApiError("该 API Key 未开放工具调用权限", code=403)
+    try:
+        import json as _json
+
+        allowed_tools = _json.loads(
+            str(getattr(key_row, "allowed_tools", "[]") or "[]")
+        )
+        allowed_tools = [
+            str(item).strip() for item in allowed_tools if str(item).strip()
+        ]
+    except (TypeError, ValueError):
+        allowed_tools = []
+    toolkit_tool_filter = allowed_tools if (tools_enabled and allowed_tools) else None
+
+    try:
+        import json as _json
+
+        allowed_profile_ids = _json.loads(
+            str(getattr(key_row, "allowed_profile_ids", "[]") or "[]")
+        )
+        allowed_profile_ids = [
+            str(item).strip() for item in allowed_profile_ids if str(item).strip()
+        ]
+    except (TypeError, ValueError):
+        allowed_profile_ids = []
+    if allowed_profile_ids:
+        selected_profile_id = (
+            str(profile.get("id") or "")
+            if profile
+            else str(effective.get("structured_output_profile_id") or "")
+        )
+        if selected_profile_id and selected_profile_id not in allowed_profile_ids:
+            raise ApiError("该 API Key 不允许使用该配置快照", code=403)
+
     return {
         "key_row": key_row,
         "user": user,
@@ -110,7 +153,8 @@ async def _prepare_invoke(
         "model_override": model_override,
         "enabled": enabled,
         "fields": fields,
-        "tools_enabled": bool(data.get("tools_enabled", False)),
+        "tools_enabled": tools_enabled,
+        "toolkit_tool_filter": toolkit_tool_filter,
         "conversation_id": data.get("conversation_id"),
     }
 
@@ -128,6 +172,8 @@ def _turn_params(prepared: dict, conversation_id: str) -> dict:
     }
     if prepared.get("model_override"):
         params["llm_override"] = prepared["model_override"]
+    if prepared.get("toolkit_tool_filter") is not None:
+        params["toolkit_tool_filter"] = prepared["toolkit_tool_filter"]
     return params
 
 

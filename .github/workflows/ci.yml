@@ -42,6 +42,12 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+      - name: Install Playwright chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Run E2E smoke
+        working-directory: frontend
+        run: npm run test:e2e
 
   docker:
     name: Docker image build

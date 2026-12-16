@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 _TMP = tempfile.TemporaryDirectory(prefix="agent_scope_smoke_")
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{Path(_TMP.name) / 'smoke.db'}"
+os.environ["DB_APP_URL"] = ""
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["SEED_DEMO_USERS"] = "false"
 

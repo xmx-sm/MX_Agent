@@ -1,8 +1,9 @@
-"""用户独立 API Key：创建/列表/撤销与外部调用鉴权。"""
+"""用户独立 API Key：创建/列表/更新/撤销与外部调用鉴权、作用域与限流。"""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import secrets
 from datetime import datetime, timezone
 
@@ -13,10 +14,32 @@ from app.core.deps import ApiError
 from app.models import User, UserApiKey
 from app.services.account.user.common import clean_optional
 from app.services.agent.structured_profiles import async_resolve_structured_profile
+from app.utils.rate_limiter import rate_limiter
 
 
 def _hash_key(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _load_list(raw: str | None) -> list[str]:
+    try:
+        data = json.loads(raw or "[]")
+        return [str(item) for item in data if str(item).strip()] if isinstance(data, list) else []
+    except (TypeError, ValueError):
+        return []
+
+
+def _clean_list(raw) -> list[str]:
+    if not isinstance(raw, list):
+        raise ApiError("列表参数必须是字符串数组")
+    result: list[str] = []
+    for item in raw:
+        text = str(item or "").strip()
+        if text and text not in result:
+            result.append(text[:120])
+        if len(result) >= 200:
+            break
+    return result
 
 
 def _public_key(row: UserApiKey) -> dict:
@@ -25,10 +48,42 @@ def _public_key(row: UserApiKey) -> dict:
         "name": row.name,
         "key_prefix": row.key_prefix,
         "profile_id": row.profile_id or "",
+        "allow_tools": bool(getattr(row, "allow_tools", True)),
+        "allowed_tools": _load_list(getattr(row, "allowed_tools", "[]")),
+        "allow_structured_output": bool(
+            getattr(row, "allow_structured_output", True)
+        ),
+        "allowed_profile_ids": _load_list(
+            getattr(row, "allowed_profile_ids", "[]")
+        ),
+        "rate_limit_per_minute": int(getattr(row, "rate_limit_per_minute", 0) or 0),
         "is_active": row.is_active,
         "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
     }
+
+
+def _validate_rate_limit(value) -> int:
+    try:
+        limit = int(value or 0)
+    except (TypeError, ValueError):
+        raise ApiError("rate_limit_per_minute 必须是整数")
+    if limit < 0 or limit > 100000:
+        raise ApiError("rate_limit_per_minute 范围 0-100000（0 表示不限制）")
+    return limit
+
+
+async def _validate_profile_id(
+    session: AsyncSession, user: User, profile_id: str
+) -> str:
+    if not profile_id:
+        return ""
+    profile = await async_resolve_structured_profile(
+        {"session": session, "user_id": user.id, "profile_id": profile_id}
+    )
+    if profile is None:
+        raise ApiError("结构化配置快照不存在")
+    return profile_id
 
 
 async def async_list_api_keys(params: dict) -> list[dict]:
@@ -53,13 +108,9 @@ async def async_create_api_key(params: dict) -> dict:
     name = clean_optional({"value": data.get("name")}) or "外部调用"
     if len(name) > 100:
         raise ApiError("Key 名称不能超过 100 个字符")
-    profile_id = str(data.get("profile_id") or "").strip()
-    if profile_id:
-        profile = await async_resolve_structured_profile(
-            {"session": session, "user_id": user.id, "profile_id": profile_id}
-        )
-        if profile is None:
-            raise ApiError("结构化配置快照不存在")
+    profile_id = await _validate_profile_id(
+        session, user, str(data.get("profile_id") or "").strip()
+    )
     raw = "mxk_" + secrets.token_urlsafe(32)
     row = UserApiKey(
         user_id=user.id,
@@ -67,6 +118,13 @@ async def async_create_api_key(params: dict) -> dict:
         key_prefix=raw[:12],
         key_hash=_hash_key(raw),
         profile_id=profile_id,
+        allow_tools=bool(data.get("allow_tools", True)),
+        allowed_tools=json.dumps(_clean_list(data.get("allowed_tools") or []), ensure_ascii=False),
+        allow_structured_output=bool(data.get("allow_structured_output", True)),
+        allowed_profile_ids=json.dumps(
+            _clean_list(data.get("allowed_profile_ids") or []), ensure_ascii=False
+        ),
+        rate_limit_per_minute=_validate_rate_limit(data.get("rate_limit_per_minute")),
         is_active=True,
     )
     session.add(row)
@@ -75,6 +133,45 @@ async def async_create_api_key(params: dict) -> dict:
     result = _public_key(row)
     result["key"] = raw
     return result
+
+
+async def async_update_api_key(params: dict) -> dict:
+    """更新 API Key 名称/绑定快照/作用域/限流策略（不改变明文）。"""
+    session: AsyncSession = params["session"]
+    user: User = params["user"]
+    key_id = str(params.get("key_id") or "")
+    data: dict = params.get("data") or {}
+    row = await session.get(UserApiKey, key_id)
+    if row is None or row.user_id != user.id:
+        raise ApiError("API Key 不存在", code=404)
+    if data.get("name") is not None:
+        name = clean_optional({"value": data.get("name")}) or "外部调用"
+        if len(name) > 100:
+            raise ApiError("Key 名称不能超过 100 个字符")
+        row.name = name
+    if data.get("profile_id") is not None:
+        row.profile_id = await _validate_profile_id(
+            session, user, str(data.get("profile_id") or "").strip()
+        )
+    if data.get("allow_tools") is not None:
+        row.allow_tools = bool(data.get("allow_tools"))
+    if data.get("allowed_tools") is not None:
+        row.allowed_tools = json.dumps(
+            _clean_list(data.get("allowed_tools")), ensure_ascii=False
+        )
+    if data.get("allow_structured_output") is not None:
+        row.allow_structured_output = bool(data.get("allow_structured_output"))
+    if data.get("allowed_profile_ids") is not None:
+        row.allowed_profile_ids = json.dumps(
+            _clean_list(data.get("allowed_profile_ids")), ensure_ascii=False
+        )
+    if data.get("rate_limit_per_minute") is not None:
+        row.rate_limit_per_minute = _validate_rate_limit(
+            data.get("rate_limit_per_minute")
+        )
+    await session.commit()
+    await session.refresh(row)
+    return _public_key(row)
 
 
 async def async_revoke_api_key(params: dict) -> dict:
@@ -132,10 +229,28 @@ async def async_resolve_api_key(params: dict) -> tuple[UserApiKey, User] | None:
     return row, user
 
 
+async def async_check_api_key_rate_limit(params: dict) -> None:
+    """按 Key 独立限流（rate_limit_per_minute=0 表示不限制）。
+
+    参数：key_row
+    """
+    key_row: UserApiKey = params["key_row"]
+    limit = int(getattr(key_row, "rate_limit_per_minute", 0) or 0)
+    if limit <= 0:
+        return
+    result = await rate_limiter.check(f"rl:apikey:{key_row.id}", limit, 60)
+    if not result["allowed"]:
+        raise ApiError(
+            "API Key 调用过于频繁，请稍后重试", code=429, status_code=429
+        )
+
+
 __all__ = [
     "async_list_api_keys",
     "async_create_api_key",
+    "async_update_api_key",
     "async_revoke_api_key",
     "async_rotate_api_key",
     "async_resolve_api_key",
+    "async_check_api_key_rate_limit",
 ]

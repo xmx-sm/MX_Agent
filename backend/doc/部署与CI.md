@@ -66,3 +66,33 @@ docker run -d --name agent-scope \
 | `backend` | Python 3.12；安装 `backend/requirements-dev.txt`；运行 `scripts/check_service_contract.py`；运行 `pytest -q`（含全接口守护测试与 scope 工具契约测试） |
 | `frontend` | Node 20；`npm install`；`npm run build` |
 | `docker` | 依赖 backend/frontend 通过；`docker/build-push-action` 构建镜像（不推送），验证 Dockerfile 可用 |
+
+## 五、Alembic 数据库迁移（v0.33.30）
+
+已加入 Alembic 依赖与配置：
+
+```bash
+cd backend
+# 新库/存量库升级到最新（baseline 使用 Metadata create_all，幂等）
+../.venv/bin/python -m alembic upgrade head
+# 查看当前版本
+../.venv/bin/python -m alembic current
+# 后续模型变更生成迁移
+../.venv/bin/python -m alembic revision --autogenerate -m "describe change"
+```
+
+- 数据库 URL 由 `migrations/env.py` 从应用配置 `settings.database_url`（或环境变量 `DATABASE_URL`）读取。
+- 启动时 `create_all` + 幂等补列仍保留作为兜底；生产复杂变更请走 Alembic 并先备份。
+
+## 六、前端 E2E（Playwright）
+
+```bash
+cd frontend
+npm install
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+- `playwright.config.js` 使用 `vite preview` 启动构建产物，`tests/e2e/smoke.spec.js` 用接口 mock 覆盖登录页、Agent 设置 API Key 作用域入口、异步任务页。
+- CI `frontend` job 已包含 Playwright 浏览器安装与 E2E smoke 运行。

@@ -72,6 +72,21 @@ class StructuredProfileIn(BaseModel):
 class ApiKeyCreateIn(BaseModel):
     name: str = ""
     profile_id: str = ""
+    allow_tools: bool = True
+    allowed_tools: list[str] = Field(default_factory=list)
+    allow_structured_output: bool = True
+    allowed_profile_ids: list[str] = Field(default_factory=list)
+    rate_limit_per_minute: int = 0
+
+
+class ApiKeyUpdateIn(BaseModel):
+    name: str | None = None
+    profile_id: str | None = None
+    allow_tools: bool | None = None
+    allowed_tools: list[str] | None = None
+    allow_structured_output: bool | None = None
+    allowed_profile_ids: list[str] | None = None
+    rate_limit_per_minute: int | None = None
 
 
 class AgentInvokeIn(BaseModel):
