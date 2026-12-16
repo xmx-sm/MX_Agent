@@ -101,28 +101,6 @@
         <el-collapse-item title="系统提示词" name="prompt">
           <el-input v-model="form.system_prompt" type="textarea" :rows="6" placeholder="留空使用系统默认提示词" />
         </el-collapse-item>
-
-        <el-collapse-item title="结构化输出" name="structured">
-          <el-form-item label="启用结构化输出">
-            <el-switch v-model="form.structured_output_enabled" />
-          </el-form-item>
-          <p class="muted structured-tip">
-            开启后模型将只按你配置的字段输出 JSON；不开启则保持普通文本回复。字段由使用者自行配置。
-          </p>
-          <div v-if="form.structured_output_enabled" class="field-editor">
-            <div v-for="(field, index) in form.structured_output_fields" :key="index" class="field-row">
-              <el-input v-model="field.name" placeholder="字段名（字母/下划线开头）" style="width: 180px" />
-              <el-select v-model="field.type" style="width: 120px">
-                <el-option v-for="t in FIELD_TYPES" :key="t" :label="t" :value="t" />
-              </el-select>
-              <el-input v-model="field.description" placeholder="字段说明" style="flex: 1" />
-              <span class="muted">必填</span>
-              <el-switch v-model="field.required" />
-              <el-button type="danger" link @click="removeField(index)">删除</el-button>
-            </div>
-            <el-button size="small" @click="addField">+ 添加字段</el-button>
-          </div>
-        </el-collapse-item>
       </el-collapse>
 
       <el-alert
@@ -143,13 +121,98 @@
       </div>
     </div>
 
+    <div class="panel structured-panel" v-loading="profilesLoading">
+      <div class="panel-head">
+        <div>
+          <h3 class="section-title">结构化输出快照</h3>
+          <p class="muted">
+            可保存多份「字段 + 模型」快照，不同模型做不同的事情；Web 对话使用当前启用的快照，
+            外部 API Key 也可绑定快照或调用时按快照名指定。不选快照时使用下方临时字段与当前模型。
+          </p>
+        </div>
+        <el-button type="primary" plain @click="openCreateProfile">+ 新建快照</el-button>
+      </div>
+
+      <el-form-item label="启用结构化输出">
+        <el-switch v-model="form.structured_output_enabled" />
+      </el-form-item>
+
+      <el-form-item label="当前使用的快照">
+        <el-select v-model="form.structured_output_profile_id" clearable placeholder="不使用快照（自定义临时字段）" style="width: 100%">
+          <el-option label="不使用快照（自定义临时字段）" value="" />
+          <el-option
+            v-for="item in profiles"
+            :key="item.id"
+            :label="`${item.name}（${item.model || '继承当前模型'}）`"
+            :value="item.id"
+          />
+        </el-select>
+      </el-form-item>
+
+      <div v-if="currentProfile" class="profile-summary">
+        <div class="profile-summary-head">
+          <div>
+            <b>{{ currentProfile.name }}</b>
+            <span class="muted" v-if="currentProfile.description"> · {{ currentProfile.description }}</span>
+            <div class="muted profile-model-line">
+              模型：{{ currentProfile.model || '继承主配置当前模型' }}
+              <template v-if="currentProfile.model"> · {{ currentProfile.base_url }}</template>
+            </div>
+          </div>
+          <div>
+            <el-button size="small" @click="openEditProfile(currentProfile)">编辑快照</el-button>
+            <el-button size="small" type="danger" plain @click="deleteProfile(currentProfile)">删除</el-button>
+          </div>
+        </div>
+        <div class="profile-fields-view">
+          <el-tag v-for="field in currentProfile.fields" :key="field.name" size="small" effect="plain">
+            {{ field.name }}: {{ field.type }}{{ field.required ? ' *' : '' }}
+            <span v-if="field.description"> - {{ field.description }}</span>
+          </el-tag>
+          <span v-if="!currentProfile.fields.length" class="muted">该快照尚未配置输出字段，请编辑补充</span>
+        </div>
+      </div>
+
+      <div v-else-if="form.structured_output_enabled" class="field-editor">
+        <p class="muted structured-tip">未选择快照：配置临时字段（使用当前主配置模型）</p>
+        <div v-for="(field, index) in form.structured_output_fields" :key="index" class="field-row">
+          <el-input v-model="field.name" placeholder="字段名（字母/下划线开头）" style="width: 180px" />
+          <el-select v-model="field.type" style="width: 120px">
+            <el-option v-for="t in FIELD_TYPES" :key="t" :label="t" :value="t" />
+          </el-select>
+          <el-input v-model="field.description" placeholder="字段说明" style="flex: 1" />
+          <span class="muted">必填</span>
+          <el-switch v-model="field.required" />
+          <el-button type="danger" link @click="removeField(index)">删除</el-button>
+        </div>
+        <el-button size="small" @click="addField">+ 添加字段</el-button>
+      </div>
+
+      <el-table v-if="profiles.length" :data="profiles" size="small" stripe class="profile-table">
+        <el-table-column prop="name" label="快照名称" min-width="130" />
+        <el-table-column prop="model" label="模型" min-width="130">
+          <template #default="{ row }">{{ row.model || '继承当前模型' }}</template>
+        </el-table-column>
+        <el-table-column label="字段数" width="80">
+          <template #default="{ row }">{{ row.fields?.length || 0 }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="210" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="selectProfile(row)">设为当前</el-button>
+            <el-button link type="primary" @click="openEditProfile(row)">编辑</el-button>
+            <el-button link type="danger" @click="deleteProfile(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
     <div class="panel api-key-panel" v-loading="keysLoading">
       <div class="api-key-head">
         <div>
           <h3 class="section-title">独立 API Key</h3>
           <p class="muted">
             供外部系统调用 <code>POST /api/agent/invoke</code>（Header: <code>X-Api-Key</code>）；
-            默认跟随你的模型与结构化输出配置，也可在请求中覆盖结构化输出开关与字段。
+            可绑定一个结构化输出快照，也可在请求中覆盖开关、字段或按快照名指定。
           </p>
         </div>
         <el-button type="primary" @click="openCreateKey">创建 API Key</el-button>
@@ -171,8 +234,11 @@
       </el-alert>
 
       <el-table :data="apiKeys" size="small" stripe>
-        <el-table-column prop="name" label="名称" min-width="140" />
-        <el-table-column prop="key_prefix" label="Key 前缀" width="150" />
+        <el-table-column prop="name" label="名称" min-width="130" />
+        <el-table-column prop="key_prefix" label="Key 前缀" width="140" />
+        <el-table-column label="绑定快照" min-width="140">
+          <template #default="{ row }">{{ profileName(row.profile_id) }}</template>
+        </el-table-column>
         <el-table-column label="状态" width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.is_active ? 'success' : 'info'" effect="plain">
@@ -180,9 +246,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="last_used_at" label="最近使用" width="190" />
-        <el-table-column prop="created_at" label="创建时间" width="190" />
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column prop="last_used_at" label="最近使用" width="180" />
+        <el-table-column prop="created_at" label="创建时间" width="180" />
+        <el-table-column label="操作" width="140" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="rotateKey(row)">轮换</el-button>
             <el-button link type="danger" @click="revokeKey(row)">撤销</el-button>
@@ -192,10 +258,92 @@
       <el-empty v-if="!apiKeys.length && !keysLoading" description="暂无独立 API Key" :image-size="60" />
     </div>
 
-    <el-dialog v-model="keyDialogVisible" title="创建独立 API Key" :width="isMobile ? '92%' : '420px'">
+    <el-dialog v-model="profileDialogVisible" :title="editingProfileId ? '编辑结构化快照' : '新建结构化快照'" :width="isMobile ? '94%' : '720px'">
+      <el-form label-position="top">
+        <div class="form-grid">
+          <el-form-item label="快照名称">
+            <el-input v-model="profileForm.name" placeholder="例如：合同信息抽取" maxlength="100" />
+          </el-form-item>
+          <el-form-item label="说明">
+            <el-input v-model="profileForm.description" placeholder="用途说明（可选）" maxlength="500" />
+          </el-form-item>
+        </div>
+        <p class="muted structured-tip">
+          模型配置留空表示继承主配置当前模型；填写「模型」与「API 地址」后，本快照将使用独立模型参数。
+        </p>
+        <div class="form-grid">
+          <el-form-item label="模型厂商">
+            <el-select v-model="profileForm.provider" filterable allow-create default-first-option style="width: 100%">
+              <el-option v-for="item in providers" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="API 地址">
+            <el-input v-model="profileForm.base_url" placeholder="https://.../v1" />
+          </el-form-item>
+          <el-form-item label="API Key">
+            <el-input v-model="profileForm.api_key" type="password" show-password placeholder="留空表示无 Key；原样提交掩码表示不修改" />
+          </el-form-item>
+          <el-form-item label="模型">
+            <el-input v-model="profileForm.model" placeholder="例如：gpt-4o-mini" />
+          </el-form-item>
+          <el-form-item label="温度">
+            <el-input-number v-model="profileForm.temperature" :min="0" :max="2" :step="0.1" :precision="2" />
+          </el-form-item>
+          <el-form-item label="最大输出 tokens">
+            <el-input-number v-model="profileForm.max_tokens" :min="64" :step="256" />
+          </el-form-item>
+          <el-form-item label="上下文窗口">
+            <el-input-number v-model="profileForm.context_window" :min="1024" :step="1024" />
+          </el-form-item>
+          <el-form-item label="思考模式">
+            <el-switch v-model="profileForm.think" />
+          </el-form-item>
+          <el-form-item label="思考预算 tokens">
+            <el-input-number v-model="profileForm.thinking_budget" :min="0" :step="256" />
+          </el-form-item>
+          <el-form-item label="思考强度">
+            <el-select v-model="profileForm.reasoning_effort" style="width: 100%">
+              <el-option label="低" value="low" />
+              <el-option label="中" value="medium" />
+              <el-option label="高" value="high" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <el-form-item label="快照系统提示词（可选）">
+          <el-input v-model="profileForm.system_prompt" type="textarea" :rows="3" placeholder="仅本快照生效；留空继承主配置" />
+        </el-form-item>
+        <el-form-item label="输出字段">
+          <div class="field-editor" style="width: 100%">
+            <div v-for="(field, index) in profileForm.fields" :key="index" class="field-row">
+              <el-input v-model="field.name" placeholder="字段名（字母/下划线开头）" style="width: 170px" />
+              <el-select v-model="field.type" style="width: 115px">
+                <el-option v-for="t in FIELD_TYPES" :key="t" :label="t" :value="t" />
+              </el-select>
+              <el-input v-model="field.description" placeholder="字段说明" style="flex: 1; min-width: 140px" />
+              <span class="muted">必填</span>
+              <el-switch v-model="field.required" />
+              <el-button type="danger" link @click="removeProfileField(index)">删除</el-button>
+            </div>
+            <el-button size="small" @click="addProfileField">+ 添加字段</el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="profileDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存快照</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="keyDialogVisible" title="创建独立 API Key" :width="isMobile ? '92%' : '460px'">
       <el-form label-position="top">
         <el-form-item label="Key 名称">
           <el-input v-model="keyForm.name" placeholder="例如：CRM 系统调用" maxlength="100" />
+        </el-form-item>
+        <el-form-item label="绑定结构化输出快照（可选）">
+          <el-select v-model="keyForm.profile_id" clearable placeholder="不绑定（跟随用户个人配置）" style="width: 100%">
+            <el-option label="不绑定（跟随用户个人配置）" value="" />
+            <el-option v-for="item in profiles" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -207,7 +355,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElAlert, ElMessage, ElMessageBox } from 'element-plus'
 import api from '../utils/api'
 
@@ -218,7 +366,28 @@ const keyCreating = ref(false)
 const apiKeys = ref([])
 const newKey = ref('')
 const keyDialogVisible = ref(false)
-const keyForm = reactive({ name: '' })
+const keyForm = reactive({ name: '', profile_id: '' })
+const profilesLoading = ref(false)
+const profiles = ref([])
+const profileDialogVisible = ref(false)
+const profileSaving = ref(false)
+const editingProfileId = ref('')
+const profileForm = reactive({
+  name: '',
+  description: '',
+  provider: 'openai-compatible',
+  base_url: '',
+  api_key: '',
+  model: '',
+  temperature: 0.7,
+  max_tokens: 4096,
+  context_window: 131072,
+  think: false,
+  thinking_budget: 0,
+  reasoning_effort: 'medium',
+  system_prompt: '',
+  fields: []
+})
 const loading = ref(false)
 const saving = ref(false)
 const resetting = ref(false)
@@ -245,8 +414,13 @@ const form = reactive({
   memory_enabled: false,
   structured_output_enabled: false,
   structured_output_fields: [],
+  structured_output_profile_id: '',
   system_prompt: ''
 })
+
+const currentProfile = computed(() =>
+  profiles.value.find((item) => item.id === form.structured_output_profile_id) || null
+)
 
 function addField() {
   form.structured_output_fields.push({ name: '', type: 'string', description: '', required: false })
@@ -256,27 +430,178 @@ function removeField(index) {
   form.structured_output_fields.splice(index, 1)
 }
 
-function validateStructuredFields() {
-  if (!form.structured_output_enabled) return true
-  const fields = form.structured_output_fields || []
-  if (!fields.length) {
-    ElMessage.warning('启用结构化输出时至少需要配置一个字段')
-    return false
-  }
+function addProfileField() {
+  profileForm.fields.push({ name: '', type: 'string', description: '', required: false })
+}
+
+function removeProfileField(index) {
+  profileForm.fields.splice(index, 1)
+}
+
+function validateFields(fields, label) {
   const names = new Set()
-  for (const field of fields) {
+  for (const field of fields || []) {
     const name = String(field.name || '').trim()
     if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(name)) {
-      ElMessage.warning('字段名需以字母或下划线开头，仅含字母数字下划线，且不能为空')
+      ElMessage.warning(`${label}：字段名需以字母或下划线开头，仅含字母数字下划线，且不能为空`)
       return false
     }
     if (names.has(name)) {
-      ElMessage.warning(`字段名重复：${name}`)
+      ElMessage.warning(`${label}：字段名重复 ${name}`)
       return false
     }
     names.add(name)
   }
   return true
+}
+
+function validateStructuredFields() {
+  if (!form.structured_output_enabled) return true
+  if (form.structured_output_profile_id) {
+    if (!currentProfile.value) {
+      ElMessage.warning('所选结构化配置快照不存在，请重新选择')
+      return false
+    }
+    if (!currentProfile.value.fields?.length) {
+      ElMessage.warning('所选结构化配置快照尚未配置输出字段，请先编辑快照')
+      return false
+    }
+    return true
+  }
+  const fields = form.structured_output_fields || []
+  if (!fields.length) {
+    ElMessage.warning('启用结构化输出时至少需要配置一个字段，或选择一个快照')
+    return false
+  }
+  return validateFields(fields, '结构化输出')
+}
+
+function profileName(profileId) {
+  if (!profileId) return '跟随个人配置'
+  const found = profiles.value.find((item) => item.id === profileId)
+  return found ? found.name : '快照已删除'
+}
+
+async function loadProfiles() {
+  profilesLoading.value = true
+  try {
+    profiles.value = await api.get('/agent/structured-profiles')
+  } catch {
+    /* ignore */
+  } finally {
+    profilesLoading.value = false
+  }
+}
+
+function openCreateProfile() {
+  editingProfileId.value = ''
+  Object.assign(profileForm, {
+    name: '',
+    description: '',
+    provider: form.provider || 'openai-compatible',
+    base_url: '',
+    api_key: '',
+    model: '',
+    temperature: 0.7,
+    max_tokens: 4096,
+    context_window: 131072,
+    think: false,
+    thinking_budget: 0,
+    reasoning_effort: 'medium',
+    system_prompt: '',
+    fields: []
+  })
+  profileDialogVisible.value = true
+}
+
+function openEditProfile(row) {
+  editingProfileId.value = row.id
+  Object.assign(profileForm, {
+    name: row.name || '',
+    description: row.description || '',
+    provider: row.provider || 'openai-compatible',
+    base_url: row.base_url || '',
+    api_key: row.api_key || '',
+    model: row.model || '',
+    temperature: row.temperature ?? 0.7,
+    max_tokens: row.max_tokens ?? 4096,
+    context_window: row.context_window ?? 131072,
+    think: Boolean(row.think),
+    thinking_budget: row.thinking_budget ?? 0,
+    reasoning_effort: row.reasoning_effort || 'medium',
+    system_prompt: row.system_prompt || '',
+    fields: (row.fields || []).map((item) => ({ ...item }))
+  })
+  profileDialogVisible.value = true
+}
+
+function selectProfile(row) {
+  form.structured_output_profile_id = row.id
+  form.structured_output_enabled = true
+}
+
+async function saveProfile() {
+  if (!String(profileForm.name || '').trim()) {
+    ElMessage.warning('请填写快照名称')
+    return
+  }
+  if (!validateFields(profileForm.fields, '快照字段')) return
+  profileSaving.value = true
+  try {
+    const payload = {
+      id: editingProfileId.value,
+      name: String(profileForm.name || '').trim(),
+      description: profileForm.description || '',
+      provider: profileForm.provider || 'openai-compatible',
+      base_url: profileForm.base_url || '',
+      api_key: profileForm.api_key || '',
+      model: profileForm.model || '',
+      temperature: profileForm.temperature,
+      max_tokens: profileForm.max_tokens,
+      context_window: profileForm.context_window,
+      think: profileForm.think,
+      thinking_budget: profileForm.thinking_budget,
+      reasoning_effort: profileForm.reasoning_effort,
+      system_prompt: profileForm.system_prompt || '',
+      fields: (profileForm.fields || []).map((item) => ({
+        name: String(item.name || '').trim(),
+        type: item.type || 'string',
+        description: item.description || '',
+        required: Boolean(item.required)
+      }))
+    }
+    const saved = await api.post('/agent/structured-profiles', payload)
+    ElMessage.success(editingProfileId.value ? '快照已更新' : '快照已创建')
+    profileDialogVisible.value = false
+    await loadProfiles()
+    if (saved?.id) {
+      form.structured_output_profile_id = saved.id
+      form.structured_output_enabled = true
+    }
+  } catch {
+    /* ignore */
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+async function deleteProfile(row) {
+  try {
+    await ElMessageBox.confirm(`确定删除结构化快照「${row.name}」？`, '删除快照', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await api.delete(`/agent/structured-profiles/${row.id}`)
+    if (form.structured_output_profile_id === row.id) {
+      form.structured_output_profile_id = ''
+      form.structured_output_enabled = false
+    }
+    ElMessage.success('快照已删除')
+    await loadProfiles()
+  } catch {
+    /* ignore */
+  }
 }
 
 async function loadApiKeys() {
@@ -292,13 +617,17 @@ async function loadApiKeys() {
 
 function openCreateKey() {
   keyForm.name = ''
+  keyForm.profile_id = ''
   keyDialogVisible.value = true
 }
 
 async function createKey() {
   keyCreating.value = true
   try {
-    const data = await api.post('/agent/api-keys', { name: keyForm.name.trim() || '外部调用' })
+    const data = await api.post('/agent/api-keys', {
+      name: keyForm.name.trim() || '外部调用',
+      profile_id: keyForm.profile_id || ''
+    })
     newKey.value = data.key
     keyDialogVisible.value = false
     ElMessage.success('API Key 已创建，请保存明文')
@@ -387,6 +716,8 @@ async function load() {
         config.user.structured_output_enabled ?? config.effective?.structured_output_enabled ?? false,
       structured_output_fields:
         config.user.structured_output_fields || config.effective?.structured_output_fields || [],
+      structured_output_profile_id:
+        config.user.structured_output_profile_id || config.effective?.structured_output_profile_id || '',
       system_prompt: config.user.system_prompt || ''
     })
     providers.value = providerList || []
@@ -478,6 +809,7 @@ async function reset() {
 
 onMounted(() => {
   load()
+  loadProfiles()
   loadApiKeys()
 })
 </script>
@@ -501,10 +833,19 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
+.structured-panel,
 .api-key-panel {
   margin-top: 16px;
 }
 
+.structured-panel {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.panel-head,
 .api-key-head {
   display: flex;
   align-items: flex-start;
@@ -518,9 +859,41 @@ onMounted(() => {
   font-size: 15px;
 }
 
+.panel-head p,
 .api-key-head p {
   margin: 0;
   font-size: 12px;
+}
+
+.profile-summary {
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #fafbfc;
+}
+
+.profile-summary-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.profile-model-line {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.profile-fields-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.profile-table {
+  margin-top: 12px;
 }
 
 .new-key-alert {
@@ -541,9 +914,7 @@ onMounted(() => {
   background: #fff;
   word-break: break-all;
 }
-</style>
 
-<style scoped>
 .mode-switch {
   margin-bottom: 16px;
 }

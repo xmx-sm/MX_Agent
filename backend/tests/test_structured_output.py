@@ -247,3 +247,217 @@ def test_independent_api_keys(client):
 
     client.delete(f"/api/admin/users/{user_id}", headers=admin)
     client.delete(f"/api/admin/users/{other_id}", headers=admin)
+
+
+def test_structured_output_profiles_and_key_binding(client):
+    admin = _admin_headers(client)
+    user_id, headers = _create_user(client, admin)
+    other_id, other_headers = _create_user(client, admin)
+
+    p1 = client.post(
+        "/api/agent/structured-profiles",
+        headers=headers,
+        json={
+            "name": "合同抽取",
+            "description": "使用独立模型抽取合同字段",
+            "provider": "openai-compatible",
+            "base_url": "https://api.example.com/v1",
+            "api_key": "sk-snapshot-secret",
+            "model": "gpt-4o-mini",
+            "temperature": 0.2,
+            "fields": [
+                {"name": "party", "type": "string", "description": "签约方", "required": True},
+                {"name": "amount", "type": "number"},
+            ],
+        },
+    )
+    assert p1.status_code == 200, p1.text
+    p1_data = p1.json()["data"]
+    assert p1_data["name"] == "合同抽取"
+    assert p1_data["model"] == "gpt-4o-mini"
+    assert p1_data["api_key"] != "sk-snapshot-secret"
+
+    p2 = client.post(
+        "/api/agent/structured-profiles",
+        headers=headers,
+        json={
+            "name": "摘要抽取（继承当前模型）",
+            "fields": [{"name": "summary", "type": "string", "required": True}],
+        },
+    )
+    assert p2.status_code == 200, p2.text
+    p2_data = p2.json()["data"]
+    assert p2_data["model"] == ""
+
+    # 同名快照拒绝
+    dup = client.post(
+        "/api/agent/structured-profiles",
+        headers=headers,
+        json={"name": "合同抽取", "fields": [{"name": "x", "type": "string"}]},
+    )
+    assert dup.status_code == 400
+
+    listed = client.get("/api/agent/structured-profiles", headers=headers).json()["data"]
+    assert [item["name"] for item in listed] == ["合同抽取", "摘要抽取（继承当前模型）"]
+
+    # 启用结构化输出并选择快照：生效配置使用快照模型与字段
+    saved = client.put(
+        "/api/agent/config",
+        headers=headers,
+        json={
+            "use_system_default": True,
+            "structured_output_enabled": True,
+            "structured_output_fields": [],
+            "structured_output_profile_id": p1_data["id"],
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    data = saved.json()["data"]
+    assert data["user"]["structured_output_profile_id"] == p1_data["id"]
+    effective = data["effective"]
+    assert effective["model"] == "gpt-4o-mini"
+    assert effective["base_url"] == "https://api.example.com/v1"
+    assert effective["temperature"] == 0.2
+    assert effective["structured_output_enabled"] is True
+    assert [f["name"] for f in effective["structured_output_fields"]] == ["party", "amount"]
+    assert effective["structured_output_profile_id"] == p1_data["id"]
+
+    # 其他用户不能使用/编辑/删除该快照
+    assert (
+        client.put(
+            "/api/agent/config",
+            headers=other_headers,
+            json={
+                "use_system_default": True,
+                "structured_output_enabled": True,
+                "structured_output_profile_id": p1_data["id"],
+            },
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/api/agent/structured-profiles",
+            headers=other_headers,
+            json={
+                "id": p1_data["id"],
+                "name": "篡改",
+                "fields": [{"name": "x", "type": "string"}],
+            },
+        ).status_code
+        == 404
+    )
+    assert (
+        client.delete(
+            f"/api/agent/structured-profiles/{p1_data['id']}", headers=other_headers
+        ).status_code
+        == 404
+    )
+
+    # 编辑快照后生效配置同步更新（api_key 掩码保持不变）
+    p1_masked = p1_data["api_key"]
+    updated = client.post(
+        "/api/agent/structured-profiles",
+        headers=headers,
+        json={
+            "id": p1_data["id"],
+            "name": "合同抽取",
+            "provider": "openai-compatible",
+            "base_url": "https://api.example.com/v1",
+            "api_key": p1_masked,
+            "model": "gpt-4o-mini",
+            "temperature": 0.3,
+            "fields": [{"name": "party", "type": "string", "required": True}],
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["data"]["fields"][0]["name"] == "party"
+    after = client.get("/api/agent/config", headers=headers).json()["data"]
+    assert after["effective"]["temperature"] == 0.3
+    assert [f["name"] for f in after["effective"]["structured_output_fields"]] == ["party"]
+
+    # 切到继承模型快照
+    switched = client.put(
+        "/api/agent/config",
+        headers=headers,
+        json={
+            "use_system_default": True,
+            "structured_output_enabled": True,
+            "structured_output_profile_id": p2_data["id"],
+        },
+    )
+    assert switched.status_code == 200, switched.text
+    eff2 = switched.json()["data"]["effective"]
+    assert eff2["model"] == ""
+    assert [f["name"] for f in eff2["structured_output_fields"]] == ["summary"]
+
+    # 快照字段为空时不能启用
+    empty_profile = client.post(
+        "/api/agent/structured-profiles",
+        headers=headers,
+        json={"name": "空字段快照", "fields": []},
+    ).json()["data"]
+    assert (
+        client.put(
+            "/api/agent/config",
+            headers=headers,
+            json={
+                "use_system_default": True,
+                "structured_output_enabled": True,
+                "structured_output_profile_id": empty_profile["id"],
+            },
+        ).status_code
+        == 400
+    )
+
+    # API Key 可绑定快照并返回 profile_id
+    key_resp = client.post(
+        "/api/agent/api-keys",
+        headers=headers,
+        json={"name": "合同系统", "profile_id": p2_data["id"]},
+    )
+    assert key_resp.status_code == 200, key_resp.text
+    key = key_resp.json()["data"]
+    assert key["profile_id"] == p2_data["id"]
+    keys = client.get("/api/agent/api-keys", headers=headers).json()["data"]
+    assert keys[0]["profile_id"] == p2_data["id"]
+    # 使用绑定快照的 Key 调用：通过鉴权并进入快照链路（隔离库无可用模型，返回业务错误而非 401/500）
+    bound_call = client.post(
+        "/api/agent/invoke",
+        headers={"X-Api-Key": key["key"]},
+        json={"input": "你好"},
+    )
+    assert bound_call.status_code == 400, bound_call.text
+    assert "执行失败" in bound_call.json()["msg"]
+    # 无效快照不能绑定
+    assert (
+        client.post(
+            "/api/agent/api-keys",
+            headers=headers,
+            json={"name": "坏快照", "profile_id": "not-exists"},
+        ).status_code
+        == 400
+    )
+
+    # 删除当前快照后，配置保存/使用会提示快照不存在
+    assert (
+        client.delete(
+            f"/api/agent/structured-profiles/{p1_data['id']}", headers=headers
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            "/api/agent/config",
+            headers=headers,
+            json={
+                "use_system_default": True,
+                "structured_output_enabled": True,
+                "structured_output_profile_id": p1_data["id"],
+            },
+        ).status_code
+        == 400
+    )
+
+    client.delete(f"/api/admin/users/{user_id}", headers=admin)
+    client.delete(f"/api/admin/users/{other_id}", headers=admin)

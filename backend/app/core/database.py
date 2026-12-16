@@ -178,6 +178,7 @@ async def init_db() -> None:
             for column, ddl in (
                 ("structured_output_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
                 ("structured_output_fields", "TEXT NOT NULL DEFAULT '[]'"),
+                ("structured_output_profile_id", "VARCHAR(36) NOT NULL DEFAULT ''"),
             ):
                 await conn.execute(
                     text(
@@ -185,6 +186,12 @@ async def init_db() -> None:
                         f"{column} {ddl}"
                     )
                 )
+            await conn.execute(
+                text(
+                    "ALTER TABLE user_api_keys ADD COLUMN IF NOT EXISTS "
+                    "profile_id VARCHAR(36) NOT NULL DEFAULT ''"
+                )
+            )
             await conn.execute(
                 text(
                     "ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS "

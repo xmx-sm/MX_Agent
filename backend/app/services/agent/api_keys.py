@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import ApiError
 from app.models import User, UserApiKey
 from app.services.account.user.common import clean_optional
+from app.services.agent.structured_profiles import async_resolve_structured_profile
 
 
 def _hash_key(raw: str) -> str:
@@ -23,6 +24,7 @@ def _public_key(row: UserApiKey) -> dict:
         "id": row.id,
         "name": row.name,
         "key_prefix": row.key_prefix,
+        "profile_id": row.profile_id or "",
         "is_active": row.is_active,
         "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
@@ -51,12 +53,20 @@ async def async_create_api_key(params: dict) -> dict:
     name = clean_optional({"value": data.get("name")}) or "外部调用"
     if len(name) > 100:
         raise ApiError("Key 名称不能超过 100 个字符")
+    profile_id = str(data.get("profile_id") or "").strip()
+    if profile_id:
+        profile = await async_resolve_structured_profile(
+            {"session": session, "user_id": user.id, "profile_id": profile_id}
+        )
+        if profile is None:
+            raise ApiError("结构化配置快照不存在")
     raw = "mxk_" + secrets.token_urlsafe(32)
     row = UserApiKey(
         user_id=user.id,
         name=name,
         key_prefix=raw[:12],
         key_hash=_hash_key(raw),
+        profile_id=profile_id,
         is_active=True,
     )
     session.add(row)

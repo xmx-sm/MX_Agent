@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import ApiError
 from app.models import User, UserAgentConfig
 from app.services.agent.structured_output import normalize_fields
+from app.services.agent.structured_profiles import async_resolve_structured_profile
 from app.services.config.service import async_get_config
 from app.utils.mask import SENTINEL, mask_secret
 
@@ -51,6 +52,7 @@ async def async_system_defaults(params: dict) -> dict[str, Any]:
         "memory_enabled": await get("agent.memory.enabled", False),
         "structured_output_enabled": False,
         "structured_output_fields": [],
+        "structured_output_profile_id": "",
         "system_prompt": await get("ai.system_prompt", ""),
     }
 
@@ -64,6 +66,35 @@ def _load_fields(raw: Any) -> list[dict[str, Any]]:
     except (TypeError, ValueError):
         return []
     return value if isinstance(value, list) else []
+
+
+async def _apply_profile(session: AsyncSession, user: User, cfg: dict[str, Any]) -> dict[str, Any]:
+    """应用当前选中的结构化输出快照（模型参数 + 字段）。"""
+    profile_id = str(cfg.get("structured_output_profile_id") or "").strip()
+    if not cfg.get("structured_output_enabled") or not profile_id:
+        return cfg
+    profile = await async_resolve_structured_profile(
+        {"session": session, "user_id": user.id, "profile_id": profile_id}
+    )
+    if profile is None:
+        return cfg
+    if profile.get("model") and profile.get("base_url"):
+        cfg["provider"] = profile.get("provider") or cfg.get("provider") or "openai-compatible"
+        cfg["base_url"] = profile["base_url"]
+        cfg["api_key"] = profile.get("api_key") or ""
+        cfg["model"] = profile["model"]
+        cfg["temperature"] = profile.get("temperature", cfg.get("temperature", 0.7))
+        cfg["max_tokens"] = profile.get("max_tokens", cfg.get("max_tokens", 4096))
+        cfg["context_window"] = profile.get("context_window", cfg.get("context_window", 131072))
+        cfg["think"] = bool(profile.get("think", False))
+        cfg["thinking_budget"] = int(profile.get("thinking_budget", 0) or 0)
+        cfg["reasoning_effort"] = profile.get("reasoning_effort") or "medium"
+        if profile.get("system_prompt"):
+            cfg["system_prompt"] = profile["system_prompt"]
+    cfg["structured_output_fields"] = profile.get("fields") or []
+    cfg["structured_output_profile_id"] = profile["id"]
+    cfg["structured_output_profile_name"] = profile["name"]
+    return cfg
 
 
 async def async_effective(params: dict) -> dict[str, Any]:
@@ -83,8 +114,9 @@ async def async_effective(params: dict) -> dict[str, Any]:
             # 结构化输出是使用者个人开关，独立于是否跟随系统模型配置
             cfg["structured_output_enabled"] = bool(row.structured_output_enabled)
             cfg["structured_output_fields"] = _load_fields(row.structured_output_fields)
-        return cfg
-    return {
+            cfg["structured_output_profile_id"] = row.structured_output_profile_id or ""
+        return await _apply_profile(session, user, cfg)
+    cfg = {
         "provider": row.provider or system["provider"],
         "base_url": row.base_url,
         "api_key": row.api_key,
@@ -99,9 +131,11 @@ async def async_effective(params: dict) -> dict[str, Any]:
         "memory_enabled": row.memory_enabled,
         "structured_output_enabled": bool(row.structured_output_enabled),
         "structured_output_fields": _load_fields(row.structured_output_fields),
+        "structured_output_profile_id": row.structured_output_profile_id or "",
         "system_prompt": row.system_prompt or system["system_prompt"],
         "source": "user",
     }
+    return await _apply_profile(session, user, cfg)
 
 
 async def async_view(params: dict) -> dict[str, Any]:
@@ -136,6 +170,9 @@ async def async_view(params: dict) -> dict[str, Any]:
         ),
         "structured_output_fields": (
             _load_fields(row.structured_output_fields) if row is not None else []
+        ),
+        "structured_output_profile_id": (
+            row.structured_output_profile_id if row is not None else ""
         ),
         "system_prompt": row.system_prompt if row else "",
     }
@@ -174,11 +211,26 @@ async def async_save(params: dict) -> dict[str, Any]:
     if data.get("structured_output_fields") is not None:
         fields = normalize_fields(data.get("structured_output_fields"))
         row.structured_output_fields = json.dumps(fields, ensure_ascii=False)
-        # 开启结构化输出时要求至少配置一个字段，避免模型自由发挥
-        if row.structured_output_enabled and not fields:
+    if data.get("structured_output_profile_id") is not None:
+        profile_id = str(data.get("structured_output_profile_id") or "").strip()
+        if profile_id:
+            profile = await async_resolve_structured_profile(
+                {"session": session, "user_id": user.id, "profile_id": profile_id}
+            )
+            if profile is None:
+                raise ApiError("结构化配置快照不存在")
+        row.structured_output_profile_id = profile_id
+    if row.structured_output_enabled:
+        if row.structured_output_profile_id:
+            selected = await async_resolve_structured_profile(
+                {"session": session, "user_id": user.id, "profile_id": row.structured_output_profile_id}
+            )
+            if selected is None:
+                raise ApiError("结构化配置快照不存在")
+            if not selected.get("fields"):
+                raise ApiError("所选结构化配置快照尚未配置输出字段")
+        elif not _load_fields(row.structured_output_fields):
             raise ApiError("启用结构化输出时至少需要配置一个字段")
-    if row.structured_output_enabled and not _load_fields(row.structured_output_fields):
-        raise ApiError("启用结构化输出时至少需要配置一个字段")
     if not use_default:
         api_key = str(data.get("api_key") or "")
         if api_key == SENTINEL:
@@ -217,6 +269,7 @@ async def async_reset(params: dict) -> dict[str, Any]:
         row.memory_configured = False
         row.structured_output_enabled = False
         row.structured_output_fields = "[]"
+        row.structured_output_profile_id = ""
         row.source = "ai" if str(params.get("source") or "") == "ai" else "user"
         await session.commit()
     return await async_view({"session": session, "user": user})

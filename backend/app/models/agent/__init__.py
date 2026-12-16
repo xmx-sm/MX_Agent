@@ -8,7 +8,7 @@ from app.models.agent.collaboration import (
     SuperAgentConfig,
     SuperAgentMember,
 )
-from app.models.agent.config import UserAgentConfig
+from app.models.agent.config import StructuredOutputProfile, UserAgentConfig
 from app.models.agent.conversation import (
     AgentAttachment,
     AgentConversation,
@@ -33,6 +33,7 @@ __all__ = [
     "AgentModelCall",
     "AgentToolConfirmation",
     "UserAgentConfig",
+    "StructuredOutputProfile",
     "UserSkill",
     "UserMcp",
     "UserSubagent",

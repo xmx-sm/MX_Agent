@@ -16,6 +16,7 @@ from app.schemas.agent.config import (
     ModelTestIn,
     UserAgentConfigIn,
     UserFileAccessIn,
+    StructuredProfileIn,
 )
 from app.schemas.agent.conversation import ConversationBranchIn, ConversationRenameIn
 from app.schemas.agent.knowledge import (
@@ -51,6 +52,7 @@ __all__ = [
     "ModelTestIn",
     "UserAgentConfigIn",
     "UserFileAccessIn",
+    "StructuredProfileIn",
     "ApiKeyCreateIn",
     "AgentInvokeIn",
     "KnowledgeSearchIn",

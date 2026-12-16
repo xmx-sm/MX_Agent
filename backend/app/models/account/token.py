@@ -21,6 +21,7 @@ class UserApiKey(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     key_prefix: Mapped[str] = mapped_column(String(20), nullable=False, default="")
     key_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    profile_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

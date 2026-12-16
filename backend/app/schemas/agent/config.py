@@ -1,6 +1,6 @@
 """Agent 模型配置请求模型。"""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ModelFetchIn(BaseModel):
@@ -46,10 +46,30 @@ class UserAgentConfigIn(BaseModel):
     system_prompt: str = ""
     structured_output_enabled: bool | None = None
     structured_output_fields: list[dict] | None = None
+    structured_output_profile_id: str | None = None
+
+
+class StructuredProfileIn(BaseModel):
+    id: str = ""
+    name: str = ""
+    description: str = ""
+    fields: list[dict] = Field(default_factory=list)
+    provider: str = "openai-compatible"
+    base_url: str = ""
+    api_key: str = ""
+    model: str = ""
+    temperature: float = 0.7
+    max_tokens: int = 4096
+    context_window: int = 131072
+    think: bool = False
+    thinking_budget: int = 0
+    reasoning_effort: str = "medium"
+    system_prompt: str = ""
 
 
 class ApiKeyCreateIn(BaseModel):
     name: str = ""
+    profile_id: str = ""
 
 
 class AgentInvokeIn(BaseModel):
@@ -57,6 +77,8 @@ class AgentInvokeIn(BaseModel):
     conversation_id: str | None = None
     structured_output: bool | None = None
     fields: list[dict] | None = None
+    profile_id: str = ""
+    profile_name: str = ""
     tools_enabled: bool = False
 
 

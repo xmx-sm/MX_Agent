@@ -266,8 +266,11 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         knowledge_text = ""
         structured_cfg = {"enabled": False, "fields": []}
         try:
+            load_override = dict(member_override or {})
+            if isinstance(params.get("llm_override"), dict):
+                load_override.update(params["llm_override"])
             llm, user_prompt, memory_enabled, structured_cfg = await _load_llm(
-                session, user, member_override
+                session, user, load_override or None
             )
             if params.get("structured_output_enabled") is not None:
                 structured_cfg["enabled"] = bool(params.get("structured_output_enabled"))
@@ -742,6 +745,8 @@ async def async_run_turn(params: dict) -> dict:
         payload["structured_output_enabled"] = params.get("structured_output_enabled")
     if params.get("structured_output_fields") is not None:
         payload["structured_output_fields"] = params.get("structured_output_fields")
+    if isinstance(params.get("llm_override"), dict):
+        payload["llm_override"] = params["llm_override"]
     if params.get("include_final_content") is not None:
         payload["include_final_content"] = params.get("include_final_content")
     done_data: dict = {}

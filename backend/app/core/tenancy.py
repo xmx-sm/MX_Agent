@@ -34,6 +34,7 @@ TENANT_TABLES: tuple[str, ...] = (
     "user_mcps",
     "user_subagents",
     "user_agent_configs",
+    "structured_output_profiles",
     "user_scheduled_jobs",
     "agent_conversations",
     "agent_messages",

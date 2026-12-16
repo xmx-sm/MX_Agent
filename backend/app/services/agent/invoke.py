@@ -12,6 +12,10 @@ from app.services.agent.api_keys import async_resolve_api_key
 from app.services.agent.config.user_config import async_effective
 from app.services.agent.conversation.chat import async_run_turn
 from app.services.agent.structured_output import normalize_fields
+from app.services.agent.structured_profiles import (
+    async_find_structured_profile,
+    async_resolve_structured_profile,
+)
 
 
 async def async_invoke_agent(params: dict) -> dict:
@@ -26,7 +30,7 @@ async def async_invoke_agent(params: dict) -> dict:
     )
     if resolved is None:
         raise ApiError("API Key 无效或已撤销", code=401)
-    _key_row, user = resolved
+    key_row, user = resolved
     if user.role != "super_admin":
         perms = await async_effective_permissions({"session": session, "user": user})
         if "ai.use" not in perms:
@@ -39,17 +43,65 @@ async def async_invoke_agent(params: dict) -> dict:
         raise ApiError("input 过长（最多 100000 字符）")
 
     effective = await async_effective({"session": session, "user": user})
-    enabled_raw = data.get("structured_output")
-    enabled = (
-        bool(enabled_raw)
-        if enabled_raw is not None
-        else bool(effective.get("structured_output_enabled", False))
-    )
-    fields_raw = (
-        data.get("fields")
-        if data.get("fields") is not None
-        else effective.get("structured_output_fields") or []
-    )
+    profile = None
+    requested_profile_id = str(data.get("profile_id") or "").strip()
+    profile_name = str(data.get("profile_name") or "").strip()
+    bound_profile_id = str(getattr(key_row, "profile_id", "") or "").strip()
+    if requested_profile_id:
+        profile = await async_resolve_structured_profile(
+            {"session": session, "user_id": user.id, "profile_id": requested_profile_id}
+        )
+        if profile is None:
+            raise ApiError("结构化配置快照不存在", code=404)
+    elif profile_name:
+        profile = await async_find_structured_profile(
+            {"session": session, "user_id": user.id, "name": profile_name}
+        )
+        if profile is None:
+            raise ApiError("结构化配置快照不存在", code=404)
+    elif bound_profile_id:
+        profile = await async_resolve_structured_profile(
+            {"session": session, "user_id": user.id, "profile_id": bound_profile_id}
+        )
+        if profile is None:
+            raise ApiError("该 API Key 绑定的结构化配置快照已不存在", code=404)
+
+    model_override: dict = {}
+    if profile is not None:
+        if profile.get("model") and profile.get("base_url"):
+            model_override = {
+                "provider": profile.get("provider") or "openai-compatible",
+                "base_url": profile["base_url"],
+                "api_key": profile.get("api_key") or "",
+                "model": profile["model"],
+                "temperature": profile.get("temperature", 0.7),
+                "max_tokens": profile.get("max_tokens", 4096),
+                "context_window": profile.get("context_window", 131072),
+                "think": bool(profile.get("think", False)),
+                "thinking_budget": int(profile.get("thinking_budget", 0) or 0),
+                "reasoning_effort": profile.get("reasoning_effort") or "medium",
+            }
+            if profile.get("system_prompt"):
+                model_override["system_prompt"] = profile["system_prompt"]
+        enabled_raw = data.get("structured_output")
+        enabled = True if enabled_raw is None else bool(enabled_raw)
+        fields_raw = (
+            data.get("fields")
+            if data.get("fields") is not None
+            else profile.get("fields") or []
+        )
+    else:
+        enabled_raw = data.get("structured_output")
+        enabled = (
+            bool(enabled_raw)
+            if enabled_raw is not None
+            else bool(effective.get("structured_output_enabled", False))
+        )
+        fields_raw = (
+            data.get("fields")
+            if data.get("fields") is not None
+            else effective.get("structured_output_fields") or []
+        )
     fields = normalize_fields(fields_raw) if enabled else []
     if enabled and not fields:
         raise ApiError("启用结构化输出时至少需要配置一个字段")
@@ -72,19 +124,20 @@ async def async_invoke_agent(params: dict) -> dict:
             await session.commit()
             await session.refresh(conv)
             conversation_id = conv.id
+        turn_params = {
+            "user_id": user.id,
+            "conversation_id": conversation_id,
+            "content": text,
+            "tools_enabled": bool(data.get("tools_enabled", False)),
+            "source": "api",
+            "structured_output_enabled": enabled,
+            "structured_output_fields": fields,
+            "include_final_content": True,
+        }
+        if model_override:
+            turn_params["llm_override"] = model_override
         try:
-            result = await async_run_turn(
-                {
-                    "user_id": user.id,
-                    "conversation_id": conversation_id,
-                    "content": text,
-                    "tools_enabled": bool(data.get("tools_enabled", False)),
-                    "source": "api",
-                    "structured_output_enabled": enabled,
-                    "structured_output_fields": fields,
-                    "include_final_content": True,
-                }
-            )
+            result = await async_run_turn(turn_params)
         except Exception as exc:  # noqa: BLE001
             raise ApiError(f"Agent 执行失败：{exc}") from exc
         if enabled and result.get("structured_output") is None:
@@ -97,6 +150,7 @@ async def async_invoke_agent(params: dict) -> dict:
             "content": result.get("content") or "",
             "structured_output": result.get("structured_output"),
             "structured_error": result.get("structured_error") or "",
+            "profile_id": profile.get("id") if profile else "",
         }
     finally:
         reset_context(tokens)
