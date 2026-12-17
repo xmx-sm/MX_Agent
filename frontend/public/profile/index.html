@@ -3,327 +3,676 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agent Scope · 多智能体协作平台</title>
+<title>MX_Agent · 企业级 Agent 运行与协作平台</title>
+<script>document.documentElement.classList.add('js');</script>
 <style>
+	:root {
+		--bg: #f5f7fb;
+		--panel: #ffffff;
+		--line: #e4eaf3;
+		--line-strong: #cfd9e8;
+		--text: #0f1a2b;
+		--muted: #586a85;
+		--dim: #7b8aa1;
+		--blue: #2563eb;
+		--teal: #0d9488;
+		--radius: 16px;
+	}
 	* { box-sizing: border-box; margin: 0; padding: 0; }
+	html { scroll-behavior: smooth; }
 	body {
-		font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-		background:
-			radial-gradient(900px 500px at 15% -10%, rgba(74,125,255,.18), transparent 60%),
-			radial-gradient(700px 400px at 90% 0%, rgba(0,214,180,.12), transparent 55%),
-			#0b101a;
-		color: #e8ecf4;
+		font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+		background: var(--bg);
+		color: var(--text);
 		min-height: 100vh;
 		line-height: 1.65;
+		-webkit-font-smoothing: antialiased;
+		overflow-x: hidden;
 	}
-	.wrap { max-width: 1080px; margin: 0 auto; padding: 56px 22px 64px; }
-	.eyebrow {
-		display: inline-flex; align-items: center; gap: 8px;
-		font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
-		color: #7fb3ff; background: #101a2e; border: 1px solid #223756;
-		border-radius: 999px; padding: 5px 12px; margin-bottom: 20px;
+	body::before {
+		content: "";
+		position: fixed; inset: 0; z-index: -1;
+		background:
+			radial-gradient(900px 520px at 12% -8%, rgba(59, 130, 246, .14), transparent 62%),
+			radial-gradient(760px 480px at 88% -4%, rgba(20, 184, 166, .10), transparent 58%),
+			radial-gradient(900px 700px at 50% 110%, rgba(59, 130, 246, .06), transparent 60%);
 	}
-	.dot { width: 7px; height: 7px; border-radius: 50%; background: #36d399; box-shadow: 0 0 10px #36d399; }
-	h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.15; letter-spacing: -.03em; margin-bottom: 16px; }
-	h1 span { background: linear-gradient(90deg, #7fb3ff, #52e5c4); -webkit-background-clip: text; background-clip: text; color: transparent; }
-	.lead { max-width: 780px; color: #a7b1c6; font-size: 16px; }
-	.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 8px; }
+	body::after {
+		content: "";
+		position: fixed; inset: 0; z-index: -1; opacity: .5;
+		background-image:
+			linear-gradient(rgba(30, 64, 120, .045) 1px, transparent 1px),
+			linear-gradient(90deg, rgba(30, 64, 120, .045) 1px, transparent 1px);
+		background-size: 56px 56px;
+		mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+		-webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+	}
+	.wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+	a { color: var(--blue); text-decoration: none; }
+
+	/* ---------- nav ---------- */
+	.nav {
+		position: sticky; top: 0; z-index: 50;
+		background: rgba(255, 255, 255, .78);
+		backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+		border-bottom: 1px solid var(--line);
+	}
+	.nav-inner { max-width: 1140px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+	.brand { display: inline-flex; align-items: center; gap: 11px; color: inherit; }
+	.brand-mark {
+		width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+		background: linear-gradient(135deg, #eaf1ff, #e3fbf5);
+		border: 1px solid #cfe0ff;
+		box-shadow: 0 4px 14px rgba(37, 99, 235, .12);
+	}
+	.brand-mark svg { width: 19px; height: 19px; color: #2563eb; }
+	.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+	.brand-text strong { font-size: 15px; letter-spacing: -.01em; }
+	.brand-text small { font-size: 11px; color: var(--dim); }
+	.nav-right { display: flex; align-items: center; gap: 12px; }
+
+	.lang {
+		display: inline-flex; align-items: center; background: #eef2f9;
+		border: 1px solid var(--line); border-radius: 999px; padding: 3px;
+	}
+	.lang button {
+		border: 0; background: transparent; color: var(--dim); cursor: pointer;
+		font-family: inherit; font-size: 12.5px; font-weight: 600;
+		padding: 5px 13px; border-radius: 999px; transition: color .18s ease, background .18s ease;
+	}
+	.lang button:hover { color: var(--text); }
+	.lang button.active { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.28); }
+
+	/* ---------- buttons ---------- */
 	.btn {
-		display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
-		border-radius: 10px; padding: 11px 20px; font-size: 14px; font-weight: 600;
-		transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+		display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+		border-radius: 11px; padding: 12px 22px; font-size: 14px; font-weight: 600;
+		font-family: inherit; cursor: pointer; white-space: nowrap;
+		transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
 	}
-	.btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: 0 10px 30px rgba(59,130,246,.28); }
-	.btn-ghost { background: #121a2a; border: 1px solid #25324a; color: #c7d2e5; }
-	.btn:hover { transform: translateY(-2px); }
-	.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 32px 0 8px; }
-	.stat { background: rgba(20,30,48,.72); border: 1px solid #223049; border-radius: 12px; padding: 16px; }
-	.stat b { display: block; font-size: 22px; color: #fff; }
-	.stat span { font-size: 12px; color: #8390a7; }
-	section { margin-top: 44px; }
-	h2 { font-size: 20px; margin-bottom: 14px; }
-	.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+	.btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 9px; }
+	.btn-primary {
+		background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+		box-shadow: 0 8px 22px rgba(37, 99, 235, .26);
+	}
+	.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(37,99,235,.34); }
+	.btn-ghost { background: #fff; border: 1px solid var(--line-strong); color: #334155; box-shadow: 0 2px 8px rgba(16,30,60,.04); }
+	.btn-ghost:hover { transform: translateY(-2px); background: #f8faff; border-color: #b9cbe8; }
+
+	/* ---------- hero ---------- */
+	.hero { padding: 84px 0 30px; text-align: center; }
+	.pill {
+		display: inline-flex; align-items: center; gap: 8px;
+		font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+		color: #2563eb; background: #eaf1ff; border: 1px solid #c7dbff;
+		border-radius: 999px; padding: 6px 14px; margin-bottom: 26px;
+	}
+	.dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 10px rgba(16,185,129,.7); animation: pulse 2.6s ease-in-out infinite; }
+	@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+	.hero h1 {
+		font-size: clamp(34px, 5.6vw, 58px); line-height: 1.12; letter-spacing: -.035em; font-weight: 800;
+		margin-bottom: 22px;
+	}
+	.hero h1 .grad {
+		background: linear-gradient(100deg, #2563eb 0%, #7c3aed 45%, #0d9488 100%);
+		-webkit-background-clip: text; background-clip: text; color: transparent;
+	}
+	.hero .lead { max-width: 800px; margin: 0 auto; color: var(--muted); font-size: clamp(14.5px, 1.6vw, 17px); }
+	.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 34px 0 0; }
+
+	.stats {
+		display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+		margin: 56px 0 0; text-align: left;
+	}
+	.stat {
+		position: relative; background: var(--panel); border: 1px solid var(--line);
+		border-radius: 14px; padding: 18px 18px 16px; overflow: hidden;
+		box-shadow: 0 2px 10px rgba(16, 30, 60, .04);
+	}
+	.stat::before {
+		content: ""; position: absolute; left: 18px; top: 0; width: 34px; height: 2px;
+		background: linear-gradient(90deg, var(--blue), transparent);
+	}
+	.stat b { display: block; font-size: 18px; letter-spacing: -.01em; margin-bottom: 3px; }
+	.stat span { font-size: 12.5px; color: var(--dim); }
+
+	/* ---------- sections ---------- */
+	.section { padding: 72px 0 0; }
+	.section-head { margin-bottom: 26px; }
+	.kicker {
+		display: block; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
+		color: var(--teal); margin-bottom: 8px; font-weight: 700;
+	}
+	.section-head h2 { font-size: clamp(24px, 3.2vw, 32px); letter-spacing: -.02em; line-height: 1.25; }
+	.section-head p { margin-top: 8px; color: var(--muted); font-size: 14.5px; max-width: 720px; }
+
+	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 	.card {
-		background: rgba(20,30,48,.72); border: 1px solid #223049;
-		border-radius: 14px; padding: 18px;
+		position: relative; display: flex; flex-direction: column;
+		background: var(--panel); border: 1px solid var(--line);
+		border-radius: var(--radius); padding: 22px; overflow: hidden;
+		box-shadow: 0 2px 10px rgba(16, 30, 60, .04);
+		transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 	}
-	.card h3 { font-size: 15px; margin-bottom: 6px; color: #fff; }
-	.card p { font-size: 13px; color: #93a0b6; }
-	.tag { display: inline-block; font-size: 11px; color: #7fb3ff; background: #101a2e; border: 1px solid #243a59; border-radius: 6px; padding: 1px 7px; margin-top: 10px; }
-	code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px; color: #7fb3ff; }
-	.note { margin-top: 14px; padding: 14px 16px; border-left: 3px solid #3b82f6; background: rgba(59,130,246,.08); border-radius: 0 10px 10px 0; color: #9fb0c9; font-size: 13px; }
+	.card::after {
+		content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+		background: radial-gradient(320px 150px at 0% 0%, rgba(59,130,246,.07), transparent 70%);
+		opacity: 0; transition: opacity .22s ease;
+	}
+	.card:hover { transform: translateY(-4px); border-color: #bcd0f2; box-shadow: 0 18px 40px rgba(23, 52, 105, .12); }
+	.card:hover::after { opacity: 1; }
+	.card-icon {
+		width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+		background: linear-gradient(135deg, #eaf1ff, #e6fbf6);
+		border: 1px solid #d7e5ff; margin-bottom: 15px; color: #2563eb;
+	}
+	.card-icon svg { width: 20px; height: 20px; }
+	.card h3 { font-size: 15.5px; letter-spacing: -.01em; margin-bottom: 7px; }
+	.card p { font-size: 13px; color: var(--muted); line-height: 1.62; }
+	.tag {
+		display: inline-block; font-size: 11px; color: #2563eb; background: #eef4ff;
+		border: 1px solid #d8e4ff; border-radius: 6px; padding: 2px 8px; margin-top: 12px;
+		align-self: flex-start; margin-bottom: auto;
+	}
+	.use {
+		margin-top: 14px; padding-top: 12px; border-top: 1px dashed #e2e8f2;
+		font-size: 12.5px; color: #4b5e7a; line-height: 1.6;
+	}
+	.use b {
+		display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+		color: #0d9488; margin-bottom: 3px; font-weight: 700;
+	}
+
+	/* scenarios */
+	.scenario-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+	.scenario {
+		background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+		box-shadow: 0 2px 10px rgba(16, 30, 60, .04);
+		transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+	}
+	.scenario:hover { transform: translateY(-3px); border-color: #bcd0f2; box-shadow: 0 12px 28px rgba(23, 52, 105, .09); }
+	.scenario h3 { font-size: 14px; margin-bottom: 5px; }
+	.scenario p { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+	/* security */
+	.security-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+	.sec-card {
+		display: flex; gap: 14px; background: var(--panel); border: 1px solid var(--line);
+		border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(16, 30, 60, .04);
+		transition: border-color .2s ease, box-shadow .2s ease;
+	}
+	.sec-card:hover { border-color: #bcd0f2; box-shadow: 0 10px 26px rgba(23, 52, 105, .08); }
+	.sec-ico { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #e8faf5; border: 1px solid #c6f0e6; color: var(--teal); }
+	.sec-ico svg { width: 17px; height: 17px; }
+	.sec-card h3 { font-size: 14.5px; margin-bottom: 4px; }
+	.sec-card p { font-size: 12.8px; color: var(--muted); }
+	.note {
+		margin-top: 16px; padding: 16px 18px; border-radius: 12px; font-size: 13px; color: #3f5470;
+		background: linear-gradient(90deg, rgba(59,130,246,.08), rgba(59,130,246,.015));
+		border: 1px solid #d7e5fb; border-left: 3px solid var(--blue);
+	}
+
+	/* architecture */
 	.layers { display: flex; flex-direction: column; gap: 10px; }
 	.layer {
 		display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center;
-		background: rgba(20,30,48,.72); border: 1px solid #223049;
-		border-radius: 12px; padding: 14px 18px;
+		background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px;
+		box-shadow: 0 2px 8px rgba(16, 30, 60, .03);
 	}
-	.layer b { color: #fff; font-size: 13px; }
-	.layer span { color: #93a0b6; font-size: 13px; }
-	.layer.highlight { border-color: #31558a; background: rgba(37,99,235,.10); }
-	.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+	.layer b { font-size: 13px; }
+	.layer span { color: var(--muted); font-size: 13px; }
+	.layer.highlight { border-color: #c9dcfb; background: linear-gradient(90deg, #f3f8ff, #fff); }
+
+	/* custom development */
+	.custom {
+		margin-top: 78px; padding: 38px 34px; border-radius: 22px;
+		background:
+			radial-gradient(500px 200px at 8% -20%, rgba(59,130,246,.12), transparent 70%),
+			linear-gradient(180deg, #fbfdff, #eef4ff);
+		border: 1px solid #d7e5fb;
+		box-shadow: 0 10px 34px rgba(23, 52, 105, .06);
+		scroll-margin-top: 84px;
+	}
+	.custom .section-head { margin-bottom: 22px; }
+	.scope-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+	.scope {
+		display: flex; gap: 13px; background: #fff; border: 1px solid var(--line);
+		border-radius: 14px; padding: 16px 18px;
+		transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+	}
+	.scope:hover { transform: translateY(-3px); border-color: #bcd0f2; box-shadow: 0 12px 28px rgba(23, 52, 105, .09); }
+	.scope-ico {
+		flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+		background: linear-gradient(135deg, #eaf1ff, #e6fbf6); border: 1px solid #d7e5ff; color: #2563eb;
+	}
+	.scope-ico svg { width: 17px; height: 17px; }
+	.scope h3 { font-size: 14px; margin-bottom: 3px; letter-spacing: -.01em; }
+	.scope p { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+	.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
 	.step {
-		position: relative; background: rgba(20,30,48,.72); border: 1px solid #223049;
-		border-radius: 12px; padding: 15px;
+		background: #fff; border: 1px solid var(--line);
+		border-radius: 14px; padding: 16px 16px 15px;
 	}
-	.step em {
+	.step b {
 		display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center;
-		border-radius: 50%; background: #17294a; color: #7fb3ff; font-style: normal;
-		font-size: 12px; font-weight: 700; margin-bottom: 8px;
+		border-radius: 50%; background: #eaf1ff; color: #2563eb; font-size: 12px; margin-bottom: 9px;
 	}
-	.step h3 { font-size: 14px; margin-bottom: 5px; }
-	.step p { font-size: 12.5px; color: #93a0b6; }
-	.split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-	@media (max-width: 720px) { .split { grid-template-columns: 1fr; } .layer { grid-template-columns: 1fr; gap: 4px; } }
-	.list { margin: 8px 0 0 18px; color: #93a0b6; font-size: 13px; }
-	.list li { margin: 4px 0; }
-	.shrink {
-		display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-		background: rgba(20,30,48,.72); border: 1px solid #223049; border-radius: 12px;
-		padding: 16px 18px; font-size: 13px; color: #a7b1c6;
+	.step h3 { font-size: 13.5px; margin-bottom: 3px; }
+	.step p { font-size: 12.2px; color: var(--muted); line-height: 1.55; }
+	.custom-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+	/* cta */
+	.cta {
+		margin-top: 78px; padding: 46px 30px; border-radius: 22px; text-align: center;
+		background:
+			radial-gradient(600px 220px at 50% -30%, rgba(59, 130, 246, .18), transparent 70%),
+			linear-gradient(180deg, #ffffff, #f4f8ff);
+		border: 1px solid var(--line-strong);
+		box-shadow: 0 10px 34px rgba(23, 52, 105, .07);
 	}
-	.node { background: #101a2e; border: 1px solid #2a3c5c; border-radius: 8px; padding: 6px 10px; color: #dbe6f8; }
-	.arrow { color: #52e5c4; font-weight: 700; }
-	footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #1c273a; color: #5d6b82; font-size: 12px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
-	a { color: #7fb3ff; }
+	.cta h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; margin-bottom: 10px; }
+	.cta p { color: var(--muted); font-size: 14px; max-width: 600px; margin: 0 auto 24px; }
+
+	footer {
+		margin-top: 56px; padding: 24px 0 40px; border-top: 1px solid var(--line);
+		color: var(--dim); font-size: 12px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+	}
+	code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px; color: #2563eb; }
+
+	/* reveal */
+	.js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s cubic-bezier(.2,.6,.2,1), transform .6s cubic-bezier(.2,.6,.2,1); }
+	.js .reveal.in { opacity: 1; transform: none; }
+	@media (prefers-reduced-motion: reduce) {
+		.js .reveal { opacity: 1; transform: none; transition: none; }
+		.dot { animation: none; }
+		html { scroll-behavior: auto; }
+	}
+
+	/* responsive */
+	@media (max-width: 980px) {
+		.grid { grid-template-columns: repeat(2, 1fr); }
+		.stats, .scenario-grid { grid-template-columns: repeat(2, 1fr); }
+		.scope-grid, .steps { grid-template-columns: repeat(2, 1fr); }
+	}
+	@media (max-width: 640px) {
+		.hero { padding-top: 60px; }
+		.hero h1 { font-size: 26px; }
+		.grid, .security-grid, .scenario-grid { grid-template-columns: 1fr; }
+		.scope-grid, .steps { grid-template-columns: 1fr; }
+		.custom { padding: 26px 20px; }
+		.nav-right .btn { display: none; }
+		.brand-text small { display: none; }
+		.stats { gap: 10px; }
+		.section { padding-top: 56px; }
+		.layer { grid-template-columns: 1fr; gap: 4px; }
+	}
 </style>
 </head>
 <body>
-<div class="wrap">
-	<div class="eyebrow"><span class="dot"></span> Agent Scope Platform</div>
-	<h1>让 AI 不止会对话，<br><span>还能自己组队、配置与执行</span></h1>
-	<p class="lead">
-		Agent Scope 是一个可私有化部署的多智能体协作平台：主智能体、子智能体、超级智能体与圆桌论坛共用一套工具权限、身份隔离和安全边界。
-		支持 AI 自助创建子智能体、凭证、定时任务、A2A 伙伴、MCP、Skills 与知识库，同时保持工具权限只能收缩、不能放开。
-	</p>
 
-	<div class="actions">
-		<a class="btn btn-primary" href="/agent_scope/">进入系统 →</a>
-		<a class="btn btn-ghost" href="/all/list/">返回项目导航</a>
+<header class="nav">
+	<div class="nav-inner">
+		<a class="brand" href="/agent_scope/">
+			<span class="brand-mark">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+					<circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/>
+					<path d="M12 7.4v4.2M6.4 16.2 10.7 12M17.6 16.2 13.3 12"/>
+				</svg>
+			</span>
+			<span class="brand-text">
+				<strong>MX_Agent</strong>
+				<small data-zh="企业级 Agent 运行与协作平台" data-en="Enterprise Agent Runtime & Integration"></small>
+			</span>
+		</a>
+		<div class="nav-right">
+			<div class="lang" role="group" aria-label="Language / 语言">
+				<button type="button" data-lang="zh">中文</button>
+				<button type="button" data-lang="en">EN</button>
+			</div>
+			<a class="btn btn-primary btn-sm" href="/agent_scope/" data-zh="进入系统" data-en="Enter Platform"></a>
+		</div>
 	</div>
+</header>
 
-	<div class="stats">
-		<div class="stat"><b>多智能体</b><span>主 / 子 / 超级 / 圆桌</span></div>
-		<div class="stat"><b>工具收缩</b><span>权限只能收紧</span></div>
-		<div class="stat"><b>用户隔离</b><span>按 user_id 隔离数据</span></div>
-		<div class="stat"><b>安全审计</b><span>来源标记 + 调用留痕</span></div>
-	</div>
+<main class="wrap">
 
-	<section>
-		<h2>核心能力</h2>
+	<section class="hero">
+		<div class="pill"><span class="dot"></span> MX_Agent Platform</div>
+		<h1>
+			<span data-zh="让 AI 成为企业统一智能入口，" data-en="Make AI the single smart entry point,"></span><br>
+			<span class="grad" data-zh="而不只是多一个聊天窗口" data-en="not just another chat window"></span>
+		</h1>
+		<p class="lead"
+		   data-zh="MX_Agent 是可私有化、可多租户部署的企业级 Agent 运行与协作平台：流式对话、结构化输出与多配置快照、子智能体与超级智能体、圆桌论坛、A2A、知识库 RAG、多份凭证与 MCP（支持上级分配与 AI 自主选择）、独立 API Key 同步/异步事件驱动、定时任务、公司/部门机器人，以及从角色到工具的逐级权限治理。"
+		   data-en="MX_Agent is a self-hostable, multi-tenant enterprise agent runtime and collaboration platform: streaming chat, structured output and model config snapshots, sub/super agents, roundtables, A2A, RAG knowledge bases, multi-profile credentials and MCP with manager assignment and AI selection, independent API keys for synchronous/asynchronous event-driven calls, scheduled tasks, company/department bots, and step-by-step permission governance from roles down to individual tools."></p>
+		<div class="actions">
+			<a class="btn btn-primary" href="/agent_scope/" data-zh="进入系统 →" data-en="Enter Platform →"></a>
+			<a class="btn btn-ghost" href="/all/list/" data-zh="项目导航" data-en="Project Directory"></a>
+			<a class="btn btn-ghost" href="#custom" data-zh="定制开发" data-en="Custom Development"></a>
+		</div>
+
+		<div class="stats">
+			<div class="stat"><b data-zh="多智能体" data-en="Multi-Agent"></b><span data-zh="主 / 子 / 超级 / 圆桌" data-en="Main / Sub / Super / Roundtable"></span></div>
+			<div class="stat"><b data-zh="多租户" data-en="Multi-Tenant"></b><span data-zh="公司 / 部门 / RLS 隔离" data-en="Company / Department / RLS"></span></div>
+			<div class="stat"><b data-zh="工具最小权限" data-en="Least Privilege"></b><span data-zh="按组授权 + 审批审计" data-en="Group grants + approval & audit"></span></div>
+			<div class="stat"><b data-zh="私有化部署" data-en="Self-hosted"></b><span data-zh="Nginx + Redis + PostgreSQL" data-en="Nginx + Redis + PostgreSQL"></span></div>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="section-head reveal">
+			<span class="kicker" data-zh="Capabilities" data-en="Capabilities"></span>
+			<h2 data-zh="核心功能 · 适用场景" data-en="Core Features · When to Use"></h2>
+			<p data-zh="每项能力都标注了适合的使用场景，方便快速判断该选哪种方式。" data-en="Each capability lists when it fits best, so you can quickly choose the right approach."></p>
+		</div>
 		<div class="grid">
-			<div class="card">
-				<h3>主智能体与子智能体</h3>
-				<p>Agent 可自行创建、复用、更新、删除子智能体；子智能体使用独立上下文与独立长期记忆。</p>
-				<span class="tag">生命周期 / TTL / 记忆</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l.9-5.2A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg></div>
+				<h3 data-zh="对话运行时" data-en="Chat Runtime"></h3>
+				<p data-zh="SSE 流式输出、思考过程与工具调用折叠、附件、消息分支、断线续传、上下文压缩、语音朗读，用量按模型统计；跟随系统默认模型时仍可独立设置提示词、长期记忆、思考与生成参数。" data-en="SSE streaming, collapsible reasoning and tool calls, attachments, message branching, reconnect resume, context compression, text-to-speech, per-model usage stats; while using the system default model, prompts, memory, thinking and generation settings can still be overridden per user."></p>
+				<span class="tag" data-zh="流式 / 续传 / 统计" data-en="Streaming / Resume / Stats"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="长文分析、经常中断的长对话，以及需要追踪 token 成本的日常问答。" data-en="Long-document analysis, long conversations that get interrupted, and everyday Q&A where token cost must be tracked."></span></div>
 			</div>
-			<div class="card">
-				<h3>超级智能体</h3>
-				<p>1 个主智能体 + N 个长期子会话，统一派活、读取结果、管理成员。</p>
-				<span class="tag">会话编排</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M12 7.4v4.2M6.4 16.2 10.7 12M17.6 16.2 13.3 12"/></svg></div>
+				<h3 data-zh="子智能体与超级智能体" data-en="Sub & Super Agents"></h3>
+				<p data-zh="AI 可自助创建、复用、更新、删除子智能体，带能力标签、临时 TTL 与独立长期记忆；子智能体可选择模型配置快照、自定义模型或专属凭证配置（系统默认 / 上级分配 / 个人）。" data-en="AI can create, reuse, update and delete sub-agents on its own, with capability tags, ephemeral TTL and independent long-term memory; sub-agents can pick a model snapshot, custom model or dedicated credential profiles (system / manager-assigned / personal)."></p>
+				<span class="tag" data-zh="委派 / 生命周期 / 记忆" data-en="Delegation / Lifecycle / Memory"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="任务可拆成调研、写作、审查等独立环节，或需要长期并行的复杂项目。" data-en="When work splits into research, writing and review, or a complex project needs long-running parallel roles."></span></div>
 			</div>
-			<div class="card">
-				<h3>圆桌论坛</h3>
-				<p>多位平级智能体围绕同一议题协作，支持自动 @ 点名、顺序接力、主持人汇总。</p>
-				<span class="tag">多 Agent 协作</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5A2.5 2.5 0 0 1 17.5 21H6.5A2.5 2.5 0 0 1 4 18.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"/><path d="M8.5 7.5h7"/></svg></div>
+				<h3 data-zh="圆桌论坛" data-en="Roundtable Forum"></h3>
+				<p data-zh="多位平级 Agent 通过 @ 点名或顺序接力讨论，支持自动/分步推进、无限轮数与主持人汇总，成员可独立配置模型、工具与工作区。" data-en="Peer agents debate via @-mention or ordered relay, with auto/step modes, unlimited rounds and moderator summaries; each member can have its own model, tools and workspace."></p>
+				<span class="tag" data-zh="多视角 / 接力 / 汇总" data-en="Perspectives / Relay / Summary"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="方案评审、多角色论证，以及需要形成结论与分工的跨职能讨论。" data-en="Plan reviews, multi-role argumentation, and cross-functional discussions that need conclusions and task ownership."></span></div>
 			</div>
-			<div class="card">
-				<h3>A2A 互联</h3>
-				<p>局域网 Agent 互调，支持标准 A2A 1.0 与 A2A Lite，按伙伴独立密钥与额度。</p>
-				<span class="tag">LAN / 标准协议</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 16.5 6 18a3.5 3.5 0 0 1-5-5l2-2a3.5 3.5 0 0 1 5 0"/><path d="M16.5 7.5 18 6a3.5 3.5 0 0 1 5 5l-2 2a3.5 3.5 0 0 1-5 0"/></svg></div>
+				<h3 data-zh="A2A 互联" data-en="A2A Interop"></h3>
+				<p data-zh="支持标准 A2A 1.0 与 A2A Lite，按伙伴配置密钥、协议、每日额度与超时，调用留痕并按会话映射隔离。" data-en="Supports standard A2A 1.0 and A2A Lite, with per-partner keys, protocol, daily quota and timeout; every call is traced and sessions are mapped separately."></p>
+				<span class="tag" data-zh="标准协议 / 额度 / 留痕" data-en="Standard / Quota / Trace"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="已有其他系统或团队的 Agent，需要跨进程调用其能力，而不是重复建设。" data-en="When other systems or teams already run agents and you need to call their capabilities instead of rebuilding them."></span></div>
 			</div>
-			<div class="card">
-				<h3>知识库与 RAG</h3>
-				<p>多向量库、文档解析、切片、共享与检索；聊天自动注入 Top 知识片段。</p>
-				<span class="tag">知识库 / 检索</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg></div>
+				<h3 data-zh="结构化输出与配置快照" data-en="Structured Output & Config Snapshots"></h3>
+				<p data-zh="结构化输出可开关并自定义字段（自动生成 JSON Schema 与校验）；可保存多份「配置1 / 配置2」快照（模型参数、提示词、输出字段），在对话中随时切换模型，也可绑定独立 API Key 或子智能体。" data-en="Structured output can be toggled on with custom fields (auto JSON Schema and validation); multiple named snapshots (model settings, prompt, output fields) can be saved and switched during chat, or bound to API keys and sub-agents."></p>
+				<span class="tag" data-zh="结构化 / 快照 / 多模型" data-en="Structured / Snapshots / Multi-model"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="同一任务需要不同模型分工，或需要稳定 JSON 输出接入业务系统时。" data-en="Different models for different tasks, or stable JSON output fed into business systems."></span></div>
 			</div>
-			<div class="card">
-				<h3>工具与 Skills</h3>
-				<p>网络、邮件、MCP、数据库只读、文件只读、计划、A2A、浏览器抓取等工具组，支持 ZIP 上传 Skills。</p>
-				<span class="tag">工具目录 / 按组授权</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4M5 17l7 4 7-4"/><circle cx="12" cy="12" r="3"/></svg></div>
+				<h3 data-zh="独立 API Key 与事件驱动" data-en="API Keys & Event-driven Calls"></h3>
+				<p data-zh="外部系统可用独立 API Key 同步或异步调用 Agent：支持任务 ID 查询/取消、幂等键、HMAC 签名回调与失败重试、Key 级工具/结构化/快照作用域与独立每分钟限流；前端提供异步任务页。" data-en="External systems call the agent synchronously or asynchronously with independent API keys: task query/cancel, idempotency keys, HMAC-signed callbacks with retries, per-key tool/structured-output/snapshot scopes and rate limits; an async task page is built in."></p>
+				<span class="tag" data-zh="同步 / 异步 / 回调 / 限流" data-en="Sync / Async / Callback / Rate limit"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="工单、邮件、订单等事件触发 Agent，需要异步执行并回调业务系统时。" data-en="Events such as tickets, emails or orders trigger the agent and need async execution with callbacks."></span></div>
 			</div>
-			<div class="card">
-				<h3>定时任务</h3>
-				<p>固定间隔或日历规则，让 AI 在自己的会话里自动执行任务并回看结果。</p>
-				<span class="tag">Cron / 日历</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></div>
+				<h3 data-zh="知识库与 RAG" data-en="Knowledge Base & RAG"></h3>
+				<p data-zh="支持 10 类向量库、文档解析队列、切片预览、自动解析与检索评测入口；知识库可按用户 / 部门 / 公司共享，聊天自动注入最相关片段。" data-en="Ten vector store types, document parsing queues, chunk preview, auto-parse and retrieval evaluation hooks; libraries can be shared per user, department or company, and relevant snippets are injected into chats."></p>
+				<span class="tag" data-zh="多向量库 / 共享 / 自动注入" data-en="Vector stores / Sharing / Injection"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="制度、产品资料、项目文档等企业内部知识问答与检索。" data-en="Internal Q&A and retrieval over policies, product docs and project files."></span></div>
 			</div>
-			<div class="card">
-				<h3>AI 自助配置</h3>
-				<p>AI 可配置子智能体、凭证、定时任务、A2A、MCP、Skills、知识库，所有来源标记 AI / 人工。</p>
-				<span class="tag">自动配置 / 来源标记</span>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8.2 8.2a2.6 2.6 0 0 1-3.7-3.7Z"/><path d="m5 5 3 3M4 10l3.5-1"/></svg></div>
+				<h3 data-zh="工具、Skills 与 MCP" data-en="Tools, Skills & MCP"></h3>
+				<p data-zh="16 个工具组覆盖文件、数据库、网络抓取、邮件、MCP、计划、A2A、子智能体、凭证、定时任务与知识库；支持 ZIP Skills、HTTP 与受控 stdio MCP；邮箱/数据库/Embedding 支持多份命名凭证配置（备注选填、AI 读取开关），超管可配多套系统默认证凭与 MCP，上级可为下级分配且下级私有 MCP 对上级不可见。" data-en="16 tool groups cover files, databases, web capture, email, MCP, planning, A2A, sub-agents, credentials, scheduled tasks and knowledge; supports ZIP Skills, HTTP and controlled stdio MCP; email/database/embedding support multiple named credential profiles (optional notes, AI-readable switch), superadmins can manage multiple system defaults, and managers can assign configs to reports without exposing reports' private MCPs."></p>
+				<span class="tag" data-zh="16 工具组 / 按项授权" data-en="16 groups / Per-tool grants"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="需要联网检索、发邮件、查数据库、抓网页，或复用外部 MCP / Skills 能力时。" data-en="When you need web search, email, database queries, page capture, or to reuse external MCP / Skills."></span></div>
+			</div>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg></div>
+				<h3 data-zh="定时任务与长期记忆" data-en="Scheduled Tasks & Memory"></h3>
+				<p data-zh="间隔或日历规则定时执行，支持任务级超时与立即运行；长期记忆以本地 Markdown 跨会话生效，子智能体可选独立记忆。" data-en="Interval or calendar scheduling with per-task timeout and run-now; long-term memory persists across sessions as local Markdown, and sub-agents can keep their own memory."></p>
+				<span class="tag" data-zh="Cron / 日历 / 记忆" data-en="Cron / Calendar / Memory"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="日报、巡检、提醒等周期任务，以及需要记住偏好和项目背景的长期对话。" data-en="Recurring reports, checks and reminders, plus long-running chats that must remember preferences and project context."></span></div>
+			</div>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 3 8.3 7 9.5 4-1.2 7-5.2 7-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+				<h3 data-zh="权限、审批与审计" data-en="Access, Approval & Audit"></h3>
+				<p data-zh="角色权限 → 单独授权 → 逐级收缩 → 临时授权；工具「可使用 / 需审批」独立开关，审批支持超管/上级/本人三级逐级收紧，支持一键开启/关闭所有，审批态与权限决策审计落 PostgreSQL 可在断线重启后恢复，登录支持单会话即时吊销。" data-en="Role rights → individual grants → step-by-step narrowing → temporary grants; independent tool availability and approval switches with superadmin/manager/self approval levels, one-click enable/disable all, PostgreSQL-persisted approval state and decision audit surviving disconnects/restarts, and instant session revocation."></p>
+				<span class="tag" data-zh="最小权限 / 审批 / 审计" data-en="Least privilege / Approval / Audit"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="多角色组织、需要合规审计，或要把 AI 能力开放给外部人员时。" data-en="Multi-role organizations, compliance audits, or exposing AI capabilities to external users."></span></div>
+			</div>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+				<h3 data-zh="多租户与组织" data-en="Multi-Tenancy & Org"></h3>
+				<p data-zh="公司 → 部门 → 成员三级组织，PostgreSQL RLS 硬隔离；配置优先级为个人 > 公司 > 全局；同一身份可加入多家公司并在登录时选择。" data-en="Company → department → member hierarchy with PostgreSQL RLS isolation; config priority is personal > company > global; one identity can join multiple companies and choose at login."></p>
+				<span class="tag" data-zh="公司 / 部门 / RLS" data-en="Company / Dept / RLS"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="一套平台服务多个客户或子公司，或单公司内多部门分层管理。" data-en="One platform serving multiple customers or subsidiaries, or layered management across departments in one company."></span></div>
+			</div>
+			<div class="card reveal">
+				<div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M8 12h.01M16 12h.01M9 16h6"/></svg></div>
+				<h3 data-zh="公司 / 部门机器人" data-en="Company & Department Bots"></h3>
+				<p data-zh="通用 Webhook 支持 HMAC 验签、事件去重与会话隔离；钉钉 / 企微 / QQ 适配器与长连接进程池可托管，机器人按绑定的发送者身份与权限执行。" data-en="Generic Webhook with HMAC verification, event dedupe and session isolation; DingTalk / WeCom / QQ adapters and long-connection worker pools, executing under the bound sender's identity and permissions."></p>
+				<span class="tag" data-zh="Webhook / IM 适配 / 身份绑定" data-en="Webhook / IM adapters / Identity binding"></span>
+				<div class="use"><b data-zh="适用场景" data-en="When to use"></b><span data-zh="让员工在 IM 群里直接使用 AI，或把客服/助手接入现有沟通渠道。" data-en="Let employees use AI directly in IM groups, or connect assistants to existing chat channels."></span></div>
 			</div>
 		</div>
 	</section>
 
-	<section>
-		<h2>安全边界</h2>
-		<div class="grid">
-			<div class="card">
-				<h3>服务端身份锁定</h3>
-				<p>模型不能通过参数切换 user_id；工具执行时由服务端注入真实身份。</p>
-			</div>
-			<div class="card">
-				<h3>工具权限只能收缩</h3>
-				<p>子智能体只能使用父智能体已有工具；AI 不能给自己或子智能体扩权。</p>
-			</div>
-			<div class="card">
-				<h3>单会话登录</h3>
-				<p>新登录会顶掉旧登录；改密、重置密码、角色变更、退出登录会立即吊销旧 access token。</p>
-			</div>
-			<div class="card">
-				<h3>输入防护与脱敏</h3>
-				<p>提示词注入检测、系统安全提示词、输出密钥 / Token / 私钥脱敏。</p>
-			</div>
-			<div class="card">
-				<h3>出站与文件约束</h3>
-				<p>网络 / MCP / A2A 出站校验；文件读取限制在用户工作区；路径穿越与 ZIP Slip 拦截。</p>
-			</div>
-			<div class="card">
-				<h3>只读优先</h3>
-				<p>Shell 执行、文件写入、数据库写入当前返回「暂不支持」；RAG 工具按用户目录隔离。</p>
-			</div>
+	<section class="section">
+		<div class="section-head reveal">
+			<span class="kicker" data-zh="Scenarios" data-en="Scenarios"></span>
+			<h2 data-zh="典型落地场景" data-en="Typical Scenarios"></h2>
 		</div>
-		<div class="note">
-			当前版本更适合私有化单租户或专属托管部署。公网多租户共享 SaaS 还需要租户隔离、运行时沙箱、MFA、业务限流与统一出站代理。
+		<div class="scenario-grid">
+			<div class="scenario reveal">
+				<h3 data-zh="企业知识助手" data-en="Enterprise Knowledge Assistant"></h3>
+				<p data-zh="制度、产品与项目文档统一入库，按部门共享，问答自动引用最相关片段。" data-en="Unify policies, product and project docs, share by department, and answer with the most relevant snippets."></p>
+			</div>
+			<div class="scenario reveal">
+				<h3 data-zh="IM 办公助手" data-en="IM Office Assistant"></h3>
+				<p data-zh="公司/部门机器人接入群聊，按员工本人身份与权限回答，未绑定成员直接拒绝。" data-en="Company/department bots join group chats, answering under each employee's identity and permissions; unbound members are rejected."></p>
+			</div>
+			<div class="scenario reveal">
+				<h3 data-zh="方案评审圆桌" data-en="Plan Review Roundtable"></h3>
+				<p data-zh="产品、技术、运营多位 Agent 对等讨论，主持人输出结论、分歧与分工。" data-en="Product, engineering and ops agents debate as peers while the moderator outputs conclusions, disagreements and ownership."></p>
+			</div>
+			<div class="scenario reveal">
+				<h3 data-zh="数据与调研自动化" data-en="Data & Research Automation"></h3>
+				<p data-zh="联网抓取 + 数据库只读 + 定时任务，周期性生成带来源的调研报告。" data-en="Web capture + read-only database + scheduled tasks to produce sourced research reports on a schedule."></p>
+			</div>
 		</div>
 	</section>
 
-	<section>
-		<h2>架构范式</h2>
+	<section class="section">
+		<div class="section-head reveal">
+			<span class="kicker" data-zh="Security" data-en="Security"></span>
+			<h2 data-zh="安全与边界" data-en="Security & Boundaries"></h2>
+			<p data-zh="模型只负责决定做什么，服务端负责允许做什么。" data-en="The model decides what to do; the server decides what is allowed."></p>
+		</div>
+		<div class="security-grid">
+			<div class="sec-card reveal">
+				<div class="sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+				<div>
+					<h3 data-zh="服务端身份锁定" data-en="Server-side Identity Lock"></h3>
+					<p data-zh="身份只信 JWT，模型传入的 user_id 与内部键会被丢弃；工具执行时重新注入真实身份。" data-en="Identity comes only from the JWT; model-supplied user_id and internal keys are dropped, and the real identity is injected at tool execution."></p>
+				</div>
+			</div>
+			<div class="sec-card reveal">
+				<div class="sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4M5 17l7 4 7-4"/></svg></div>
+				<div>
+					<h3 data-zh="工具权限只能收缩" data-en="Permissions Only Shrink"></h3>
+					<p data-zh="子智能体只能使用父级已有工具；AI 不能给自己或子智能体扩权，系统级工具也不能再授予子智能体。" data-en="Sub-agents may only use tools the parent already holds; AI cannot grant itself or children more power, and system tools cannot be re-granted to sub-agents."></p>
+				</div>
+			</div>
+			<div class="sec-card reveal">
+				<div class="sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 3 8.3 7 9.5 4-1.2 7-5.2 7-9.5V6Z"/><path d="M9 12h6"/></svg></div>
+				<div>
+					<h3 data-zh="输入防护与输出脱敏" data-en="Input Guard & Redaction"></h3>
+					<p data-zh="提示词注入检测（拦截 / 告警）、系统安全提示词，以及密钥、Token、私钥的自动脱敏。" data-en="Prompt-injection detection (block / warn), system safety prompts, and automatic redaction of keys, tokens and private keys."></p>
+				</div>
+			</div>
+			<div class="sec-card reveal">
+				<div class="sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a8.5 8.5 0 1 0 8.5 8.5"/><path d="M12 3v8.5h8.5"/><path d="M16.5 3.8A9 9 0 0 1 21 8.5"/></svg></div>
+				<div>
+					<h3 data-zh="出站与文件沙箱" data-en="Egress & File Sandbox"></h3>
+					<p data-zh="网络 / MCP / A2A / 回调统一 SSRF 校验；文件访问使用 realpath 沙箱：个人工作区/个人文件夹本人可控，部门/公司/系统根目录（默认关闭）由管理员设上限、个人只能收缩，越权提示列出可访问文件夹，拦截路径穿越与 ZIP Slip。" data-en="Unified SSRF checks for network / MCP / A2A / callbacks; realpath file sandbox: personal workspace/folder is user-controlled, department/company/system root (disabled by default) have admin upper bounds that users can only shrink, denials list accessible folders, blocking path traversal and ZIP Slip."></p>
+				</div>
+			</div>
+		</div>
+		<div class="note"
+		     data-zh="已知边界：Shell、数据库写入与文件写入默认关闭，需显式开启或按版本受控开放；MCP 支持 HTTP 与受控 stdio（默认关闭）；标准 A2A 需可选依赖且任务存储为进程内；钉钉/企微/QQ 真实协议需官方 SDK 与凭据对接；公网共享 SaaS 仍需补 MFA、运行时沙箱与统一出站代理。"
+		     data-en="Known limits: Shell, database writes and file writes are disabled by default and must be explicitly enabled or opened in a controlled way; MCP supports HTTP and controlled stdio (disabled by default); standard A2A needs an optional dependency and uses in-process task storage; real DingTalk/WeCom/QQ protocols need official SDKs and credentials; public shared SaaS still needs MFA, runtime sandboxing and a unified egress proxy."></div>
+	</section>
+
+	<section class="section">
+		<div class="section-head reveal">
+			<span class="kicker" data-zh="Architecture" data-en="Architecture"></span>
+			<h2 data-zh="架构与技术栈" data-en="Architecture & Stack"></h2>
+		</div>
 		<div class="layers">
-			<div class="layer"><b>接入层</b><span>Vue 3 SPA · Nginx 子路径部署 · FastAPI REST / SSE · Bearer JWT</span></div>
-			<div class="layer"><b>编排层</b><span>Main Agent · SubAgent · Super Agent（1 主 + N 子会话）· Roundtable 圆桌接力</span></div>
-			<div class="layer highlight"><b>能力层</b><span>Toolkit · Skills · MCP · A2A · RAG / 知识库 · 长期记忆 · 定时任务 · 浏览器抓取</span></div>
-			<div class="layer"><b>治理层</b><span>IAM 页面权限 · AI 工具权限收缩 · 身份锁定 · 输入防护 · 输出脱敏 · 审批与审计</span></div>
-			<div class="layer"><b>存储层</b><span>PostgreSQL · SQLite / 向量库 · 用户工作区 · 子智能体独立记忆目录</span></div>
+			<div class="layer reveal"><b data-zh="接入层" data-en="Access"></b><span data-zh="Vue 3 SPA · Nginx 子路径部署 · FastAPI REST / SSE / 异步任务 · JWT + 可轮换刷新令牌 + 独立 API Key" data-en="Vue 3 SPA · Nginx sub-path deployment · FastAPI REST / SSE / async tasks · JWT + rotatable refresh tokens + API keys"></span></div>
+			<div class="layer reveal"><b data-zh="编排层" data-en="Orchestration"></b><span data-zh="主 / 子 / 超级 Agent · 圆桌论坛 · 定时任务 · 公司/部门机器人 · 消息分支与续传" data-en="Main / Sub / Super agents · Roundtable · Scheduled tasks · Company/department bots · Branching & resume"></span></div>
+			<div class="layer highlight reveal"><b data-zh="能力层" data-en="Capabilities"></b><span data-zh="16 工具组 · Skills · MCP · A2A · 10 类向量库 RAG · 结构化输出与配置快照 · 多凭证管理 · 长期记忆 · TTS · 附件与上下文压缩" data-en="16 tool groups · Skills · MCP · A2A · 10 vector store types · Structured output & config snapshots · Multi-profile credentials · Long-term memory · TTS · Attachments & context compression"></span></div>
+			<div class="layer reveal"><b data-zh="治理层" data-en="Governance"></b><span data-zh="角色 / 逐级收缩 / 临时授权 · 工具审批与审计 · 多租户 RLS · 输入防护 · 输出脱敏" data-en="Roles / step-down narrowing / temporary grants · Tool approval & audit · Multi-tenant RLS · Input guard · Output redaction"></span></div>
+			<div class="layer reveal"><b data-zh="存储与运行" data-en="Storage & Runtime"></b><span data-zh="PostgreSQL 17 · Redis（多 worker SSE / 并发名额 / 限流） · Alembic 迁移 · 公司/部门/个人工作区 · Nginx · MX_Agent runtime (scope)" data-en="PostgreSQL 17 · Redis (multi-worker SSE, concurrency slots, rate limiting) · Alembic migrations · Company/department/user workspaces · Nginx · MX_Agent runtime (scope)"></span></div>
 		</div>
-		<div class="note">
-			设计原则：模型只负责“决定做什么”，服务端负责“允许做什么”。工具、身份、路径、数据库连接与出站地址都由服务端装配和校验。
+		<div class="note"
+		     data-zh="技术栈：Vue 3 · Vite · Element Plus · FastAPI · SQLAlchemy async + Alembic · PostgreSQL 17 · Redis · MX_Agent 多智能体运行时（scope 框架）。支持单机多 worker 与多租户 SaaS，RLS 强制需使用非超级用户运行角色；CI 包含 pytest / 契约检查 / 前端构建 / Playwright E2E / Docker 构建。"
+		     data-en="Stack: Vue 3 · Vite · Element Plus · FastAPI · SQLAlchemy async + Alembic · PostgreSQL 17 · Redis · MX_Agent runtime (scope). Supports multi-worker single-host and multi-tenant SaaS; enforcing RLS requires a non-superuser runtime role; CI runs pytest, contract checks, frontend build, Playwright E2E and Docker build."></div>
+	</section>
+
+	<section class="custom reveal" id="custom">
+		<div class="section-head">
+			<span class="kicker" data-zh="Custom Development" data-en="Custom Development"></span>
+			<h2 data-zh="需要贴合业务的定制开发？" data-en="Need something tailored to your business?"></h2>
+			<p data-zh="除了标准产品，我们也提供私有化交付与定制开发，把 Agent 能力嵌进你现有的系统、数据与流程，而不是让你迁就一套通用工具。"
+			   data-en="Beyond the standard product, we also deliver private deployments and custom development — embedding agent capabilities into your existing systems, data and workflows instead of forcing you onto a generic tool."></p>
+		</div>
+
+		<div class="scope-grid">
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+				<div>
+					<h3 data-zh="私有化与内网部署" data-en="Private & Intranet Deployment"></h3>
+					<p data-zh="内网离线、数据不出域、等保合规，按你的服务器与网络策略落地。" data-en="Offline intranet, data stays on-prem and compliance-ready, deployed to your servers and network policy."></p>
+				</div>
+			</div>
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 16.5 6 18a3.5 3.5 0 0 1-5-5l2-2a3.5 3.5 0 0 1 5 0"/><path d="M16.5 7.5 18 6a3.5 3.5 0 0 1 5 5l-2 2a3.5 3.5 0 0 1-5 0"/></svg></div>
+				<div>
+					<h3 data-zh="业务系统对接" data-en="System Integration"></h3>
+					<p data-zh="对接 ERP、CRM、OA、工单、数据库与既有 API，让 AI 真正进入业务链路。" data-en="Connect ERP, CRM, OA, ticketing, databases and existing APIs so AI joins the real business flow."></p>
+				</div>
+			</div>
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8 19 19M19 5l-2.2 2.2M7.2 16.8 5 19"/></svg></div>
+				<div>
+					<h3 data-zh="智能体与流程定制" data-en="Agents & Workflows"></h3>
+					<p data-zh="按岗位与业务流定制角色、工具链、审批节点、交接规则与输出格式。" data-en="Tailor roles, toolchains, approval steps, handover rules and output formats to each role and workflow."></p>
+				</div>
+			</div>
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5A2.5 2.5 0 0 1 17.5 21H6.5A2.5 2.5 0 0 1 4 18.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"/><path d="M8.5 7.5h7"/></svg></div>
+				<div>
+					<h3 data-zh="知识库与数据治理" data-en="Knowledge & Data"></h3>
+					<p data-zh="文档清洗、切片策略、权限共享与检索评测调优，提升回答准确率。" data-en="Document cleanup, chunking strategy, shared permissions and retrieval tuning to raise answer accuracy."></p>
+				</div>
+			</div>
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></div>
+				<div>
+					<h3 data-zh="品牌与界面定制" data-en="Branding & UI"></h3>
+					<p data-zh="独立域名、Logo、主题色与白标交付，对外呈现为你的产品。" data-en="Your own domain, logo, theme colors and white-label delivery, presented as your own product."></p>
+				</div>
+			</div>
+			<div class="scope">
+				<div class="scope-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 0 1 4 4v1h2a2 2 0 0 1 2 2v2h-3v6H7v-6H4v-2a2 2 0 0 1 2-2h2V7a4 4 0 0 1 4-4Z"/></svg></div>
+				<div>
+					<h3 data-zh="模型与算力适配" data-en="Models & Infrastructure"></h3>
+					<p data-zh="接入公有云、本地推理或国产模型，按成本、延迟与合规要求选型。" data-en="Hook up public cloud, local inference or domestic models, chosen for cost, latency and compliance."></p>
+				</div>
+			</div>
+		</div>
+
+		<div class="steps">
+			<div class="step"><b>1</b><h3 data-zh="需求沟通" data-en="Discovery"></h3><p data-zh="明确业务目标、数据边界与交付形态。" data-en="Clarify business goals, data boundaries and delivery form."></p></div>
+			<div class="step"><b>2</b><h3 data-zh="方案与报价" data-en="Proposal & Quote"></h3><p data-zh="输出架构、里程碑、周期与费用。" data-en="Deliver architecture, milestones, timeline and cost."></p></div>
+			<div class="step"><b>3</b><h3 data-zh="开发联调" data-en="Build & Integrate"></h3><p data-zh="迭代开发、联调测试与安全验收。" data-en="Iterative builds, integration testing and security acceptance."></p></div>
+			<div class="step"><b>4</b><h3 data-zh="交付运维" data-en="Delivery & Support"></h3><p data-zh="部署上线、培训交付与后续运维支持。" data-en="Go live, training handover and ongoing support."></p></div>
+		</div>
+
+		<div class="custom-actions">
+			<a class="btn btn-primary" href="mailto:mingxin0108@139.com?subject=MX_Agent%20%E5%AE%9A%E5%88%B6%E5%92%A8%E8%AF%A2" data-zh="联系定制 →" data-en="Talk to Us →"></a>
+			<a class="btn btn-ghost" href="mailto:mingxin0108@139.com?subject=MX_Agent%20%E9%A2%84%E7%BA%A6%E6%BC%94%E7%A4%BA" data-zh="预约演示" data-en="Book a Demo"></a>
 		</div>
 	</section>
 
-	<section>
-		<h2>Agent 逻辑闭环</h2>
-		<div class="flow">
-			<div class="step"><em>1</em><h3>理解意图</h3><p>识别用户目标、约束、是否需要外部资料或工具。</p></div>
-			<div class="step"><em>2</em><h3>制定计划</h3><p>拆解任务，决定自己完成、调用工具，还是委派子智能体。</p></div>
-			<div class="step"><em>3</em><h3>选择能力</h3><p>从已授权的工具 / Skills / MCP / A2A / 知识库中选择，不允许越权。</p></div>
-			<div class="step"><em>4</em><h3>执行观察</h3><p>调用工具，读取结果，处理失败、重试或换方案。</p></div>
-			<div class="step"><em>5</em><h3>反思记忆</h3><p>输出结论；长期任务写入记忆，临时任务结束即释放。</p></div>
-		</div>
-		<div class="note">
-			Agent 不是一次性问答，而是“计划 → 工具 → 观察 → 调整”的循环；多智能体只是把这个循环分发到不同角色上。
-		</div>
-	</section>
-
-	<section>
-		<h2>子智能体生命周期决策</h2>
-		<div class="split">
-			<div class="card">
-				<h3>什么时候创建</h3>
-				<p>没有可复用的能力，且任务边界清晰、适合独立上下文执行时，创建新的子智能体。</p>
-			</div>
-			<div class="card">
-				<h3>什么时候复用</h3>
-				<p>已有子智能体的描述、标签、工具与当前任务匹配时，优先复用，不重复造一个近似 Agent。</p>
-			</div>
-			<div class="card">
-				<h3>什么时候修改</h3>
-				<p>职责变化、工具增减、提示词调整时，更新同名子智能体，而不是新建一个“升级版”。</p>
-			</div>
-			<div class="card">
-				<h3>什么时候销毁</h3>
-				<p>临时任务完成、TTL 到期，或能力已被合并时删除；临时 Agent 由后台 worker 兜底清理。</p>
-			</div>
-		</div>
-	</section>
-
-	<section>
-		<h2>工具权限收缩模型</h2>
-		<div class="shrink">
-			<span class="node">用户有效工具</span>
-			<span class="arrow">→</span>
-			<span class="node">主 Agent Toolkit</span>
-			<span class="arrow">→</span>
-			<span class="node">子 Agent 子集</span>
-			<span class="arrow">⊆</span>
-			<span>只能收缩，不能放开</span>
-		</div>
-		<ul class="list">
-			<li>子智能体工具必须存在于父 Toolkit，执行前再次校验。</li>
-			<li>AI 不能给自己或子智能体授予新工具、模型或 API Key。</li>
-			<li>Shell 执行、文件写入、数据库写入当前统一返回「暂不支持」。</li>
-			<li>RAG 存储目录与 Embedding 配置由服务端强制注入，模型不能改。</li>
-			<li>MCP / A2A / 模型地址做出站校验，路径穿越与 ZIP Slip 拦截。</li>
-		</ul>
-	</section>
-
-	<section>
-		<h2>典型协作模式</h2>
-		<div class="grid">
-			<div class="card">
-				<h3>单 Agent + 工具</h3>
-				<p>适合查询、抓取、发邮件、读知识库、生成报告等单线程任务。</p>
-			</div>
-			<div class="card">
-				<h3>主 Agent + 子 Agent</h3>
-				<p>主 Agent 负责规划和汇总，子 Agent 负责调研、写作、审查等独立子任务。</p>
-			</div>
-			<div class="card">
-				<h3>超级智能体</h3>
-				<p>1 个主会话长期维护多个子会话，适合持续项目、多人设分工与长期上下文。</p>
-			</div>
-			<div class="card">
-				<h3>圆桌论坛</h3>
-				<p>多个平级 Agent 按 @ 点名或顺序接力，最后由主持人汇总分歧与结论。</p>
-			</div>
-		</div>
-	</section>
-
-	<section>
-		<h2>技术栈与部署</h2>
-		<div class="split">
-			<div class="card">
-				<h3>技术栈</h3>
-				<ul class="list">
-					<li>前端：Vue 3 · Vite · Element Plus · Pinia</li>
-					<li>后端：FastAPI · SQLAlchemy async · PostgreSQL</li>
-					<li>框架：AgentScope 多智能体运行时</li>
-					<li>流式：SSE · 断线续传 · 事件缓冲</li>
-					<li>部署：Nginx 子路径 + 独立后端进程</li>
-				</ul>
-			</div>
-			<div class="card">
-				<h3>部署形态</h3>
-				<ul class="list">
-					<li>私有化单租户：当前架构可直接使用</li>
-					<li>专属托管：一客户一实例 / 一数据库</li>
-					<li>公网共享 SaaS：需补租户隔离、沙箱、MFA、限流与统一出站代理</li>
-				</ul>
-			</div>
-		</div>
-	</section>
-
-	<section>
-		<h2>快速入口</h2>
-		<div class="grid">
-			<a class="card" href="/agent_scope/">
-				<h3>工作台 / 对话</h3>
-				<p>进入 Agent Scope 主界面，开始对话与配置。</p>
-				<span class="tag">/agent_scope/</span>
-			</a>
-			<a class="card" href="/all/list/">
-				<h3>项目导航</h3>
-				<p>返回 5080 端口全部项目介绍页。</p>
-				<span class="tag">/all/list/</span>
-			</a>
+	<section class="cta reveal">
+		<h2 data-zh="从一次对话，到一套企业 Agent 基础设施" data-en="From a single chat to enterprise agent infrastructure"></h2>
+		<p data-zh="进入工作台，创建你的第一个智能体；需要私有化、多租户或系统对接时，我们可以一起定制。" data-en="Open the workspace and create your first agent; when you need private deployment, multi-tenancy or system integration, we can tailor it together."></p>
+		<div class="actions" style="margin-top:0">
+			<a class="btn btn-primary" href="/agent_scope/" data-zh="进入系统 →" data-en="Enter Platform →"></a>
+			<a class="btn btn-ghost" href="#custom" data-zh="了解定制" data-en="Customization"></a>
 		</div>
 	</section>
 
 	<footer>
-		<span>Agent Scope · 多智能体协作平台</span>
-		<span>部署路径：<code>/agent_scope/</code> · 更新于 2026-12-09</span>
+		<span data-zh="MX_Agent · 企业级 Agent 运行与协作平台" data-en="MX_Agent · Enterprise Agent Runtime & Integration"></span>
+		<span><span data-zh="部署路径：" data-en="Path: "></span><code>/agent_scope/</code> · v0.33.32 · 2026-12-17</span>
 	</footer>
-</div>
+</main>
+
+<script>
+	(function () {
+		var STORAGE_KEY = 'mx_agent_profile_lang';
+		var TITLES = {
+			zh: 'MX_Agent · 企业级 Agent 运行与协作平台',
+			en: 'MX_Agent · Enterprise Agent Runtime & Integration'
+		};
+
+		function apply(lang) {
+			var isEn = lang === 'en';
+			document.documentElement.lang = isEn ? 'en' : 'zh-CN';
+			document.title = isEn ? TITLES.en : TITLES.zh;
+			document.querySelectorAll('[data-zh][data-en]').forEach(function (el) {
+				el.textContent = isEn ? el.dataset.en : el.dataset.zh;
+			});
+			document.querySelectorAll('.lang button').forEach(function (btn) {
+				btn.classList.toggle('active', btn.dataset.lang === lang);
+			});
+			try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) {}
+		}
+
+		var saved = null;
+		try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+		var param = null;
+		try { param = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+		var initial = (param === 'zh' || param === 'en') ? param
+			: (saved || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'));
+
+		document.querySelectorAll('.lang button').forEach(function (btn) {
+			btn.addEventListener('click', function () { apply(btn.dataset.lang); });
+		});
+
+		apply(initial);
+
+		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		var items = document.querySelectorAll('.reveal');
+		if (reduce || !('IntersectionObserver' in window)) {
+			items.forEach(function (el) { el.classList.add('in'); });
+		} else {
+			var io = new IntersectionObserver(function (entries) {
+				entries.forEach(function (entry) {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('in');
+						io.unobserve(entry.target);
+					}
+				});
+			}, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+			items.forEach(function (el, i) {
+				el.style.transitionDelay = Math.min(i % 3, 3) * 60 + 'ms';
+				io.observe(el);
+			});
+			setTimeout(function () {
+				items.forEach(function (el) { el.classList.add('in'); });
+			}, 1600);
+		}
+	})();
+</script>
 </body>
 </html>

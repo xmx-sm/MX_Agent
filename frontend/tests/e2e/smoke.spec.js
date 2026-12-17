@@ -132,3 +132,14 @@ test('异步任务页面展示任务列表并可打开详情', async ({ page }) 
   await expect(page.getByText('异步任务详情')).toBeVisible()
   await expect(page.getByText('task-1')).toBeVisible()
 })
+
+
+test('项目介绍页展示 MX_Agent 品牌与最新能力', async ({ page }) => {
+  await page.goto('/agent_scope/profile/?lang=zh')
+  await expect(page).toHaveTitle(/MX_Agent/)
+  const body = await page.locator('body').innerText()
+  expect(body).toContain('MX_Agent')
+  expect(body).toContain('独立 API Key 与事件驱动')
+  expect(body).toContain('结构化输出与配置快照')
+  expect(body).not.toContain('Agent Scope')
+})
