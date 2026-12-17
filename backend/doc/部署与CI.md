@@ -96,3 +96,16 @@ npm run test:e2e
 
 - `playwright.config.js` 使用 `vite preview` 启动构建产物，`tests/e2e/smoke.spec.js` 用接口 mock 覆盖登录页、Agent 设置 API Key 作用域入口、异步任务页。
 - CI `frontend` job 已包含 Playwright 浏览器安装与 E2E smoke 运行。
+
+## 七、Nginx 反向代理（v0.33.31 重写）
+
+完整说明见仓库 [`deploy/nginx/README.md`](../../deploy/nginx/README.md)，配置片段见 [`deploy/nginx/agent_scope.conf`](../../deploy/nginx/agent_scope.conf)。
+
+要点：
+
+- 前端按 `VITE_BASE=/agent_scope/`、`VITE_API_BASE=/agent_scope/api` 构建，静态产物放 `/var/www/html/agent_scope`；`agent_scope.conf` 是 **server 块内的 location 片段**，include 到监听 `5080`（或 HTTPS `443`）的 server 块。
+- `/agent_scope/` 使用 `root /var/www/html;` + `try_files $uri $uri/ /agent_scope/index.html`，支持所有 Vue history 深链（含 `/agent_scope/agent-async-tasks`、`/agent_scope/agent-settings`、`/agent_scope/admin/agent`）；`assets/` 长缓存，`index.html` 不缓存，缺失资源 404。
+- `/agent_scope/api/` 直接 `proxy_pass http://127.0.0.1:8000/api/`（不再依赖 rewrite）；配置 `proxy_http_version 1.1`、`Connection ""`、`proxy_buffering off`、`proxy_request_buffering off`、读写超时 `3600s`、`client_max_body_size 20m`、`X-Api-Key` 显式转发。
+- 覆盖新功能路径：SSE 流式对话/续传、附件/知识库上传、独立 API Key 同步 `POST /agent_scope/api/agent/invoke` 与异步 `POST /agent_scope/api/agent/invoke/async`、异步任务查询/取消；异步回调是后端出站请求，不经 Nginx 入站。
+- 标准 A2A Agent Card `/agent_scope/.well-known/agent-card.json` 独立直连后端根路径。
+- 已使用 `nginx -t` 对 location 片段做语法校验；文档包含排障表（深链 404、SSE 缓冲/504、上传 413、API Key 401、回调未收到等）。

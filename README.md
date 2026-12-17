@@ -6,7 +6,7 @@
 
 MX_Agent 是面向企业的 Agent 运行与协作平台，以统一 **Agent Runtime**（`scope/` 框架）为核心，上层为 FastAPI 后端 + Vue 3 前端。通过集中式身份认证、分级权限治理、工具调用与 A2A 伙伴机制，把企业现有业务系统、数据资源与外部 AI Agent 连接起来。**支持私有化部署与 B2B 多租户 SaaS 两种形态。**
 
-> 当前版本：`v0.33.30` ｜ 遇到问题请联系：mingxin0108@139.com
+> 当前版本：`v0.33.31` ｜ 遇到问题请联系：mingxin0108@139.com
 
 ## 核心设计理念
 
@@ -96,18 +96,18 @@ cd backend && ../.venv/bin/python scripts/check_service_contract.py
 
 依赖声明见 `pyproject.toml` / `backend/requirements*.txt`，CI 流水线见 `.github/workflows/ci.yml`，详细说明见 [部署与CI.md](backend/doc/部署与CI.md)。
 
-生产构建与 Nginx 部署：
+生产构建与 Nginx 部署（完整说明见 [deploy/nginx/README.md](deploy/nginx/README.md)）：
 
 ```bash
 cd frontend && npm run build
 install -d /var/www/html/agent_scope
 rsync -a --delete dist/ /var/www/html/agent_scope/
-# 将 deploy/nginx/agent_scope.conf 并入监听 5080 的 server 块
+# 将 deploy/nginx/agent_scope.conf（location 片段）include 进监听 5080 的 server 块
 nginx -t && systemctl reload nginx              # http://127.0.0.1:5080/agent_scope/
 ```
 
 > 前端新增菜单/路由后必须重新构建并同步 `dist`，否则会出现“菜单已显示但点击无反应”。
-> Nginx：`/agent_scope/` 提供静态产物并回落 `index.html`；`/agent_scope/api/` 剥前缀转发到后端 `127.0.0.1:8000/api/`。
+> Nginx：`/agent_scope/` 用 `root + try_files` 提供 SPA 静态产物并回落 `index.html`；`/agent_scope/api/` 统一代理到后端 `127.0.0.1:8000/api/`（SSE 关闭响应缓冲、上传 20MB、独立 API Key 同步/异步调用与任务接口均走该前缀，显式转发 `X-Api-Key`）。
 
 ### 首次账号
 
