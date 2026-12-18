@@ -22,6 +22,12 @@ const routes = [
         meta: { title: '工作台', permission: 'dashboard' }
       },
       {
+        path: 'agent-files',
+        name: 'AgentFiles',
+        component: () => import('../views/Files.vue'),
+        meta: { title: '文件管理', permission: 'ai.use' }
+      },
+      {
         path: 'my-tools',
         name: 'MyTools',
         component: () => import('../views/MyTools.vue'),

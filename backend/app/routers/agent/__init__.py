@@ -9,6 +9,7 @@ from app.routers.agent import (
     chat,
     collaboration,
     config,
+    files,
     knowledge,
     media,
     memory,
@@ -20,7 +21,7 @@ from app.routers.agent import (
 router = APIRouter(prefix="/agent", tags=["Agent 对话"])
 for module in (
     config, chat, knowledge, resources, collaboration, roundtable,
-    automation, media, memory, api_keys,
+    automation, media, memory, api_keys, files,
 ):
     router.include_router(module.router)
 
