@@ -76,6 +76,15 @@ async def async_register(params: dict) -> dict:
     session.add(tenant)
     await session.flush()
 
+    default_role = str(
+        await async_get_config(
+            {"session": session, "key": "default_role", "default": "user"}
+        )
+        or "user"
+    ).strip().lower()
+    if default_role not in ("user", "admin"):
+        default_role = "user"
+
     user = User(
         identity_id=identity.id,
         username=username,
@@ -83,9 +92,9 @@ async def async_register(params: dict) -> dict:
         email=email,
         phone=phone,
         password_hash=identity.password_hash,
-        # 自助注册只创建新租户的公司管理员，绝不授予平台超级管理员；
-        # 租户内更高权限仍需由平台超管在后台分配。
-        role="admin",
+        # 自助注册角色遵循系统配置 default_role（默认普通用户 user）；
+        # 绝不授予平台超级管理员，租户内更高权限仍需由平台超管分配。
+        role=default_role,
         is_platform_admin=False,
         tenant_id=tenant.id,
         is_active=True,
