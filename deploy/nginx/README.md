@@ -1,6 +1,6 @@
 # MX_Agent Nginx 部署说明
 
-> 适用版本：`v0.33.37` 及之后。仓库内配置片段：[`deploy/nginx/agent_scope.conf`](./agent_scope.conf)
+> 适用版本：`v0.33.38` 及之后。仓库内配置片段：[`deploy/nginx/agent_scope.conf`](./agent_scope.conf)
 
 MX_Agent 默认以 **子路径 `/agent_scope/`** 部署在同一域名/端口下：
 

@@ -37,6 +37,10 @@ async def async_system_defaults(params: dict) -> dict[str, Any]:
         """读取系统配置。"""
         return await async_get_config({"session": session, "key": key, "default": default})
 
+    system_prompt_enabled = bool(
+        await get("ai.system_prompt_enabled", True)
+    )
+    global_prompt = await get("ai.system_prompt", "")
     return {
         "provider": await get("ai.provider", "openai-compatible"),
         "base_url": await get("ai.base_url", ""),
@@ -55,7 +59,8 @@ async def async_system_defaults(params: dict) -> dict[str, Any]:
         "structured_output_profile_id": "",
         "generation_configured": False,
         "thinking_configured": False,
-        "system_prompt": await get("ai.system_prompt", ""),
+        "system_prompt_enabled": system_prompt_enabled,
+        "system_prompt": global_prompt if system_prompt_enabled else "",
     }
 
 
