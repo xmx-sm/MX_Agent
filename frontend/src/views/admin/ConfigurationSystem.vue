@@ -31,7 +31,14 @@
               <code class="config-key">{{ item.key }} = {{ item.default }}</code>
             </div>
             <div class="config-control">
-              <el-switch v-if="item.value_type === 'bool'" v-model="item.value" />
+              <el-switch
+                v-if="item.value_type === 'bool'"
+                v-model="item.value"
+                inline-prompt
+                active-text="开"
+                inactive-text="关"
+                style="width: 52px"
+              />
               <el-input-number
                 v-else-if="item.value_type === 'int' || item.value_type === 'float'"
                 v-model="item.value"
