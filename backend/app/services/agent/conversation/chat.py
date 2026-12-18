@@ -220,6 +220,7 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
     tools_enabled = bool(params.get("tools_enabled", True))
     subagent_lifecycle = ""
     automation_available = False
+    file_context = ""
     source = str(params.get("source") or "web")
     is_cron_source = source == "cron"
     profile_id = params.get("profile_id")
@@ -397,6 +398,34 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                     "workspace": params.get("toolkit_workspace"),
                     "tool_filter": params.get("toolkit_tool_filter"),
                 })
+                from app.services.agent.runtime.file_access import (
+                    async_resolve_file_policy,
+                )
+
+                file_policy = await async_resolve_file_policy(
+                    {
+                        "session": session,
+                        "user": user,
+                        "workspace": params.get("toolkit_workspace"),
+                    }
+                )
+                accessible = "；".join(
+                    f"{item.get('label') or item.get('key')}"
+                    f"({item.get('access_label') or item.get('access')})：{item.get('path')}"
+                    for item in (file_policy.get("folders") or [])
+                    if item.get("readable") or item.get("writable")
+                )
+                file_context = (
+                    "\n\n## 文件访问说明\n"
+                    f"- 当前个人工作区：{file_policy.get('workspace') or ''}\n"
+                    f"- 可访问文件夹：{accessible or '无'}\n"
+                    "- 你可以直接使用 Glob / Read / Grep 访问以上目录，不需要向用户索要路径；"
+                    "用户要求列出或查看文件时应直接调用文件工具，而不是只做文字说明。\n"
+                    "- Glob 默认只在个人工作区搜索；查找上传附件或个人文件夹内容时，"
+                    "请传入 path 参数指定个人文件夹或其 attachments 子目录。\n"
+                    "- 用户上传的附件保存在个人文件夹下的 attachments/ 目录，"
+                    "附件区块已给出绝对路径，可直接用 Read 读取。"
+                )
                 if super_ctx and super_ctx.get("role") == "main" and super_depth == 0:
                     from app.services.agent.collaboration.super_tools import build_super_group
 
@@ -569,6 +598,8 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
             "- 创建前先用 automation_list 查看已有任务；存在同名或同指令任务时应更新而不是重复新建。\n"
             "- 不要在一次请求中批量创建多个相似定时任务。"
         )
+    if file_context:
+        full_prompt += file_context
     if structured_cfg.get("enabled") and structured_cfg.get("fields"):
         full_prompt += build_structured_instruction(structured_cfg["fields"])
     full_prompt += (
