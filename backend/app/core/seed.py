@@ -211,6 +211,20 @@ async def async_seed(params: dict) -> None:
         created_configs += 1
 
     created_menus = 0
+    from app.services.access.security.prompt import (
+        _FIXED_GUARD_TEXT,
+        _LEGACY_GUARD_TEXT,
+    )
+
+    guard_row = await session.get(SystemConfig, "security.prompt_guard_text")
+    if guard_row is not None:
+        try:
+            guard_value = json.loads(guard_row.value)
+        except (TypeError, ValueError):
+            guard_value = guard_row.value
+        if guard_value == _LEGACY_GUARD_TEXT:
+            guard_row.value = json.dumps(_FIXED_GUARD_TEXT, ensure_ascii=False)
+            created_configs += 1
     layout_marker = await session.get(SystemConfig, "__meta.menu_layout_v9")
     if layout_marker is None:
         legacy_keys = [
