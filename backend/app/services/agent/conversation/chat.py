@@ -33,6 +33,7 @@ from app.services.agent.structured_output import (
     parse_structured_output,
 )
 from app.services.config.service import async_get_config
+from app.services.config.meta import CONFIG_BY_KEY
 from app.services.agent.config.user_config import async_effective
 from app.services.agent.structured_profiles import async_resolve_structured_profile
 from app.services.access.security.guard import _redact_text, async_guard_input
@@ -220,7 +221,9 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
     tools_enabled = bool(params.get("tools_enabled", True))
     subagent_lifecycle = ""
     automation_available = False
-    file_context = ""
+    file_workspace = ""
+    file_accessible = ""
+    prompt_hints: dict = {}
     source = str(params.get("source") or "web")
     is_cron_source = source == "cron"
     profile_id = params.get("profile_id")
@@ -329,6 +332,21 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                 ),
             }
         )
+        for hint_key in (
+            "ai.prompt.inject_builtin",
+            "ai.prompt.attachment_hint",
+            "ai.prompt.file_access_hint",
+            "ai.prompt.automation_hint",
+            "ai.prompt.cron_hint",
+            "ai.prompt.subagent_hint",
+        ):
+            prompt_hints[hint_key] = await async_get_config(
+                {
+                    "session": session,
+                    "key": hint_key,
+                    "default": CONFIG_BY_KEY.get(hint_key, {}).get("value", ""),
+                }
+            )
         if save_user_message:
             await async_save_message(
                 {
@@ -409,22 +427,12 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
                         "workspace": params.get("toolkit_workspace"),
                     }
                 )
-                accessible = "；".join(
+                file_workspace = str(file_policy.get("workspace") or "")
+                file_accessible = "；".join(
                     f"{item.get('label') or item.get('key')}"
                     f"({item.get('access_label') or item.get('access')})：{item.get('path')}"
                     for item in (file_policy.get("folders") or [])
                     if item.get("readable") or item.get("writable")
-                )
-                file_context = (
-                    "\n\n## 文件访问说明\n"
-                    f"- 当前个人工作区：{file_policy.get('workspace') or ''}\n"
-                    f"- 可访问文件夹：{accessible or '无'}\n"
-                    "- 你可以直接使用 Glob / Read / Grep 访问以上目录，不需要向用户索要路径；"
-                    "用户要求列出或查看文件时应直接调用文件工具，而不是只做文字说明。\n"
-                    "- Glob 默认只在个人工作区搜索；查找上传附件或个人文件夹内容时，"
-                    "请传入 path 参数指定个人文件夹或其 attachments 子目录。\n"
-                    "- 用户上传的附件保存在个人文件夹下的 attachments/ 目录，"
-                    "附件区块已给出绝对路径，可直接用 Read 读取。"
                 )
                 if super_ctx and super_ctx.get("role") == "main" and super_depth == 0:
                     from app.services.agent.collaboration.super_tools import build_super_group
@@ -582,33 +590,35 @@ async def async_stream_chat(params: dict) -> AsyncGenerator[str, None]:
         full_prompt += knowledge_text
     if security_prompt:
         full_prompt += "\n\n" + security_prompt.strip()
-    if subagent_lifecycle:
-        full_prompt += subagent_lifecycle
-    if is_cron_source:
-        full_prompt += (
-            "\n\n## 定时任务执行\n"
-            "当前不是用户在实时对话，而是定时任务按计划自动触发。请直接完成本次定时任务指令并汇报结果；"
-            "不要创建、修改、启停、删除或再次安排任何定时任务，不要反问用户，也不要重复执行与本次无关的操作。"
-        )
-    elif automation_available:
-        full_prompt += (
-            "\n\n## 定时任务工具使用规则\n"
-            "- 只有当用户在当前请求中明确要求创建、修改、启停、执行或删除定时任务时，才可调用对应的自动化工具。\n"
-            "- 禁止自行、主动或揣测用户意图创建定时任务；普通问答与一次性任务不要自动创建定时任务。\n"
-            "- 创建前先用 automation_list 查看已有任务；存在同名或同指令任务时应更新而不是重复新建。\n"
-            "- 不要在一次请求中批量创建多个相似定时任务。"
-        )
-    if file_context:
-        full_prompt += file_context
+    inject_builtin = bool(prompt_hints.get("ai.prompt.inject_builtin", True))
+    if inject_builtin:
+        def _hint(key: str) -> str:
+            return str(prompt_hints.get(key) or "").strip()
+
+        if subagent_lifecycle:
+            subagent_hint = _hint("ai.prompt.subagent_hint")
+            if subagent_hint:
+                full_prompt += "\n\n" + subagent_hint
+        if is_cron_source:
+            cron_hint = _hint("ai.prompt.cron_hint")
+            if cron_hint:
+                full_prompt += "\n\n" + cron_hint
+        elif automation_available:
+            automation_hint = _hint("ai.prompt.automation_hint")
+            if automation_hint:
+                full_prompt += "\n\n" + automation_hint
+        if file_workspace or file_accessible:
+            file_hint = _hint("ai.prompt.file_access_hint")
+            if file_hint:
+                file_hint = file_hint.replace("{workspace}", file_workspace).replace(
+                    "{accessible}", file_accessible or "无"
+                )
+                full_prompt += "\n\n" + file_hint
+        attachment_hint = _hint("ai.prompt.attachment_hint")
+        if attachment_hint:
+            full_prompt += "\n\n" + attachment_hint
     if structured_cfg.get("enabled") and structured_cfg.get("fields"):
         full_prompt += build_structured_instruction(structured_cfg["fields"])
-    full_prompt += (
-        "\n\n## 用户附件说明\n"
-        "用户上传的文件内容会直接出现在消息中的 [附件 ...] 或 [历史附件 ...] 区块里，"
-        "这些内容已经完整提供给你，你可以直接读取、总结、分析并据此回答。"
-        "不要声称无法访问或查看上传的文件，不要要求用户复制粘贴文件内容；"
-        "如果附件区块明确标注暂未解析，再说明无法解析并给出路径即可。"
-    )
     if history:
         full_prompt += "\n\n[最近对话]\n" + history
 

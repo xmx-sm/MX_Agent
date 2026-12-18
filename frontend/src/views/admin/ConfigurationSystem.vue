@@ -117,6 +117,8 @@ const groups = computed(() => {
 function isMultiline(item) {
   return (
     item.key === 'security.prompt_guard_text' ||
+    item.key === 'ai.system_prompt' ||
+    item.key.startsWith('ai.prompt.') ||
     item.key === 'security.outbound_url_whitelist' ||
     item.key === 'security.outbound_url_blacklist' ||
     item.key.endsWith('.allowed_tables') ||
@@ -130,7 +132,7 @@ async function load() {
   loading.value = true
   try {
     configs.value = await api.get('/admin/configs', { params: { domain: 'system' } })
-    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '运行资源', '文件访问', '出站访问']
+    if (!openGroups.value.length) openGroups.value = ['站点', '账号', '系统提示词', '运行资源', '文件访问', '出站访问']
   } catch {
     /* ignore */
   } finally {

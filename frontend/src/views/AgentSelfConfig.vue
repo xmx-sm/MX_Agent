@@ -110,6 +110,9 @@
 
         <el-collapse-item title="系统提示词" name="prompt">
           <el-input v-model="form.system_prompt" type="textarea" :rows="6" placeholder="留空使用系统默认提示词；填写后即使跟随系统模型也使用你的个人提示词" />
+          <div class="muted" style="margin-top:6px;font-size:12px">
+            管理员可在「系统设置 → 系统提示词」自定义或关闭内置的附件/文件访问/定时任务等提示段落；关闭后只使用这里或系统默认设置里的系统提示词。
+          </div>
         </el-collapse-item>
       </el-collapse>
 
