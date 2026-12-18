@@ -225,6 +225,20 @@ async def async_seed(params: dict) -> None:
         if guard_value == _LEGACY_GUARD_TEXT:
             guard_row.value = json.dumps(_FIXED_GUARD_TEXT, ensure_ascii=False)
             created_configs += 1
+    file_hint_row = await session.get(SystemConfig, "ai.prompt.file_access_hint")
+    if file_hint_row is not None:
+        try:
+            file_hint_value = json.loads(file_hint_row.value)
+        except (TypeError, ValueError):
+            file_hint_value = file_hint_row.value
+        if file_hint_value == '## 文件访问说明\\n- 当前个人工作区：{workspace}\\n- 可访问文件夹：{accessible}\\n- 你可以直接使用 Glob / Read / Grep 访问以上目录，不需要向用户索要路径；用户要求列出或查看文件时应直接调用文件工具，而不是只做文字说明。\\n- Glob 默认只在个人工作区搜索；查找上传附件或个人文件夹内容时，请传入 path 参数指定个人文件夹或其 attachments 子目录。\\n- 用户上传的附件保存在个人文件夹下的 attachments/ 目录，附件区块已给出绝对路径，可直接用 Read 读取。':
+            from app.services.config.meta import CONFIG_BY_KEY as _CONFIG_BY_KEY
+
+            file_hint_row.value = json.dumps(
+                _CONFIG_BY_KEY["ai.prompt.file_access_hint"]["value"],
+                ensure_ascii=False,
+            )
+            created_configs += 1
     layout_marker = await session.get(SystemConfig, "__meta.menu_layout_v9")
     if layout_marker is None:
         legacy_keys = [
