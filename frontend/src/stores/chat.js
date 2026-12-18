@@ -238,6 +238,7 @@ export const useChatStore = defineStore('chat', () => {
 
   async function send({ text, attachmentIds = [], attachments = [], profileId = null }) {
     if (streaming.value || !currentId.value) return
+    if (!String(text || '').trim() && !attachmentIds.length) return
     const myId = currentId.value
     activeConvId = myId
     streaming.value = true
@@ -343,6 +344,7 @@ export const useChatStore = defineStore('chat', () => {
 
   async function roundtableSend({ text, mode = 'auto', attachmentIds = [], attachments = [] }) {
     if (streaming.value || !currentId.value) return
+    if (!String(text || '').trim() && !attachmentIds.length) return
     const myId = currentId.value
     activeConvId = myId
     streaming.value = true

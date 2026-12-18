@@ -101,6 +101,8 @@ async def roundtable_conversation(
 async def roundtable_stream(
     body: RoundtableStreamIn, user: User = Depends(require_permission("ai.use"))
 ):
+    if not body.content.strip() and not body.attachment_ids:
+        raise ApiError("消息内容或附件不能为空")
     if await has_stream({"conversation_id": body.conversation_id}):
         raise ApiError("该圆桌正在生成中，请使用续传或稍后重试", code=409)
     state, started = await start_stream(

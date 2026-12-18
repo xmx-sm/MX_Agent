@@ -40,7 +40,7 @@ class RoundtableConversationIn(BaseModel):
 
 class RoundtableStreamIn(BaseModel):
     conversation_id: str
-    content: str = Field(min_length=1, max_length=100000)
+    content: str = Field(default="", max_length=100000)
     attachment_ids: list[str] = Field(default_factory=list)
     max_rounds: int | None = None
     mode: str = "auto"  # auto / step

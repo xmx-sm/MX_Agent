@@ -510,6 +510,47 @@ async def _find_job(session, user_id: str, job_id: str = None, name: str = None)
     ).scalars().first()
 
 
+async def _find_similar_job(
+    session,
+    user_id: str,
+    instruction: str,
+    schedule_mode: str,
+    interval_seconds: int | None,
+    calendar_rule: Any,
+):
+    """查找同指令、同调度的已有任务，避免 AI 换名重复创建。"""
+    rows = (
+        await session.execute(
+            select(UserScheduledJob).where(UserScheduledJob.user_id == user_id)
+        )
+    ).scalars().all()
+    text = str(instruction or "").strip()
+    rule = calendar_rule
+    if isinstance(rule, str):
+        try:
+            rule = json.loads(rule)
+        except ValueError:
+            rule = {}
+    for row in rows:
+        if str(row.instruction or "").strip() != text:
+            continue
+        if str(row.schedule_mode or "interval") != schedule_mode:
+            continue
+        if schedule_mode == "calendar":
+            try:
+                current = json.loads(row.calendar_rule or "{}")
+            except (ValueError, TypeError):
+                current = {}
+            if isinstance(rule, dict) and isinstance(current, dict):
+                if current == rule:
+                    return row
+        else:
+            expected = int(interval_seconds) if interval_seconds is not None else 3600
+            if int(row.interval_seconds or 3600) == expected:
+                return row
+    return None
+
+
 def build_automation_group(params: dict) -> list[ToolGroup]:
     """构建 AI 定时任务工具组。
 
@@ -584,9 +625,14 @@ def build_automation_group(params: dict) -> list[ToolGroup]:
                 calendar_rule = json.loads(calendar_rule)
             except ValueError:
                 return _err("calendar_rule 不是合法 JSON")
+        interval_value = int(interval_seconds) if interval_seconds is not None else 3600
 
         async with AsyncSessionLocal() as session:
             existing = await _find_job(session, user_id, job_id=job_id, name=task_name)
+            if existing is None and not job_id:
+                existing = await _find_similar_job(
+                    session, user_id, text, mode, interval_value, calendar_rule
+                )
             data = {
                 "id": existing.id if existing is not None else None,
                 "name": task_name,
@@ -600,9 +646,7 @@ def build_automation_group(params: dict) -> list[ToolGroup]:
             if mode == "calendar":
                 data["calendar_rule"] = calendar_rule or {}
             else:
-                data["interval_seconds"] = (
-                    int(interval_seconds) if interval_seconds is not None else 3600
-                )
+                data["interval_seconds"] = interval_value
             if timeout_seconds is not None:
                 data["timeout_seconds"] = int(timeout_seconds)
             try:
@@ -689,8 +733,10 @@ def build_automation_group(params: dict) -> list[ToolGroup]:
             _create,
             name="automation_create",
             description=(
-                "创建或更新定时任务（同名覆盖）。任务会在后台按计划执行，"
-                "执行时使用用户当时的模型与工具权限。"
+                "创建或更新定时任务（同名或同指令同调度的任务会覆盖更新，不会重复新建）。"
+                "仅在用户明确要求定时执行时才可调用；禁止主动创建。"
+                "调用前先用 automation_list 查看已有任务。"
+                "任务会在后台按计划执行，执行时使用用户当时的模型与工具权限。"
             ),
             input_schema={
                 "type": "object",

@@ -196,6 +196,24 @@ async def async_list(params: dict) -> list[dict]:
     return [_public(row) for row in rows]
 
 
+async def _find_same_name(
+    session: AsyncSession, user_id: str, name: str
+) -> UserScheduledJob | None:
+    """查找同一用户下规范化名称相同的任务（用于同名覆盖，避免重复创建）。"""
+    target = " ".join(str(name or "").split()).casefold()
+    if not target:
+        return None
+    rows = (
+        await session.execute(
+            select(UserScheduledJob).where(UserScheduledJob.user_id == user_id)
+        )
+    ).scalars().all()
+    for item in rows:
+        if " ".join(str(item.name or "").split()).casefold() == target:
+            return item
+    return None
+
+
 async def _get_own(session: AsyncSession, user_id: str, job_id: str) -> UserScheduledJob:
     """内部辅助函数：_get_own。
     参数：session / user_id / job_id。
@@ -231,7 +249,13 @@ async def async_save(params: dict) -> dict:
     user_id = params["user_id"]
     data: dict = params["data"]
     job_id = data.get("id")
+    name = str(data.get("name") or "").strip()
+    instruction = str(data.get("instruction") or "").strip()
+    if not name or not instruction:
+        raise ApiError("任务名称与指令不能为空")
     row = await _get_own(session, user_id, job_id) if job_id else None
+    if row is None and not job_id:
+        row = await _find_same_name(session, user_id, name)
     if row is None:
         count = int(
             (
@@ -247,10 +271,6 @@ async def async_save(params: dict) -> dict:
         row = UserScheduledJob(user_id=user_id)
         row.source = "ai" if str(data.get("source") or "") == "ai" else "user"
         session.add(row)
-    name = str(data.get("name") or "").strip()
-    instruction = str(data.get("instruction") or "").strip()
-    if not name or not instruction:
-        raise ApiError("任务名称与指令不能为空")
     mode = str(data.get("schedule_mode") or "interval")
     if mode not in ("interval", "calendar"):
         raise ApiError("调度方式只支持 interval/calendar")

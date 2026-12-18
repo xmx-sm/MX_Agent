@@ -214,7 +214,7 @@
           v-else
           type="primary"
           :icon="Promotion"
-          :disabled="!input.trim()"
+          :disabled="!input.trim() && !pendingAttachments.length"
           @click="send"
         >{{ currentIsRoundtable ? '开桌' : '发送' }}</el-button>
       </div>
@@ -479,7 +479,7 @@ function removePending(id) {
 
 async function send() {
   const text = input.value.trim()
-  if (!text || streaming.value) return
+  if ((!text && !pendingAttachments.value.length) || streaming.value) return
   if (currentIsRoundtable.value) {
     const attachments = [...pendingAttachments.value]
     input.value = ''

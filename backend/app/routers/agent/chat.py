@@ -183,6 +183,8 @@ async def chat_stream(
     body: ChatStreamIn,
     user: User = Depends(require_permission("ai.use")),
 ):
+    if not body.content.strip() and not body.attachment_ids:
+        raise ApiError("消息内容或附件不能为空")
     state, started = await start_stream(
         {
             "user_id": user.id,
