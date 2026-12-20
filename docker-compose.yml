@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agent_scope}
+      POSTGRES_USER: ${POSTGRES_USER:-agent_scope}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_scope_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent_scope} -d ${POSTGRES_DB:-agent_scope}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - agent_scope_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - agent_scope_net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agent-scope:${APP_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-prod}
+      HOST: 0.0.0.0
+      PORT: 8000
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agent_scope}:${POSTGRES_PASSWORD:-agent_scope_change_me}@postgres:5432/${POSTGRES_DB:-agent_scope}
+      # 可选：设置非超级用户应用角色以强制 PostgreSQL RLS；留空则与 DATABASE_URL 相同
+      DB_APP_URL: ${DB_APP_URL:-}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
+      BOT_CREDENTIAL_KEY: ${BOT_CREDENTIAL_KEY:-}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      ALLOW_REGISTER: ${ALLOW_REGISTER:-true}
+      DEFAULT_ROLE: ${DEFAULT_ROLE:-user}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5080,http://127.0.0.1:5080,http://localhost:5182,http://127.0.0.1:5182}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-000000}
+      SEED_ADMIN_NICKNAME: ${SEED_ADMIN_NICKNAME:-admin}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_DEMO_USERS: ${SEED_DEMO_USERS:-false}
+      A2A_STANDARD_ENABLED: ${A2A_STANDARD_ENABLED:-false}
+      A2A_PUBLIC_URL: ${A2A_PUBLIC_URL:-}
+      AGENT_SCOPE_ALLOW_INTERNAL_URLS: ${AGENT_SCOPE_ALLOW_INTERNAL_URLS:-false}
+      AGENT_SCOPE_ALLOW_UNSAFE_TOOLS: ${AGENT_SCOPE_ALLOW_UNSAFE_TOOLS:-false}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - uploads_data:/app/backend/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - agent_scope_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads_data:
+
+networks:
+  agent_scope_net:
+    driver: bridge

@@ -96,6 +96,22 @@ cd backend && ../.venv/bin/python scripts/check_service_contract.py
 
 依赖声明见 `pyproject.toml` / `backend/requirements*.txt`，CI 流水线见 `.github/workflows/ci.yml`，详细说明见 [部署与CI.md](backend/doc/部署与CI.md)。
 
+### Docker Compose 一键启动（应用 + PostgreSQL + Redis）
+
+`docker-compose.yml` 已内置应用构建、PostgreSQL 17、Redis 7、健康检查与持久化卷（数据库/Redis/上传文件）。首次启动会自动建表并写入管理员账号：
+
+```bash
+cp deploy/docker/.env.example .env          # 按需修改密码、密钥、端口、管理员密码
+docker compose up -d --build                # 构建镜像并启动全部服务
+docker compose ps                           # 查看状态（app 应为 healthy）
+docker compose logs -f app                  # 查看应用日志
+```
+
+- 应用地址：`http://127.0.0.1:8000`（`/docs` 为 Swagger；`/api/health` 为健康检查）
+- 停止：`docker compose down`（保留数据卷）；`docker compose down -v` 会清空数据库/Redis/上传数据
+- 默认开发管理员 `admin / 000000`，**生产务必在 `.env` 中修改 `SEED_ADMIN_PASSWORD`、`POSTGRES_PASSWORD`、`JWT_SECRET`**
+- 只构建应用镜像：`docker compose build app` 或 `docker build -t agent-scope:latest .`
+
 生产构建与 Nginx 部署（完整说明见 [deploy/nginx/README.md](deploy/nginx/README.md)）：
 
 ```bash
