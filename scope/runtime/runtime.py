@@ -81,7 +81,7 @@ class ScopeRuntime:
         self.tools = ToolRegistry(
             permission_checker=self.permission_checker, audit=self.audit,
             default_timeout=float(self.config.tool_timeout),
-            mask=bool(self.config.mask_sensitive_logs))
+            mask=bool(self.config.mask_sensitive_logs), store=self.store)
         # 模型客户端：外部注入优先 > model_config > 运行时配置（花嫁网关/OpenAI 兼容）
         self._injected_model = model if model is not None else model_client
         self._model_config = dict(model_config) if model_config else None
@@ -279,13 +279,15 @@ class ScopeRuntime:
                         identity: Identity | Dict[str, Any] | str | None = None,
                         connection: Any = None, task_id: str | None = None,
                         session_id: str | None = None,
-                        timeout: float | None = None) -> Dict[str, Any]:
+                        timeout: float | None = None,
+                        idempotency_key: str | None = None) -> Dict[str, Any]:
         await self._ensure()
         ident = await self.resolve_identity(connection, identity=identity)
         try:
             return await self.tools.execute(
                 name, arguments, identity=ident, task_id=task_id,
-                session_id=session_id, timeout=timeout)
+                session_id=session_id, timeout=timeout,
+                idempotency_key=idempotency_key)
         except Exception as e:
             from .errors import RuntimeErrorBase
             if isinstance(e, RuntimeErrorBase):

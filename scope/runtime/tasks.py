@@ -671,10 +671,12 @@ class TaskManager:
             if not tool_name:
                 raise ConfigError(f"步骤 {step_id} 缺少 tool")
             args = _substitute(step.get("args") or {}, step_results)
+            idem_key = step.get("idempotency_key") or f"task:{task_id}:step:{step_id}"
             try:
                 res = await self.runtime.tools.execute(
                     tool_name, args, identity=identity, task_id=task_id,
-                    session_id=task.get("session_id") or identity.session_id)
+                    session_id=task.get("session_id") or identity.session_id,
+                    idempotency_key=str(idem_key))
             except (PermissionDenied, ToolNotFound, Exception) as e:
                 if isinstance(e, asyncio.CancelledError):
                     raise

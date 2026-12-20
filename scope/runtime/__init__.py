@@ -7,6 +7,10 @@
 from .agent_engine import AgentDefinition, ReActEngine, VersionRegistry
 from .collaboration import MultiAgentCoordinator, PeerRegistry
 from .config import RuntimeConfig
+from .evaluation import (
+    evaluate_answer_accuracy, evaluate_memory_retrieval,
+    evaluate_permission_filter, evaluate_retrieval, evaluate_retrieval_async,
+)
 from .errors import (
     ConfigError, DelegationLimitError, IdentityError, MaxTurnsExceeded,
     PermissionDenied, RuntimeErrorBase, StepTimeoutError, TaskNotFound,
@@ -33,7 +37,9 @@ __all__ = [
     "ToolRegistry", "ToolSpec", "MCPToolAdapter",
     "MemoryManager", "ReActEngine", "AgentDefinition", "VersionRegistry",
     "TaskManager", "Scheduler", "MultiAgentCoordinator", "PeerRegistry",
-    "Troubleshooter",
+    "Troubleshooter", "evaluate_retrieval", "evaluate_retrieval_async",
+    "evaluate_answer_accuracy", "evaluate_permission_filter",
+    "evaluate_memory_retrieval",
     "ModelResponse", "FunctionModelClient", "OpenAICompatClient",
     "create_model_client",
     "RuntimeErrorBase", "ConfigError", "IdentityError", "PermissionDenied",

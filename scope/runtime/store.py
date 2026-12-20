@@ -220,6 +220,16 @@ audit_logs = Table(
     Column("created_at", Float),
 )
 
+tool_idempotency = Table(
+    "rt_tool_idempotency", metadata,
+    Column("key", String(128), primary_key=True),
+    Column("tool_name", String(128), index=True),
+    Column("user_id", String(128)),
+    Column("tenant_id", String(128)),
+    Column("result_json", Text),
+    Column("created_at", Float),
+)
+
 ai_executions = Table(
     "rt_ai_executions", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -428,5 +438,6 @@ __all__ = [
     "Store", "metadata", "tasks", "task_steps", "task_logs", "memories",
     "messages", "scheduled_jobs", "schedule_runs", "agent_versions",
     "skill_versions", "peers", "peer_messages", "audit_logs", "ai_executions",
+    "tool_idempotency",
     "normalize_database_url", "_json_load", "_json_dump",
 ]

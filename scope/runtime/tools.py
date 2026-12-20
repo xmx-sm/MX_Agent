@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import importlib
 import inspect
 import re
@@ -16,6 +17,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .errors import PermissionDenied, ToolExecutionError, ToolNotFound, ToolValidationError
 from .security import AuditLogger, Identity, PermissionChecker, get_current_identity
+from .store import _json_load, tool_idempotency
 
 
 @dataclass
@@ -50,7 +52,7 @@ def _schema_from_callable(fn: Callable[..., Any]) -> Dict[str, Any]:
     props: Dict[str, Any] = {}
     required: List[str] = []
     for name, p in sig.parameters.items():
-        if name in ("self", "cls", "identity", "task_id") or p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
+        if name in ("self", "cls", "identity", "task_id", "idempotency_key") or p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
             continue
         ann = p.annotation
         type_name = None
@@ -98,13 +100,16 @@ class ToolRegistry:
     def __init__(self, *, permission_checker: PermissionChecker | None = None,
                  audit: AuditLogger | None = None,
                  default_timeout: float = 30.0,
-                 mask: bool = True):
+                 mask: bool = True,
+                 store: Any = None):
         self._tools: Dict[str, ToolSpec] = {}
         self._versions: Dict[str, int] = {}
+        self._idem_locks: Dict[str, asyncio.Lock] = {}
         self.permission_checker = permission_checker or PermissionChecker()
         self.audit = audit
         self.default_timeout = default_timeout
         self.mask = mask
+        self.store = store
         self.logs: List[Dict[str, Any]] = []
 
     # ── 注册 / 注销 / 动态加载 ─────────────────────────────────
@@ -251,7 +256,8 @@ class ToolRegistry:
                       task_id: str | None = None,
                       session_id: str | None = None,
                       timeout: float | None = None,
-                      tool_call_id: str | None = None) -> Dict[str, Any]:
+                      tool_call_id: str | None = None,
+                      idempotency_key: str | None = None) -> Dict[str, Any]:
         identity = identity or get_current_identity()
         spec = self.get(name)
         start = time.perf_counter()
@@ -292,30 +298,70 @@ class ToolRegistry:
             raise PermissionDenied(reason2, details={"tool": name})
 
         effective_timeout = timeout if timeout is not None else (spec.timeout or self.default_timeout)
-        try:
-            async def _call():
-                value = _invoke_handler(spec.handler, parsed, identity, task_id)
-                if inspect.isawaitable(value):
-                    value = await value
-                return value
 
-            if effective_timeout and effective_timeout > 0:
-                data = await asyncio.wait_for(_call(), timeout=float(effective_timeout))
-            else:
-                data = await _call()
-            result = self._result(True, name, data, None, None, start, status="success")
-        except asyncio.CancelledError:
-            result = self._result(False, name, None, "工具调用被取消", "Cancelled", start,
-                                  status="cancelled")
-            await self._log(identity, name, result, task_id, session_id, "allow", "cancelled")
-            raise
-        except asyncio.TimeoutError:
-            result = self._result(False, name, None, f"工具执行超时 ({effective_timeout}s)",
-                                  "TimeoutError", start, status="timeout")
-        except Exception as e:
-            result = self._result(False, name, None, f"{type(e).__name__}: {e}",
-                                  type(e).__name__, start, status="error")
+        async def _run_once() -> Dict[str, Any]:
+            try:
+                async def _call():
+                    value = _invoke_handler(spec.handler, parsed, identity, task_id,
+                                            idempotency_key=idempotency_key)
+                    if inspect.isawaitable(value):
+                        value = await value
+                    return value
 
+                if effective_timeout and effective_timeout > 0:
+                    data = await asyncio.wait_for(_call(), timeout=float(effective_timeout))
+                else:
+                    data = await _call()
+                return self._result(True, name, data, None, None, start, status="success")
+            except asyncio.CancelledError:
+                result = self._result(False, name, None, "工具调用被取消", "Cancelled", start,
+                                      status="cancelled")
+                await self._log(identity, name, result, task_id, session_id, "allow", "cancelled")
+                raise
+            except asyncio.TimeoutError:
+                return self._result(False, name, None, f"工具执行超时 ({effective_timeout}s)",
+                                    "TimeoutError", start, status="timeout")
+            except Exception as e:
+                return self._result(False, name, None, f"{type(e).__name__}: {e}",
+                                    type(e).__name__, start, status="error")
+
+        if idempotency_key:
+            cache_key = hashlib.sha256(
+                f"{identity.tenant_id}:{identity.user_id}:{spec.name}:{idempotency_key}"
+                .encode("utf-8")).hexdigest()
+            lock = self._idem_locks.setdefault(cache_key, asyncio.Lock())
+            async with lock:
+                cached = None
+                if self.store is not None:
+                    from sqlalchemy import select
+                    row = await self.store.fetch_one(
+                        select(tool_idempotency).where(tool_idempotency.c.key == cache_key))
+                    if row:
+                        cached = _json_load(row.get("result_json"), None)
+                if cached is not None:
+                    result = dict(cached)
+                    result["idempotent_replay"] = True
+                    await self._log(identity, name, result, task_id, session_id,
+                                    "allow", "idempotent_replay")
+                    return result
+                result = await _run_once()
+                if result.get("ok") and self.store is not None:
+                    try:
+                        await self.store.insert(tool_idempotency, {
+                            "key": cache_key, "tool_name": spec.name,
+                            "user_id": identity.user_id,
+                            "tenant_id": identity.tenant_id,
+                            "result_json": __import__("json").dumps(
+                                result, ensure_ascii=False, default=str),
+                            "created_at": time.time(),
+                        })
+                    except Exception:
+                        pass
+                await self._log(identity, name, result, task_id, session_id, "allow",
+                                result.get("status") or "ok")
+                return result
+
+        result = await _run_once()
         await self._log(identity, name, result, task_id, session_id, "allow",
                         result.get("status") or "ok")
         return result
@@ -372,8 +418,9 @@ def _invoke(fn: Callable[..., Any], args: Dict[str, Any]) -> Any:
 
 
 def _invoke_handler(fn: Callable[..., Any], args: Dict[str, Any],
-                    identity: Any, task_id: Any) -> Any:
-    """按函数签名注入 identity / task_id，并只传递函数接受的业务参数。"""
+                    identity: Any, task_id: Any,
+                    idempotency_key: Any = None) -> Any:
+    """按函数签名注入 identity / task_id / idempotency_key，并只传递函数接受的业务参数。"""
     try:
         sig = inspect.signature(fn)
     except (TypeError, ValueError):
@@ -388,6 +435,8 @@ def _invoke_handler(fn: Callable[..., Any], args: Dict[str, Any],
         call_kwargs["identity"] = identity
     if "task_id" in params or has_kwargs:
         call_kwargs["task_id"] = task_id
+    if "idempotency_key" in params:
+        call_kwargs["idempotency_key"] = idempotency_key
     return fn(**call_kwargs)
 
 
