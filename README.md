@@ -117,6 +117,7 @@ docker compose logs -f app                  # 查看应用日志
 
 - 推送 `v*` tag（如 `git tag v0.33.43 && git push github v0.33.43`）触发 `.github/workflows/deploy.yml`：构建并推送 app / nginx 镜像到 GHCR，SSH 上传 compose/deploy，远端执行 `deploy/scripts/deploy.sh <tag>`，健康检查失败自动回滚。
 - 手动回滚：Actions → **Rollback Deployment**，或在服务器执行 `bash deploy/scripts/rollback.sh [image_tag]`。
+- **幂等发布**：同一镜像 tag + 发布指纹且服务健康时跳过重复发布；`flock` 防止并发发布；`FORCE_REDEPLOY=1` 可强制重建。
 - 配置 Secret 与服务器准备见 [`deploy/ci-cd/README.md`](deploy/ci-cd/README.md)。
 
 ### 监控与可观测性（可选 profile）
@@ -125,7 +126,7 @@ docker compose logs -f app                  # 查看应用日志
 docker compose --profile observability up -d --build
 ```
 
-启动 Prometheus（9090）、Grafana（3000，默认 admin/admin，请在 `.env` 修改）、node-exporter、postgres-exporter、redis-exporter；应用指标端点 `GET /api/metrics`，预置 Grafana 仪表盘「MX_Agent 运行监控」。详见 [`deploy/observability/README.md`](deploy/observability/README.md)。
+启动 Prometheus（9090）、Alertmanager（9093）、Grafana（3000，默认 admin/admin，请在 `.env` 修改）、node-exporter、postgres-exporter、redis-exporter；应用指标端点 `GET /api/metrics`，预置 Grafana 仪表盘「MX_Agent 运行监控」与告警规则/Webhook 通知。AI 排障：`POST /api/system/ai-troubleshoot` 或独立 Runtime `troubleshoot()`。详见 [`deploy/observability/README.md`](deploy/observability/README.md)。
 
 生产构建与 Nginx 部署（完整说明见 [deploy/nginx/README.md](deploy/nginx/README.md)）：
 

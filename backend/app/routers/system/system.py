@@ -11,6 +11,7 @@ from app.schemas import EmailSendIn
 from app.services.integrations import email as email_service
 from app.services.system import site as site_service
 from app.services.system import status as status_service
+from app.services.system import ai_troubleshoot as ai_troubleshoot_service
 
 router = APIRouter(tags=["系统"])
 
@@ -48,6 +49,18 @@ async def system_status(
     db: AsyncSession = Depends(get_db),
 ):
     return ok(await status_service.async_status({"session": db}))
+
+
+@router.post("/system/ai-troubleshoot")
+async def ai_troubleshoot(
+    body: dict | None = None,
+    operator=Depends(require_permission("system.status")),
+    db: AsyncSession = Depends(get_db),
+):
+    """AI 排障：汇总系统状态/指标/失败任务并给出诊断建议（需 system.status 权限）。"""
+    question = str((body or {}).get("question") or "")
+    return ok(await ai_troubleshoot_service.async_ai_troubleshoot(
+        {"session": db, "user": operator, "question": question}))
 
 
 @router.post("/admin/email/test")

@@ -1279,6 +1279,60 @@ def test_standalone_runtime_injection_and_unified_interfaces(tmp_path):
     asyncio.run(scenario())
 
 
+def test_ai_troubleshooter_diagnostics(tmp_path):
+    """AI 排障：采集失败任务/日志/消耗快照，调用模型输出结构化诊断并记录 AI 执行。"""
+    def model(messages, tools):
+        if "故障诊断专家" in messages[0]["content"]:
+            return {"content": json.dumps({
+                "severity": "high",
+                "summary": "工具执行失败导致任务失败",
+                "likely_causes": ["工具 boom 抛出异常"],
+                "evidence": ["recent_failed 包含任务"],
+                "recommended_actions": ["修复工具后 retry_step"],
+                "commands": ["docker compose logs --tail=200 app"],
+            }, ensure_ascii=False),
+                "usage": {"prompt_tokens": 80, "completion_tokens": 20, "total_tokens": 100}}
+        return {"content": "ok"}
+
+    async def scenario():
+        def boom():
+            raise ValueError("boom failure")
+
+        rt = _runtime(tmp_path, model=FunctionModelClient(model), tools={"boom": boom})
+        await rt.initialize()
+        ident = await rt.resolve_identity()
+        task = await rt.execute_task("排障任务", identity=_identity(), plan=[
+            {"id": "s1", "title": "boom", "description": "boom",
+             "kind": "tool", "tool": "boom"}])
+        assert task["status"] == "failed"
+        result = await rt.troubleshoot("为什么任务失败", identity=_identity(),
+                                       task_id=task["id"])
+        assert result["ok"] is True and result["used_ai"] is True
+        assert result["diagnosis"]["severity"] == "high"
+        assert "工具执行失败" in result["diagnosis"]["summary"]
+        diag = result["diagnostics"]
+        assert diag["tasks"]["by_status"].get("failed") == 1
+        assert diag["tasks"]["recent_failed"][0]["id"] == task["id"]
+        assert diag["tasks"]["target_task"]["status"] == "failed"
+        assert any(f["code"] == "task_failed" for f in result["findings"])
+        # 排障调用本身记录 AI 执行与消耗
+        rows = await rt.list_ai_executions(identity=_identity(), call_type="troubleshoot")
+        assert len(rows) == 1
+        assert rows[0]["agent_name"] == "troubleshooter"
+        assert rows[0]["total_tokens"] == 100 and rows[0]["status"] == "success"
+        await rt.shutdown()
+
+        # 未注入模型时退回规则诊断
+        rt2 = _runtime(tmp_path / "no_model", model=None)
+        await rt2.initialize()
+        result2 = await rt2.troubleshoot("系统检查", identity=_identity())
+        assert result2["ok"] is True and result2["used_ai"] is False
+        assert result2["diagnosis"]["summary"]
+        await rt2.shutdown()
+
+    asyncio.run(scenario())
+
+
 def test_no_fastapi_dependency_for_importing_runtime():
     """独立 Python 模块导入：不依赖 backend / FastAPI。"""
     import importlib

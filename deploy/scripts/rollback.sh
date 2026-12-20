@@ -33,4 +33,6 @@ if [ "$CURRENT" = "$TARGET" ]; then
 fi
 
 export APP_IMAGE_TAG="$TARGET"
+# 回滚必须真正切换版本，不受幂等跳过影响
+export FORCE_REDEPLOY="${FORCE_REDEPLOY:-1}"
 exec bash "$ROOT_DIR/deploy/scripts/deploy.sh" "$TARGET"

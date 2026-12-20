@@ -1,0 +1,29 @@
+# Alertmanager 配置模板；__ALERT_WEBHOOK_URL__ 由 docker-compose 在启动时替换为环境变量 ALERT_WEBHOOK_URL
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default-webhook
+  group_by: ["alertname", "service"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: default-webhook
+      repeat_interval: 1h
+
+inhibit_rules:
+  - source_matchers:
+      - alertname="MXAgentServiceDown"
+    target_matchers:
+      - service="mx-agent"
+    equal: ["service"]
+
+receivers:
+  - name: default-webhook
+    webhook_configs:
+      - url: "__ALERT_WEBHOOK_URL__"
+        send_resolved: true
+        max_alerts: 20

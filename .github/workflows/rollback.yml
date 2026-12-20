@@ -56,7 +56,7 @@ jobs:
           ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
             "echo '$GHCR_TOKEN' | docker login ghcr.io -u '$REGISTRY_USER' --password-stdin"
           ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
-            "cd '$DEPLOY_PATH' && APP_IMAGE_REPO='${{ env.IMAGE_APP }}' NGINX_IMAGE_REPO='${{ env.IMAGE_NGINX }}' bash deploy/scripts/rollback.sh '$IMAGE_TAG'"
+            "cd '$DEPLOY_PATH' && APP_IMAGE_REPO='${{ env.IMAGE_APP }}' NGINX_IMAGE_REPO='${{ env.IMAGE_NGINX }}' RELEASE_FINGERPRINT='rollback-$(date +%s)' FORCE_REDEPLOY=1 bash deploy/scripts/rollback.sh '$IMAGE_TAG'"
 
       - name: Rollback summary
         if: always()

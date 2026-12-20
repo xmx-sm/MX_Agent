@@ -70,9 +70,11 @@ docker run -d --name agent-scope \
 ## 四-2、CD 自动部署、回滚与监控
 
 - **自动部署**：`.github/workflows/deploy.yml`，push `v*` tag 或手动触发；构建推送 app/nginx 镜像到 GHCR，SSH 同步 compose/scripts 到服务器并执行 `deploy/scripts/deploy.sh <tag>`，包含健康检查与失败自动回滚。
-- **手动回滚**：`.github/workflows/rollback.yml` 或服务器 `deploy/scripts/rollback.sh [tag]`；状态记录在服务器 `.deploy/current_tag` / `.deploy/previous_tag` / `.deploy/deploy.log`。
+- **手动回滚**：`.github/workflows/rollback.yml` 或服务器 `deploy/scripts/rollback.sh [tag]`；状态记录在服务器 `.deploy/current_tag` / `.deploy/previous_tag` / `.deploy/current_fingerprint` / `.deploy/last_release.json` / `.deploy/deploy.log`。
+- **幂等发布**：同一 tag + 发布指纹且服务健康时跳过重复发布；`flock` 防并发发布；`FORCE_REDEPLOY=1` 可强制重建。
 - **部署说明**：完整 Secrets、服务器准备与操作步骤见 [`deploy/ci-cd/README.md`](../../deploy/ci-cd/README.md)。
-- **监控与可观测性**：`docker compose --profile observability up -d` 启动 Prometheus + Grafana + node/postgres/redis exporter；后端提供 `GET /api/metrics`（Prometheus 文本格式，可用 `METRICS_TOKEN` 保护）；详见 [`deploy/observability/README.md`](../../deploy/observability/README.md)。
+- **监控与告警**：`docker compose --profile observability up -d` 启动 Prometheus + Alertmanager + Grafana + node/postgres/redis exporter；后端提供 `GET /api/metrics`（Prometheus 文本格式，可用 `METRICS_TOKEN` 保护），预置 `alerts.yml` 告警规则并通过 Alertmanager Webhook 通知；详见 [`deploy/observability/README.md`](../../deploy/observability/README.md)。
+- **AI 排障**：后端 `POST /api/system/ai-troubleshoot`（需 `system.status` 权限）与独立 Runtime `ScopeRuntime.troubleshoot()`；汇总系统状态、指标、失败任务/AI 调用/调度/日志交给模型输出根因与修复建议，无模型时规则降级。
 
 ## 五、Alembic 数据库迁移（v0.33.30）
 

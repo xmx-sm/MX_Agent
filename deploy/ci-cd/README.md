@@ -63,6 +63,15 @@ git push github v0.33.43
 
 部署成功后，下次部署会先把当前 tag 写入 `.deploy/previous_tag`。
 
+### 幂等发布
+
+`deploy.sh` 支持幂等发布：
+
+- 同一 `image_tag` + 同一发布指纹（workflow 传入 `RELEASE_FINGERPRINT=commit sha`，本地默认按 compose/nginx 配置计算 hash）且当前服务健康时，直接跳过重复发布并返回成功，不重建容器。
+- 使用 `flock .deploy/deploy.lock` 防止并发发布/回滚同时修改服务。
+- 需要强制重新发布时：`FORCE_REDEPLOY=1 bash deploy/scripts/deploy.sh <tag>`；或部署不同 fingerprint（配置有变更会自动重新发布）。
+- 成功发布写入 `.deploy/last_release.json`、`.deploy/current_fingerprint`，日志记录 `deploy_idempotent_skip` / `deploy_success` / `deploy_failed`。
+
 ## 5. 回滚
 
 ### 方式 A：GitHub Actions 手动回滚（推荐）

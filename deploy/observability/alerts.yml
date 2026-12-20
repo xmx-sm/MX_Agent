@@ -1,0 +1,91 @@
+groups:
+  - name: mx-agent-availability
+    rules:
+      - alert: MXAgentServiceDown
+        expr: up{job="mx-agent"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: mx-agent
+        annotations:
+          summary: "MX_Agent 应用不可用"
+          description: "Prometheus 无法抓取 app:8000/api/metrics 超过 1 分钟"
+          runbook: "检查 docker compose ps / docker compose logs app；必要时执行 deploy/scripts/rollback.sh"
+
+      - alert: MXAgentHigh5xxRate
+        expr: |
+          sum(rate(mx_agent_http_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(mx_agent_http_requests_total[5m])), 1e-9) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          service: mx-agent
+        annotations:
+          summary: "MX_Agent HTTP 5xx 比例过高"
+          description: "最近 5 分钟 5xx 比例超过 5%，请检查应用日志与依赖服务"
+
+      - alert: MXAgentHighLatency
+        expr: |
+          sum(rate(mx_agent_http_request_duration_seconds_sum[5m]))
+          / clamp_min(sum(rate(mx_agent_http_request_duration_seconds_count[5m])), 1e-9) > 2
+        for: 3m
+        labels:
+          severity: warning
+          service: mx-agent
+        annotations:
+          summary: "MX_Agent 平均响应时间过高"
+          description: "最近 5 分钟平均响应时间超过 2 秒，请排查慢接口/模型调用/数据库"
+
+  - name: mx-agent-dependencies
+    rules:
+      - alert: MXAgentPostgresDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgres
+        annotations:
+          summary: "PostgreSQL 监控目标不可用"
+          description: "postgres-exporter 或 PostgreSQL 不可用"
+
+      - alert: MXAgentRedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis 监控目标不可用"
+          description: "redis-exporter 或 Redis 不可用"
+
+  - name: mx-agent-host
+    rules:
+      - alert: MXAgentHostHighCpu
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "主机 CPU 使用率过高"
+          description: "主机 CPU 使用率持续 5 分钟超过 90%"
+
+      - alert: MXAgentHostHighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 5m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "主机内存使用率过高"
+          description: "主机可用内存低于 10% 持续 5 分钟"
+
+      - alert: MXAgentHostDiskLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "主机根分区磁盘空间不足"
+          description: "根分区可用空间低于 10%，请清理日志或扩容"

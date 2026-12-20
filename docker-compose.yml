@@ -128,9 +128,27 @@ services:
       - --web.enable-lifecycle
     volumes:
       - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - agent_scope_net
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - sed "s|__ALERT_WEBHOOK_URL__|$${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/disabled}|g" /etc/alertmanager/alertmanager.tmpl.yml > /tmp/alertmanager.yml && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/disabled}
+    volumes:
+      - ./deploy/observability/alertmanager.yml:/etc/alertmanager/alertmanager.tmpl.yml:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
     networks:
       - agent_scope_net
 
@@ -199,6 +217,7 @@ volumes:
   uploads_data:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
 
 networks:
   agent_scope_net:

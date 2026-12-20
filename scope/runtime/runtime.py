@@ -712,6 +712,20 @@ class ScopeRuntime:
                 item["duration_ms"] = round(item["duration_ms"] + float(r.get("duration_ms") or 0.0), 3)
         return summary
 
+    async def troubleshoot(self, question: str = "", *, identity: Any = None,
+                           connection: Any = None, task_id: str | None = None,
+                           include_logs: bool = True, timeout: float = 60.0) -> Dict[str, Any]:
+        """AI 排障：采集运行时诊断快照并由模型给出根因分析与修复建议。"""
+        await self._ensure()
+        ident = None
+        if identity is not None or connection is not None:
+            ident = await self.resolve_identity(connection, identity=identity)
+        from .troubleshooting import Troubleshooter
+
+        return await Troubleshooter(self).diagnose(
+            question, identity=ident, task_id=task_id,
+            include_logs=include_logs, timeout=timeout)
+
     # ── 日志 ─────────────────────────────────────────────────
     async def log(self, level: str, message: str, data: Any = None) -> None:
         try:

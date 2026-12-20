@@ -24,6 +24,7 @@ from .security import (
 from .store import Store, normalize_database_url
 from .tasks import TaskManager
 from .tools import MCPToolAdapter, ToolRegistry, ToolSpec
+from .troubleshooting import Troubleshooter
 
 __all__ = [
     "ScopeRuntime", "create_runtime", "RuntimeConfig", "Store",
@@ -32,6 +33,7 @@ __all__ = [
     "ToolRegistry", "ToolSpec", "MCPToolAdapter",
     "MemoryManager", "ReActEngine", "AgentDefinition", "VersionRegistry",
     "TaskManager", "Scheduler", "MultiAgentCoordinator", "PeerRegistry",
+    "Troubleshooter",
     "ModelResponse", "FunctionModelClient", "OpenAICompatClient",
     "create_model_client",
     "RuntimeErrorBase", "ConfigError", "IdentityError", "PermissionDenied",

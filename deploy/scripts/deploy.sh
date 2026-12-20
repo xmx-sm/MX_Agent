@@ -24,10 +24,20 @@ fi
 
 STATE_DIR="$ROOT_DIR/.deploy"
 mkdir -p "$STATE_DIR"
+# 并发发布互斥：同一时刻只允许一个发布/回滚流程修改服务
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$STATE_DIR/deploy.lock"
+  flock 9
+fi
 CURRENT=""
 if [ -f "$STATE_DIR/current_tag" ]; then
   CURRENT="$(cat "$STATE_DIR/current_tag" 2>/dev/null || true)"
 fi
+CURRENT_FP=""
+if [ -f "$STATE_DIR/current_fingerprint" ]; then
+  CURRENT_FP="$(cat "$STATE_DIR/current_fingerprint" 2>/dev/null || true)"
+fi
+FINGERPRINT="${RELEASE_FINGERPRINT:-$( { cat "$ROOT_DIR/docker-compose.yml" "$ROOT_DIR/deploy/docker/nginx.conf" "$ROOT_DIR/deploy/docker/nginx.Dockerfile" 2>/dev/null || true; } | sha256sum | cut -d' ' -f1 )}"
 LOG_FILE="$STATE_DIR/deploy.log"
 
 log() {
@@ -82,6 +92,20 @@ verify_release() {
 }
 
 log "开始部署 tag=$TAG (当前: ${CURRENT:-none})"
+
+# 幂等发布：同一 tag + 同一发布指纹（compose/nginx 配置）且当前服务健康时直接跳过
+if [ "${FORCE_REDEPLOY:-0}" != "1" ] && [ "$CURRENT" = "$TAG" ] \
+   && [ -z "$CURRENT_FP" -o "$CURRENT_FP" = "$FINGERPRINT" ]; then
+  export APP_IMAGE_TAG="$TAG"
+  if verify_release; then
+    echo "$FINGERPRINT" > "$STATE_DIR/current_fingerprint"
+    echo "$(date -Iseconds) deploy_idempotent_skip tag=$TAG" >> "$LOG_FILE"
+    log "幂等发布：tag=$TAG 已是健康运行的当前版本，跳过重复发布（FORCE_REDEPLOY=1 可强制）"
+    exit 0
+  fi
+  log "当前版本健康检查未通过，继续重新发布 tag=$TAG"
+fi
+
 export APP_IMAGE_TAG="$TAG"
 
 if [ "${SKIP_PULL:-0}" != "1" ]; then
@@ -99,6 +123,9 @@ if docker compose up -d --no-build --remove-orphans && verify_release; then
     echo "$CURRENT" > "$STATE_DIR/previous_tag"
   fi
   echo "$TAG" > "$STATE_DIR/current_tag"
+  echo "$FINGERPRINT" > "$STATE_DIR/current_fingerprint"
+  printf '{"tag":"%s","fingerprint":"%s","status":"success","deployed_at":"%s"}\n' \
+    "$TAG" "$FINGERPRINT" "$(date -Iseconds)" > "$STATE_DIR/last_release.json"
   echo "$(date -Iseconds) deploy_success tag=$TAG" >> "$LOG_FILE"
   log "部署成功 tag=$TAG（上一版本: ${CURRENT:-none}，已记录用于回滚）"
   exit 0

@@ -16,7 +16,8 @@ docker compose --profile observability up -d --build
 
 | 服务 | 说明 | 默认端口 |
 |---|---|---|
-| `prometheus` | 指标采集与存储，保留 15 天 | `9090` |
+| `prometheus` | 指标采集与存储，保留 15 天，加载告警规则 `alerts.yml` | `9090` |
+| `alertmanager` | 告警分组/抑制/去重/通知，支持 Webhook | `9093` |
 | `grafana` | 仪表盘，自动预置 Prometheus 数据源与「MX_Agent 运行监控」 | `3000` |
 | `node-exporter` | 主机 CPU / 内存 / 磁盘 / 网络指标 | 内部 9100 |
 | `postgres-exporter` | PostgreSQL 指标 | 内部 9187 |
@@ -26,9 +27,11 @@ docker compose --profile observability up -d --build
 
 ```env
 PROMETHEUS_PORT=9090
+ALERTMANAGER_PORT=9093
 GRAFANA_PORT=3000
 GRAFANA_USER=admin
 GRAFANA_PASSWORD=admin_change_me   # 生产务必修改
+ALERT_WEBHOOK_URL=http://your-webhook.example.com/alerts  # 接收 Alertmanager JSON 告警
 METRICS_ENABLED=true
 # 可选：设置后抓取 /api/metrics 需带 X-Metrics-Token 请求头
 METRICS_TOKEN=
@@ -38,7 +41,36 @@ METRICS_TOKEN=
 
 - Grafana：`http://127.0.0.1:3000`（默认 `admin / admin`，以 `.env` 为准）
 - Prometheus：`http://127.0.0.1:9090`
+- Alertmanager：`http://127.0.0.1:9093`
 - 应用指标：`http://127.0.0.1:8000/api/metrics`
+
+### 告警规则
+
+`deploy/observability/alerts.yml` 预置：
+
+| 告警 | 条件 | 级别 |
+|---|---|---|
+| `MXAgentServiceDown` | app 指标抓取失败 > 1m | critical |
+| `MXAgentHigh5xxRate` | 5xx 比例 > 5% 持续 2m | warning |
+| `MXAgentHighLatency` | 平均响应时间 > 2s 持续 3m | warning |
+| `MXAgentPostgresDown` / `MXAgentRedisDown` | 依赖 exporter 抓取失败 > 1m | critical |
+| `MXAgentHostHighCpu` / `MXAgentHostHighMemory` | CPU/内存 > 90% 持续 5m | warning |
+| `MXAgentHostDiskLow` | 根分区可用 < 10% 持续 5m | warning |
+
+告警通过 Alertmanager 的 Webhook 接收器发送；`ALERT_WEBHOOK_URL` 可指向飞书/钉钉/企微中转服务或自建 Webhook。默认占位地址仅保留告警状态，可在 Alertmanager UI/Prometheus `/alerts` 查看。
+Alertmanager 配置模板：`deploy/observability/alertmanager.yml`（启动时自动替换 `__ALERT_WEBHOOK_URL__`）。
+查看规则与告警：
+
+```bash
+curl -s http://127.0.0.1:19090/api/v1/rules | head -c 500   # 端口按 PROMETHEUS_PORT
+curl -s http://127.0.0.1:9093/api/v2/alerts
+```
+
+### AI 排障
+
+- 独立 Runtime：`ScopeRuntime.troubleshoot(question, task_id=..., identity=...)` / `Troubleshooter`（`scope/runtime/troubleshooting.py`）自动采集失败任务、AI 执行错误与 token 消耗、工具拒绝审计、调度失败、错误日志与主机资源，调用模型输出 JSON 诊断（严重级别、根因、证据、修复建议、排查命令）；模型不可用时返回规则启发的诊断。排障调用本身记录到 `rt_ai_executions`（`call_type=troubleshoot`）。
+- 后端接口：`POST /api/system/ai-troubleshoot`，需要 `system.status` 权限；Body `{"question": "为什么任务失败"}`。使用当前登录用户生效的模型配置（系统默认或个人配置），返回诊断快照、发现项与 AI 诊断；未配置模型或调用失败时自动降级为规则诊断并返回 `used_ai=false`。
+- 指标：`mx_agent_ai_troubleshoot_total{status="success|error"}`。
 
 ## 2. 应用指标
 
