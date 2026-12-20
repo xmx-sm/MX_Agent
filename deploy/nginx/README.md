@@ -1,6 +1,10 @@
 # MX_Agent Nginx 部署说明
 
 > 适用版本：`v0.33.41` 及之后。仓库内配置片段：[`deploy/nginx/agent_scope.conf`](./agent_scope.conf)
+>
+> **Docker Compose 一键部署**：仓库根目录 `docker-compose.yml` 已包含 `nginx` 服务（`deploy/docker/nginx.Dockerfile` + `deploy/docker/nginx.conf`），
+> 自动构建前端并按相同路由规则提供 `/agent_scope/` 与 `/agent_scope/api/*` 反向代理，无需手工安装 Nginx；访问 `http://127.0.0.1:5080/agent_scope/`。
+> 下文适用于宿主机直接部署 Nginx 的场景。
 
 MX_Agent 默认以 **子路径 `/agent_scope/`** 部署在同一域名/端口下：
 
