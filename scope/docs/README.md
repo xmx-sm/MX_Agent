@@ -10,6 +10,7 @@
 | **[踩坑记录.md](踩坑记录.md)** | 报错时 / 装配前 | A 类 22 条使用侧坑（A17 IMAP 注入已修）、B 类 6 条 agentscope 集成坑、C 类 8 条**误诊与自查纠正** |
 | **[配置说明.md](配置说明.md)** | 装配 Agent 前 / 改默认值前 | config 层（SQLite 默认配置中心）：读取优先级 data > sqlite > None（连接/身份类参数为 data > sqlite > 400）、110 项配置表、三类语义（93 自由 / 10 钳制只收紧 / 7 敏感出厂 None）、生命周期 API、**mail 环境变量移除与连接参数去兜底的破坏性变更**、什么进 config 什么不进 |
 | **[框架层规划.md](框架层规划.md)** | **封装 Agent 框架 / 做审批与 RAG 前** | 对照 `agent_study/scope` 的框架层缺口（P0～P3）、目标目录结构、工具审批设计（PermissionEngine + Confirm 事件）、RAG 设计（官方 KnowledgeBase/RAGMiddleware）、禁止照搬清单与实施顺序 |
+| **[独立运行时.md](独立运行时.md)** | **独立接入 / 花嫁适配 / 任务恢复** | `scope/runtime/`：不启 FastAPI 的独立 Runtime、任务持久化与中断恢复、A2A/多 Agent、记忆、调度、MCP、权限安全、需求清单逐项勾选与配置项 |
 
 ---
 
