@@ -142,6 +142,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from app.core.metrics import MetricsMiddleware
+
+app.add_middleware(MetricsMiddleware)
+
 
 @app.exception_handler(ApiError)
 async def api_error_handler(request: Request, exc: ApiError):

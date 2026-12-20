@@ -65,7 +65,14 @@ docker run -d --name agent-scope \
 |---|---|
 | `backend` | Python 3.12；安装 `backend/requirements-dev.txt`；运行 `scripts/check_service_contract.py`；运行 `pytest -q`（含全接口守护测试与 scope 工具契约测试） |
 | `frontend` | Node 20；`npm install`；`npm run build` |
-| `docker` | 依赖 backend/frontend 通过；`docker/build-push-action` 构建镜像（不推送），验证 Dockerfile 可用 |
+| `docker` | 依赖 backend/frontend 通过；校验 `docker compose config`；构建 app 与 nginx 前端两个镜像（不推送） |
+
+## 四-2、CD 自动部署、回滚与监控
+
+- **自动部署**：`.github/workflows/deploy.yml`，push `v*` tag 或手动触发；构建推送 app/nginx 镜像到 GHCR，SSH 同步 compose/scripts 到服务器并执行 `deploy/scripts/deploy.sh <tag>`，包含健康检查与失败自动回滚。
+- **手动回滚**：`.github/workflows/rollback.yml` 或服务器 `deploy/scripts/rollback.sh [tag]`；状态记录在服务器 `.deploy/current_tag` / `.deploy/previous_tag` / `.deploy/deploy.log`。
+- **部署说明**：完整 Secrets、服务器准备与操作步骤见 [`deploy/ci-cd/README.md`](../../deploy/ci-cd/README.md)。
+- **监控与可观测性**：`docker compose --profile observability up -d` 启动 Prometheus + Grafana + node/postgres/redis exporter；后端提供 `GET /api/metrics`（Prometheus 文本格式，可用 `METRICS_TOKEN` 保护）；详见 [`deploy/observability/README.md`](../../deploy/observability/README.md)。
 
 ## 五、Alembic 数据库迁移（v0.33.30）
 

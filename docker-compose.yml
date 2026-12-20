@@ -29,12 +29,17 @@ services:
       retries: 20
     networks:
       - agent_scope_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: agent-scope:${APP_IMAGE_TAG:-latest}
+    image: ${APP_IMAGE_REPO:-agent-scope}:${APP_IMAGE_TAG:-latest}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -70,6 +75,8 @@ services:
       SEED_DEMO_USERS: ${SEED_DEMO_USERS:-false}
       A2A_STANDARD_ENABLED: ${A2A_STANDARD_ENABLED:-false}
       A2A_PUBLIC_URL: ${A2A_PUBLIC_URL:-}
+      METRICS_ENABLED: ${METRICS_ENABLED:-true}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       AGENT_SCOPE_ALLOW_INTERNAL_URLS: ${AGENT_SCOPE_ALLOW_INTERNAL_URLS:-false}
       AGENT_SCOPE_ALLOW_UNSAFE_TOOLS: ${AGENT_SCOPE_ALLOW_UNSAFE_TOOLS:-false}
     ports:
@@ -78,16 +85,21 @@ services:
       - uploads_data:/app/backend/uploads
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
-      interval: 30s
+      interval: 10s
       timeout: 5s
-      start_period: 20s
-      retries: 3
+      start_period: 15s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   nginx:
     build:
       context: .
       dockerfile: deploy/docker/nginx.Dockerfile
-    image: agent-scope-nginx:${APP_IMAGE_TAG:-latest}
+    image: ${NGINX_IMAGE_REPO:-agent-scope-nginx}:${APP_IMAGE_TAG:-latest}
     restart: unless-stopped
     depends_on:
       app:
@@ -96,11 +108,97 @@ services:
       - "${WEB_PORT:-5080}:80"
     networks:
       - agent_scope_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------- 可选监控栈：docker compose --profile observability up -d ----------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - agent_scope_net
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    networks:
+      - agent_scope_net
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host:ro,rslave
+    pid: host
+    networks:
+      - agent_scope_net
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.16.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-agent_scope}:${POSTGRES_PASSWORD:-agent_scope_change_me}@postgres:5432/${POSTGRES_DB:-agent_scope}?sslmode=disable
+    networks:
+      - agent_scope_net
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.66.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_ADDR: redis:6379
+    networks:
+      - agent_scope_net
 
 volumes:
   postgres_data:
   redis_data:
   uploads_data:
+  prometheus_data:
+  grafana_data:
 
 networks:
   agent_scope_net:

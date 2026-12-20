@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     a2a_agent_name: str = "MX_Agent"
     a2a_agent_description: str = "MX_Agent 标准 A2A 智能体"
 
+    # 监控：Prometheus 指标端点 GET /api/metrics
+    metrics_enabled: bool = True
+    # 可选：设置后抓取需携带 X-Metrics-Token 请求头
+    metrics_token: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]

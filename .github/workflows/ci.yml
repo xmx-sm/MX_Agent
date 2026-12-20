@@ -56,11 +56,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build image
+      - name: Validate docker compose config
+        run: docker compose config --quiet
+
+      - name: Build app image
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: Dockerfile
           push: false
           tags: agent-scope:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+      - name: Build nginx frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/docker/nginx.Dockerfile
+          push: false
+          tags: agent-scope-nginx:ci
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,mode=max,scope=nginx

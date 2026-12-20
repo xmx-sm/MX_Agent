@@ -1,0 +1,66 @@
+name: Rollback Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "回滚目标镜像标签（必填，例如 v0.33.41 或 sha-abc1234）"
+        required: true
+      reason:
+        description: "回滚原因"
+        required: false
+        default: "manual rollback"
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  IMAGE_APP: ghcr.io/${{ github.repository_owner }}/mx-agent
+  IMAGE_NGINX: ghcr.io/${{ github.repository_owner }}/mx-agent-nginx
+
+jobs:
+  rollback:
+    name: Rollback to ${{ github.event.inputs.image_tag }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Upload compose & deploy scripts
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/mx-agent' }}
+        run: |
+          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH'"
+          tar -czf - docker-compose.yml deploy | \
+            ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "tar -xzf - -C '$DEPLOY_PATH'"
+
+      - name: Rollback with health check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/mx-agent' }}
+          IMAGE_TAG: ${{ github.event.inputs.image_tag }}
+          REGISTRY_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
+            "echo '$GHCR_TOKEN' | docker login ghcr.io -u '$REGISTRY_USER' --password-stdin"
+          ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && APP_IMAGE_REPO='${{ env.IMAGE_APP }}' NGINX_IMAGE_REPO='${{ env.IMAGE_NGINX }}' bash deploy/scripts/rollback.sh '$IMAGE_TAG'"
+
+      - name: Rollback summary
+        if: always()
+        run: |
+          echo "### Rollback ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Target image tag: \`${{ github.event.inputs.image_tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Reason: ${{ github.event.inputs.reason }}" >> "$GITHUB_STEP_SUMMARY"

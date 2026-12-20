@@ -1,7 +1,9 @@
 """公开与系统路由：只做参数解析和响应包装。"""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.config import settings
 
 from app.core.database import get_db
 from app.core.deps import SuperAdmin, ok, require_permission
@@ -16,6 +18,23 @@ router = APIRouter(tags=["系统"])
 @router.get("/health")
 async def health():
     return ok({"status": "ok"})
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics(
+    x_metrics_token: str = Header(default="", alias="X-Metrics-Token"),
+):
+    """Prometheus 指标暴露端点（可选 X-Metrics-Token 保护）。"""
+    if not settings.metrics_enabled:
+        raise HTTPException(status_code=404, detail="metrics disabled")
+    if settings.metrics_token and x_metrics_token != settings.metrics_token:
+        raise HTTPException(status_code=403, detail="metrics token invalid")
+    from app.core.metrics import render_metrics
+
+    return PlainTextResponse(
+        render_metrics(version=settings.app_version, app_name=settings.app_name),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 
 
 @router.get("/public/site")

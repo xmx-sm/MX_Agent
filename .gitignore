@@ -45,6 +45,9 @@ scope/tools/mcp/mcp_servers.json
 .env.*
 !.env.example
 
+# 部署状态（deploy.sh 记录的 current/previous tag 与部署日志）
+.deploy/
+
 # 下载/抓取的落盘产物（net download、crawl screenshot）
 *.download
 *.bin

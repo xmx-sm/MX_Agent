@@ -113,6 +113,20 @@ docker compose logs -f app                  # 查看应用日志
 - 默认开发管理员 `admin / 000000`，**生产务必在 `.env` 中修改 `SEED_ADMIN_PASSWORD`、`POSTGRES_PASSWORD`、`JWT_SECRET`**
 - 只构建应用镜像：`docker compose build app` 或 `docker build -t agent-scope:latest .`；只构建前端 Nginx 镜像：`docker compose build nginx`
 
+### CI/CD 自动部署与回滚
+
+- 推送 `v*` tag（如 `git tag v0.33.43 && git push github v0.33.43`）触发 `.github/workflows/deploy.yml`：构建并推送 app / nginx 镜像到 GHCR，SSH 上传 compose/deploy，远端执行 `deploy/scripts/deploy.sh <tag>`，健康检查失败自动回滚。
+- 手动回滚：Actions → **Rollback Deployment**，或在服务器执行 `bash deploy/scripts/rollback.sh [image_tag]`。
+- 配置 Secret 与服务器准备见 [`deploy/ci-cd/README.md`](deploy/ci-cd/README.md)。
+
+### 监控与可观测性（可选 profile）
+
+```bash
+docker compose --profile observability up -d --build
+```
+
+启动 Prometheus（9090）、Grafana（3000，默认 admin/admin，请在 `.env` 修改）、node-exporter、postgres-exporter、redis-exporter；应用指标端点 `GET /api/metrics`，预置 Grafana 仪表盘「MX_Agent 运行监控」。详见 [`deploy/observability/README.md`](deploy/observability/README.md)。
+
 生产构建与 Nginx 部署（完整说明见 [deploy/nginx/README.md](deploy/nginx/README.md)）：
 
 ```bash
